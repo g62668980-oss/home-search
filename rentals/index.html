@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'rentals'; window.APP_FNS = ["getListings", "setField", "setFlag", "addListing", "getDriveTimes", "getPreview", "saveSettings", "checkEmailNow"];</script>
-<script src="../api.js?v=202611271730"></script>
+<script src="../api.js?v=202611271745"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -433,8 +433,8 @@
     var j = null; try { j = localStorage.getItem('jenni_v1'); } catch (e) {}
     document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
-<link rel="stylesheet" href="../theme.css?v=202611271730">
-<link rel="stylesheet" href="explore.css?v=202611271730">
+<link rel="stylesheet" href="../theme.css?v=202611271745">
+<link rel="stylesheet" href="explore.css?v=202611271745">
 </head>
 <body data-nav="rentals" data-root="../">
 <div class="wrap">
@@ -635,7 +635,7 @@
 <div id="cmpBar"><button type="button" id="cmpOpen">⇄ Compare <b id="cmpCount">0</b></button><button type="button" id="cmpClear" aria-label="Clear compare list">✕</button></div>
 <div id="cmp" role="dialog" aria-label="Compare places"><div class="cmpBox"><div class="cmpHead"><b>Compare</b><span class="muted">Best in each row is highlighted</span><button type="button" id="cmpClose" aria-label="Close">✕</button></div><div class="cmpScroll" id="cmpBody"></div></div></div>
 <button id="toTop" type="button" aria-label="Scroll to top">↑ Top</button>
-<script src="explore.js?v=202611271730"></script>
+<script src="explore.js?v=202611271745"></script>
 <script>
 var HAS_SERVER = typeof google !== 'undefined' && google.script && google.script.run;
 var rows = [], markers = {}, map, layer, busy = 0, firstFit = true, lastJson = null;
@@ -1629,7 +1629,7 @@ window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); })
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271730', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611271745', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1643,6 +1643,6 @@ window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); })
 })();
 </script>
 
-<script src="../theme.js?v=202611271730"></script>
+<script src="../theme.js?v=202611271745"></script>
 </body>
 </html>
