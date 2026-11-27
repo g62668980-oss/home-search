@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../config.js?v=202611271206"></script>
+<script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
+<script src="../api.js?v=202611271206"></script>
+<style>
+  .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
+  .hubBack:hover{color:var(--ink);background:var(--card)}
+</style>
+<style>#signin{display:none!important}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rent Affordability Calculator</title>
+<script>
+(function(){
+  var pref = "auto";
+  try { pref = localStorage.getItem("rentcalc_theme") || "auto"; } catch(e){}
+  var dark = pref === "dark" || (pref === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  var j = null; try { j = localStorage.getItem("rentcalc_jenni"); } catch(e){}
+  if (j === "1") document.documentElement.classList.add("jenni");
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#1c1b19; --muted:#6b6862; --line:#e6e3dc;
+    --accent:#2f6f5e; --accent-soft:#e3efe9; --input:#fff8e1; --input-line:#e8d48f;
+    --warn:#8a6200; --warn-soft:#fcefc7; --bad:#a32f2f; --bad-soft:#f8e1df; --grey:#8a8579;
+    --save:#5b8bd0; --left:#cfcabe; --extra:#d08a3a; --on-accent:#fff; color-scheme:light;
+  }
+  html[data-theme="dark"]{ --bg:#151513; --card:#1f1e1b; --ink:#f1efe9; --muted:#a29e95; --line:#34322d;
+    --accent:#6cc0a6; --accent-soft:#1f3530; --input:#2c2817; --input-line:#5c5126;
+    --warn:#e3ad55; --warn-soft:#3a2f1c; --bad:#e57a7a; --bad-soft:#3d2222; --grey:#8f8a80;
+    --save:#6f9be0; --left:#4a4740; --extra:#e0a35c; --on-accent:#0f201a; color-scheme:dark; }
+  html[data-theme="dark"] .seg:not(.light){color:#0f201a}
+  /* Jenni mode: green turns purple */
+  html.jenni{ --accent:#7d4fc0; --accent-soft:#efe6fa; --on-accent:#fff; }
+  html.jenni[data-theme="dark"]{ --accent:#b48ce8; --accent-soft:#2c2338; --on-accent:#1e1030; }
+  html.jenni[data-theme="dark"] .seg:not(.light){color:#1e1030}
+  .jenniBtn{flex:none;border:2px solid #8a5cc7;background:var(--card);color:#8a5cc7;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .12s,color .2s,border-color .2s;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  html[data-theme="dark"] .jenniBtn{border-color:#b48ce8;color:#b48ce8}
+  .jenniBtn:active{transform:scale(.93)}
+  html .jenniBtn[aria-pressed=true]{border-color:#2e9b6a;color:#2e9b6a}
+  html[data-theme="dark"] .jenniBtn[aria-pressed=true]{border-color:#3fbf85;color:#3fbf85}
+  .heart{position:fixed;z-index:4000;pointer-events:none;line-height:1;will-change:transform,opacity;animation:heartFly var(--dur) cubic-bezier(.15,.7,.3,1) forwards}
+  @keyframes heartFly{
+    0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:0}
+    12%{opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--sc)) rotate(var(--rot));opacity:0}}
+  @media (prefers-reduced-motion: reduce){ .heart{animation-duration:.01s} }
+  body{transition:background-color .2s ease,color .2s ease}
+  *{box-sizing:border-box}
+  /* No blue flash when tapping on phones; keyboard users still get a focus ring. */
+  *{-webkit-tap-highlight-color:transparent}
+  a,button,summary,label{-webkit-touch-callout:none}
+  button:focus:not(:focus-visible),a:focus:not(:focus-visible),summary:focus:not(:focus-visible),select:focus:not(:focus-visible){outline:none}
+  button:not(:disabled):active,a.primary:active{transform:scale(.96)}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 56px}
+  h1{font-size:26px;margin:4px 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .sub b{background:var(--input);border:1px solid var(--input-line);padding:0 6px;border-radius:5px;font-weight:600;color:var(--ink)}
+  .layout{display:flex;flex-direction:column}
+  .col{display:contents}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}
+  .tbtns{display:flex;flex-wrap:wrap;gap:8px;flex:none;margin-top:6px}
+  .iconbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .iconbtn svg{width:16px;height:16px}
+  @media (max-width:599px){
+    .iconbtn .lbl{display:none} .iconbtn{padding:8px 10px}
+    .topbar{flex-direction:column-reverse;align-items:stretch;gap:6px}
+    .tbtns{margin-top:0;min-width:0}
+    .topbar h1{margin-top:0}
+  }
+  #chart, #chart *, .tog button, .modeSwitch button, .iconbtn, .signin{-webkit-tap-highlight-color:transparent}
+  #chart{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #chart svg, #chart .slice, #chart .seg, #chart .pieLegend span{outline:none}
+  #chart .slice:focus, #chart .seg:focus{outline:none}
+  #signinText{min-width:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .signin{min-width:0}
+  @media (min-width:960px){
+    .wrap{max-width:1160px;padding:32px 32px 64px}
+    h1{font-size:32px}
+    .sub{margin-bottom:24px}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+    .col{display:block}
+    .answer{top:16px;padding:22px 20px}
+    .answer .big{font-size:48px}
+    .answer p{font-size:14px}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .answer{background:var(--accent-soft);border-color:transparent;text-align:center;padding:14px 16px;position:sticky;top:8px;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+  .answer .lbl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+  .answer .big{font-size:36px;font-weight:700;letter-spacing:-.02em;color:var(--accent);line-height:1.1;margin:4px 0}
+  .answer .big small{font-size:18px;font-weight:500}
+  .answer p{margin:4px 0 0;font-size:13px;color:var(--ink);opacity:.85}
+  .step{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+  .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;display:grid;place-items:center}
+  .step h2{font-size:17px;margin:0}
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+  .hint{font-size:13px;color:var(--muted);margin-top:5px}
+  .money{position:relative}
+  .money .pre,.money .suf{position:absolute;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .money .pre{left:12px}.money .suf{right:12px}
+  input[type=number],input[type=text]{width:100%;padding:12px;border:1px solid var(--input-line);border-radius:10px;background:var(--input);color:var(--ink);font:inherit;font-size:16px}
+  .money input{padding-left:26px}
+  .money.pct input{padding-left:12px;padding-right:30px}
+  input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .calc{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:14px;color:var(--muted)}
+  .calc strong{color:var(--ink)}
+  .bill{display:grid;grid-template-columns:1fr 108px 30px;gap:8px;align-items:center;margin-bottom:8px}
+  .bill .name{background:transparent;border-color:transparent;padding:10px 4px;font-size:15px}
+  .bill .name.custom{background:var(--input);border-color:var(--input-line);padding-left:10px}
+  .bill .money input{padding-top:10px;padding-bottom:10px}
+  .x{border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;border-radius:8px;height:34px}
+  .x:hover{background:var(--bad-soft);color:var(--bad)}
+  .btn{border:1px dashed var(--accent);background:transparent;color:var(--accent);padding:11px 12px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;width:100%;margin-top:4px}
+  .btn:hover{background:var(--accent-soft)}
+  .total{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;margin-top:12px;font-weight:700}
+  .verdict{margin-top:14px;padding:14px;border-radius:12px;text-align:center}
+  .verdict .v{font-size:22px;font-weight:700}
+  .verdict .d{font-size:14px;margin-top:2px}
+  .ok{background:var(--accent-soft);color:var(--accent)}
+  .mid{background:var(--warn-soft);color:var(--warn)}
+  .no{background:var(--bad-soft);color:var(--bad)}
+  .none{background:var(--bg);color:var(--muted)}
+  .facts{display:grid;gap:8px;margin-top:12px}
+  .fact{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;background:var(--bg);border-radius:10px;font-size:15px}
+  .fact strong{white-space:nowrap}
+  .fact .sm{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  .pill{white-space:nowrap;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
+  .meter{height:10px;border-radius:5px;background:var(--line);margin-top:8px;position:relative;overflow:hidden}
+  .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+  .meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.5}
+  .split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 6px;background:var(--line)}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px}
+  summary{cursor:pointer;padding:16px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--muted);font-size:20px;line-height:1}
+  details[open] summary::after{content:"−"}
+  .dbody{padding:0 18px 18px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .row:last-child{border-bottom:0}
+  .row .sm{display:block;font-size:13px;color:var(--muted)}
+  .row.tot{font-weight:700}
+  .reset{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:0;margin-top:6px}
+  .foot{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  .chartHead{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .chartHead span{font-weight:600;font-size:15px}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .tog button{border:0;background:transparent;color:var(--muted);padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .tog button.on{background:var(--accent);color:var(--on-accent)}
+  .pieWrap{display:flex;flex-direction:column;align-items:center;margin-top:14px}
+  .pieBox{position:relative;width:100%;max-width:260px}
+  .pieBox svg{display:block;width:100%;height:auto;overflow:visible}
+  .slice{cursor:pointer;transition:transform .18s ease,opacity .18s ease;transform:translate(0,0)}
+  .pieBox.hovering .slice{opacity:.4}
+  .pieBox.hovering .slice.active{opacity:1;transform:translate(var(--dx),var(--dy))}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 11px;border-radius:9px;font-size:13px;line-height:1.35;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));opacity:0;transition:opacity .12s;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .tip.show{opacity:1}
+  .tip.below{transform:translate(-50%,10px)}
+  .tip b{display:block;font-size:14px}
+  .pieLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin-top:14px}
+  .pieLegend span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--bg);font-size:13px;cursor:pointer;transition:background .15s}
+  .pieLegend span.active{background:var(--accent-soft)}
+  .pieLegend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .barBox{position:relative;margin-top:16px}
+  .bar{display:flex;gap:3px;height:56px;border-radius:14px;overflow:hidden}
+  .seg{min-width:0;cursor:pointer;transition:opacity .18s ease,transform .18s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;overflow:hidden;white-space:nowrap}
+  .seg.light{color:var(--ink)}
+  .barBox.hovering .seg{opacity:.4}
+  .barBox.hovering .seg.active{opacity:1;transform:scaleY(1.08)}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .signin{flex:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 13px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+  .signin svg{width:16px;height:16px}
+  .signin.in{border-color:var(--accent);color:var(--accent)}
+  .modalBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modalBg.open{display:flex}
+  .modal{background:var(--card);border-radius:16px;padding:20px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 8px;font-size:18px}
+  .modal p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+  .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .modal .ghost{border:1px solid var(--line);background:transparent;color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+  .modal a.primary{display:inline-flex;align-items:center;padding:10px 16px;text-decoration:none}
+  .modal input{background:var(--card);border-color:var(--line)}
+  .modeSwitch{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px}
+  .modeSwitch button{border:0;background:transparent;color:var(--muted);padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .modeSwitch button.on{background:var(--accent);color:var(--on-accent)}
+  .over{font-size:13px;color:var(--bad);margin-top:6px}
+  .saveRow{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .saveRow input{background:var(--card);border-color:var(--line)}
+  .primary{border:0;background:var(--accent);color:var(--on-accent);padding:0 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+  .primary:disabled{opacity:.5;cursor:default}
+  .saves{margin-top:12px;display:grid;gap:8px}
+  .sv{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--bg);border-radius:10px}
+  .sv .info{flex:1;min-width:0}
+  .sv .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sv .meta{font-size:13px;color:var(--muted)}
+  .sv button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 11px;border-radius:8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .sv button.load{border-color:var(--accent);color:var(--accent)}
+  .sv button.del{color:var(--muted)}
+  .sv button.del.confirm{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+  .empty{font-size:14px;color:var(--muted);padding:6px 2px}
+  .where{font-size:12px;color:var(--muted);margin-top:10px}
+  .person{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+  .person + .person{margin-top:10px}
+  .one .person{border:0;padding:0;margin-top:0}
+  .pname{margin-bottom:10px}
+  .pname input{font-weight:700;font-size:16px;padding:8px 10px;background:var(--card);border-color:var(--line)}
+  .one .pname{display:none}
+  .opt{font-weight:400;color:var(--muted);font-size:13px}
+  .calc.tot{margin-top:10px;background:var(--accent-soft);color:var(--ink)}
+  .calc.tot strong{color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid2 .field{margin-bottom:12px}
+  .grid2 label{font-size:14px}
+  @media (max-width:420px){ .grid2{grid-template-columns:1fr} }
+  .check{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;margin:4px 0 0;cursor:pointer}
+  .check input{width:20px;height:20px;accent-color:var(--accent)}
+  .verdict.small{padding:11px}
+  .verdict.small .v{font-size:18px}
+  details.extras{border:1px dashed var(--line);border-radius:12px;padding:0 12px;margin-bottom:12px}
+  details.extras summary{padding:11px 0;font-size:15px;color:var(--accent);gap:10px;align-items:center}
+  details.extras summary .xt{flex:1}
+  details.extras summary #extrasSum{white-space:nowrap}
+  details.extras summary #extrasSum{color:var(--ink);font-weight:700}
+  details.extras[open]{padding-bottom:12px}
+  #trueCostRow{margin-bottom:4px}
+  .splitBox{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  .splitHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .splitHead > span{font-weight:600;font-size:15px}
+  .splitRows{display:grid;gap:8px;margin-top:12px}
+  .modal.wide{max-width:760px}
+  @media (max-width:599px){
+    .modal.wide{padding:16px 12px}
+    table.cmp{font-size:13px;min-width:0}
+    table.cmp th,table.cmp td{padding:8px 6px}
+    table.cmp td:first-child{white-space:normal;min-width:92px;max-width:110px}
+    .best{display:block;margin:2px 0 0 auto;width:max-content}
+  }
+  .swipe{font-size:12px;color:var(--muted);text-align:right;margin:0 0 6px}
+  .cmpWrap{overflow-x:auto;margin:0 -4px;-webkit-overflow-scrolling:touch}
+  table.cmp{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+  table.cmp th,table.cmp td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  table.cmp th:first-child,table.cmp td:first-child{text-align:left;color:var(--muted);font-weight:500;position:sticky;left:0;background:var(--card)}
+  table.cmp thead th{font-size:14px;color:var(--ink);font-weight:700;white-space:normal;vertical-align:bottom}
+  table.cmp tr.big td{font-weight:700;color:var(--ink)}
+  .best{display:inline-block;margin-left:5px;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 7px;vertical-align:1px}
+  .sv label.pick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;flex:none}
+  .sv label.pick input{width:18px;height:18px;accent-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="hubBack" href="../">‹ Home</a>
+  <div class="topbar"><h1>Rent Calculator</h1>
+    <div class="tbtns">
+    <button class="jenniBtn" id="jenniBtn" type="button" aria-pressed="false">💜 Jenni</button>
+    <button class="iconbtn" id="themeBtn" type="button"><span id="themeIcon"></span><span class="lbl" id="themeLbl">Auto</span></button>
+    <button class="signin" id="signin" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span id="signinText">Sign in</span></button>
+    </div>
+  </div>
+  <p class="sub">Fill in the <b>yellow boxes</b>. Everything else updates on its own.</p>
+
+  <div class="layout">
+    <div class="col colL">
+    <div class="o2 card">
+      <div class="step"><span class="num">1</span><h2>Your income</h2></div>
+      <div class="modeSwitch" id="whoMode"><button data-w="one" type="button">Just me</button><button data-w="two" type="button">Two of us</button></div>
+      <div class="person" id="p1">
+        <div class="pname" id="p1head"><input type="text" id="name1" maxlength="20" placeholder="Name" aria-label="First person's name"></div>
+        <div class="field">
+          <label for="gross">Yearly salary before taxes</label>
+          <div class="money"><span class="pre">$</span><input id="gross" type="number" inputmode="decimal" min="0" placeholder="60000"></div>
+        </div>
+        <div class="field">
+          <label for="net">Monthly take-home pay <span class="opt">(optional)</span></label>
+          <div class="money"><span class="pre">$</span><input id="net" type="number" inputmode="decimal" min="0" placeholder="Leave blank to estimate"></div>
+        </div>
+        <div class="calc"><span id="netSrc1">Take-home pay being used</span><strong id="netUsed1">—</strong></div>
+      </div>
+      <div class="person" id="p2" hidden>
+        <div class="pname"><input type="text" id="name2" maxlength="20" placeholder="Name" aria-label="Second person's name"></div>
+        <div class="field">
+          <label for="gross2">Yearly salary before taxes</label>
+          <div class="money"><span class="pre">$</span><input id="gross2" type="number" inputmode="decimal" min="0" placeholder="50000"></div>
+        </div>
+        <div class="field">
+          <label for="net2">Monthly take-home pay <span class="opt">(optional)</span></label>
+          <div class="money"><span class="pre">$</span><input id="net2" type="number" inputmode="decimal" min="0" placeholder="Leave blank to estimate"></div>
+        </div>
+        <div class="calc"><span id="netSrc2">Take-home pay being used</span><strong id="netUsed2">—</strong></div>
+      </div>
+      <div class="calc tot" id="netTotRow" hidden><span>Combined take-home pay</span><strong id="netTot">—</strong></div>
+      <div class="hint" style="margin-top:10px">Take-home is what actually hits the bank each month. If you leave it blank, it's estimated from 2026 federal and Georgia taxes.</div>
+    </div>
+
+    <div class="o3 card">
+      <div class="step"><span class="num">2</span><h2 id="billsTitle">Your monthly bills (not rent)</h2></div>
+      <div class="hint" style="margin:-6px 0 12px">Put 0 for anything you don't pay. Tap a name to rename it.</div>
+      <div id="bills"></div>
+      <button class="btn" id="add">+ Add a bill</button>
+      <div class="total"><span>Total bills</span><span id="billTotal">$0</span></div>
+    </div>
+
+    <div class="o4 card">
+      <div class="step"><span class="num">3</span><h2>Savings</h2></div>
+      <div class="field">
+        <div class="modeSwitch" id="saveMode"><button data-m="pct" type="button">Percent of pay</button><button data-m="amt" type="button">Dollar amount</button></div>
+        <div id="savePctBox">
+          <label for="save">Share of take-home to save</label>
+          <div class="money pct"><input id="save" type="number" inputmode="decimal" min="0" max="100"><span class="suf">%</span></div>
+        </div>
+        <div id="saveAmtBox" hidden>
+          <label for="saveDollars">Amount to save each month</label>
+          <div class="money"><span class="pre">$</span><input id="saveDollars" type="number" inputmode="decimal" min="0" placeholder="400"></div>
+        </div>
+        <div class="hint">10% to 20% of take-home is a good goal. Type 0 to skip.</div>
+      </div>
+      <div class="calc"><span id="saveCalcLbl">That's this much a month</span><strong id="saveAmt">—</strong></div>
+    </div>
+
+    <div class="o6 card">
+      <div class="step"><span class="num">5</span><h2>Move-in costs</h2></div>
+      <div class="hint" style="margin:-6px 0 12px">One-time costs to move into the place in Step 4.</div>
+      <div class="grid2">
+        <div class="field"><label for="deposit">Security deposit</label>
+          <div class="money"><span class="pre">$</span><input id="deposit" type="number" inputmode="decimal" min="0" placeholder="Same as rent"></div></div>
+        <div class="field"><label for="appFees">Application &amp; admin fees</label>
+          <div class="money"><span class="pre">$</span><input id="appFees" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+        <div class="field"><label for="petDeposit">Pet deposit &amp; fees</label>
+          <div class="money"><span class="pre">$</span><input id="petDeposit" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+        <div class="field"><label for="moving">Movers or truck</label>
+          <div class="money"><span class="pre">$</span><input id="moving" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="firstMonth"> First month's rent is due at move-in</label>
+      <div class="total"><span>Total to move in</span><span id="moveTotal">$0</span></div>
+      <div class="field" style="margin-top:14px">
+        <label for="cash">Cash you have set aside for moving</label>
+        <div class="money"><span class="pre">$</span><input id="cash" type="number" inputmode="decimal" min="0" placeholder="0"></div>
+      </div>
+      <div class="verdict none small" id="moveVerdict"><div class="v" id="mvTitle">—</div><div class="d" id="mvDesc">Enter your savings to check.</div></div>
+    </div>
+
+    <details class="o8">
+      <summary>How your answer is worked out</summary>
+      <div class="dbody">
+        <div class="row"><span>Most your budget allows<span class="sm">Take-home pay minus bills minus savings</span></span><strong id="wBudget">—</strong></div>
+        <div class="row"><span>Take-home pay<span class="sm" id="wNetDesc"></span></span><strong id="wNet">—</strong></div>
+        <div class="row"><span>30% guideline<span class="sm" id="w30desc">30% of your monthly salary before taxes</span></span><strong id="w30">—</strong></div>
+        <div class="row"><span>Landlord's limit<span class="sm">Highest rent landlords usually approve for your salary</span></span><strong id="wLL">—</strong></div>
+        <div class="row tot"><span>Comfortable rent<span class="sm">The lower of "Most your budget allows" and the 30% guideline</span></span><strong id="wComfy">—</strong></div>
+        <p class="hint" style="margin:12px 0 0">Take-home estimates use 2026 federal income tax, Georgia's 4.99% income tax, Social Security and Medicare, for one person filing single with the standard deduction. They don't include 401(k), health insurance or other paycheck deductions, so enter your real take-home if you know it.</p>
+      </div>
+    </details>
+
+    <details class="o9">
+      <summary>Settings (change only if you want to)</summary>
+      <div class="dbody">
+        <div class="field">
+          <label for="sGuide">Share of salary for the guideline</label>
+          <div class="money pct"><input id="sGuide" type="number" inputmode="decimal" min="0" max="100"><span class="suf">%</span></div>
+        </div>
+        <div class="field">
+          <label for="sMult">Landlord salary multiple</label>
+          <div class="money pct"><input id="sMult" type="number" inputmode="decimal" min="1"><span class="suf">×</span></div>
+          <div class="hint">Many landlords want a yearly salary of at least this many times the rent.</div>
+        </div>
+        <button class="reset" id="reset">Start over with the sample numbers</button>
+      </div>
+    </details>
+
+    </div>
+    <div class="col colR">
+    <div class="o1 card answer" aria-live="polite">
+      <div class="lbl">You can comfortably afford</div>
+      <div class="big" id="comfy">—</div>
+      <p id="answerLine">Enter your salary in Step 1 to see your answer.</p>
+    </div>
+
+    <div class="o5 card">
+      <div class="step"><span class="num">4</span><h2>Check a specific apartment</h2></div>
+      <div class="field">
+        <label for="rent">Monthly rent of the place</label>
+        <div class="money"><span class="pre">$</span><input id="rent" type="number" inputmode="decimal" min="0" placeholder="1500"></div>
+        <div class="hint">Type the rent of a place you're looking at</div>
+      </div>
+      <details class="extras" id="extrasBox">
+        <summary><span class="xt">Extra monthly costs for this place</span><span id="extrasSum"></span></summary>
+        <div class="grid2" style="margin-top:12px">
+          <div class="field"><label for="parking">Parking</label>
+            <div class="money"><span class="pre">$</span><input id="parking" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+          <div class="field"><label for="petRent">Pet rent</label>
+            <div class="money"><span class="pre">$</span><input id="petRent" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+          <div class="field"><label for="fees">Fees &amp; utilities not in your bills</label>
+            <div class="money"><span class="pre">$</span><input id="fees" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+          <div class="field"><label for="commute">Extra commute costs</label>
+            <div class="money"><span class="pre">$</span><input id="commute" type="number" inputmode="decimal" min="0" placeholder="0"></div></div>
+        </div>
+        <div class="hint">Things this place adds on top of rent, like trash or amenity fees, or extra gas and tolls if it's farther from work.</div>
+      </details>
+      <div class="calc" id="trueCostRow" hidden><span>What this place really costs</span><strong id="trueCost">—</strong></div>
+      <div class="verdict none" id="verdict"><div class="v" id="vTitle">—</div><div class="d" id="vDesc">Add your salary and a rent to check it.</div></div>
+      <div class="chartHead"><span>Where your money goes</span>
+        <div class="tog" id="chartToggle"><button data-c="bar">Bar</button><button data-c="pie">Pie</button></div>
+      </div>
+      <div id="chart"></div>
+      <div class="facts">
+        <div class="fact"><span>Money left after everything<span class="sm" id="leftDesc">After rent, bills and savings</span></span><strong id="left">—</strong></div>
+        <div class="fact" style="display:block">
+          <div style="display:flex;justify-content:space-between"><span id="shareLbl">Rent as a share of salary<span class="sm">Aim for 30% or less</span></span><strong id="share">—</strong></div>
+          <div class="meter"><i id="meterFill"></i><b id="meterMark"></b></div>
+        </div>
+        <div class="fact"><span id="llLbl">Will a landlord likely approve you?<span class="sm" id="llDesc"></span></span><span class="pill none" id="ll">—</span></div>
+      </div>
+      <div class="splitBox" id="splitBox" hidden>
+        <div class="splitHead"><span>Splitting the rent</span>
+          <div class="tog" id="splitMode"><button data-s="even" type="button">50/50</button><button data-s="income" type="button">By income</button><button data-s="custom" type="button">Custom</button></div>
+        </div>
+        <div class="field" id="customSplitBox" hidden style="margin-top:10px">
+          <label for="splitPct" id="splitPctLbl">Share paid by the first person</label>
+          <div class="money pct"><input id="splitPct" type="number" inputmode="decimal" min="0" max="100"><span class="suf">%</span></div>
+        </div>
+        <div class="splitRows" id="splitRows"></div>
+      </div>
+    </div>
+
+    <div class="o7 card">
+      <div class="step"><span class="num" style="background:var(--grey)">&#10003;</span><h2>Saved budgets</h2></div>
+      <div class="hint" style="margin:-6px 0 12px">Save what you've entered and your results, then load it back any time.</div>
+      <div class="saveRow">
+        <input type="text" id="saveName" placeholder="Name it, e.g. Apartment on Main St" maxlength="60" aria-label="Name for this budget">
+        <button class="primary" id="saveBtn">Save</button>
+      </div>
+      <div class="saves" id="saves"><div class="empty">Loading…</div></div>
+      <button class="btn" id="compareBtn" type="button" hidden>Compare selected</button>
+      <div class="where" id="where"></div>
+    </div>
+
+    </div>
+  </div>
+
+  <p class="foot">These are guidelines, not financial advice.</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  function show(msg){
+    var d = document.getElementById("errBox");
+    if(!d){ d = document.createElement("div"); d.id = "errBox";
+      d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#a32f2f;color:#fff;padding:10px 14px;font:13px/1.45 system-ui,sans-serif;z-index:99;white-space:pre-wrap";
+      (document.body || document.documentElement).appendChild(d); }
+    d.textContent += "Calculator error: " + msg + "\n";
+  }
+  window.rcShowError = show;
+  window.addEventListener("error", function(e){ show((e.message || "unknown") + (e.lineno ? " (line " + e.lineno + ")" : "")); });
+  window.addEventListener("unhandledrejection", function(e){ var r = e.reason; show("async: " + (r && (r.message || r)) ); });
+})();
+</script>
+<div class="modalBg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal">
+    <h3 id="mTitle">Sign in with Google</h3>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_BILLS = [
+  ["Utilities",150],["Internet & phone",120],["Groceries",400],
+  ["Car, gas & transit",300],["Insurance",200],["Loan & card payments",0],
+  ["Subscriptions",40],["Eating out & fun",250],["Everything else",100]
+];
+const fresh = () => ({
+  two:false, name1:"Will", name2:"Jenni", gross:60000, net:"", gross2:"", net2:"",
+  save:10, saveMode:"pct", saveDollars:400,
+  rent:1500, parking:"", petRent:"", fees:"", commute:"",
+  split:"even", splitPct:50,
+  deposit:"", appFees:"", petDeposit:"", moving:"", firstMonth:true, cash:"",
+  guide:30, mult:40, chart:"bar",
+  bills: DEFAULT_BILLS.map(([n,a])=>({n,a,custom:false})) });
+let s = fresh();
+try{
+  const saved = JSON.parse(localStorage.getItem("rentcalc2"));
+  if(saved && typeof saved === "object" && Array.isArray(saved.bills)){
+    saved.bills = saved.bills.filter(b => b && typeof b === "object").map(b => ({ n: String(b.n ?? ""), a: Number(b.a) || 0, custom: !!b.custom }));
+    s = Object.assign(s, saved);
+  }
+}catch(e){ s = fresh(); }
+const persist = () => { try{ localStorage.setItem("rentcalc2", JSON.stringify(s)); }catch(e){} };
+
+const $ = id => document.getElementById(id);
+const num = v => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
+const fmt = n => (n < 0 ? "−$" : "$") + Math.round(Math.abs(n)).toLocaleString();
+const esc = t => String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+
+function renderBills(){
+  const box = $("bills"); box.innerHTML = "";
+  s.bills.forEach((b,i) => {
+    const d = document.createElement("div"); d.className = "bill";
+    d.innerHTML = `<input type="text" class="name${b.custom?' custom':''}" value="${esc(b.n)}" aria-label="Bill name" placeholder="Name this bill">
+      <div class="money"><span class="pre">$</span><input type="number" inputmode="decimal" min="0" value="${b.a||""}" placeholder="0" aria-label="Monthly amount"></div>
+      <button class="x" title="Remove" aria-label="Remove ${esc(b.n)}">×</button>`;
+    const [nameIn, amtIn] = d.querySelectorAll("input");
+    nameIn.oninput = e => { b.n = e.target.value; persist(); };
+    amtIn.oninput = e => { b.a = num(e.target.value); calc(); };
+    d.querySelector(".x").onclick = () => { s.bills.splice(i,1); renderBills(); calc(); };
+    box.appendChild(d);
+  });
+}
+
+/* ---- 2026 tax estimate: one person, filing single, standard deduction ---- */
+const FED_BRACKETS = [[12400,0.10],[50400,0.12],[105700,0.22],[201775,0.24],[256225,0.32],[640600,0.35],[Infinity,0.37]];
+function fedTax(taxable){
+  let tax = 0, prev = 0;
+  for(const [top, rate] of FED_BRACKETS){ if(taxable <= prev) break; tax += (Math.min(taxable, top) - prev) * rate; prev = top; }
+  return tax;
+}
+function estTakeHome(gross){
+  if(!gross) return 0;
+  const fed = fedTax(Math.max(0, gross - 16100));
+  const ga = 0.0499 * Math.max(0, gross - 15000);
+  const fica = 0.062 * Math.min(gross, 184500) + 0.0145 * gross + 0.009 * Math.max(0, gross - 200000);
+  return Math.max(0, gross - fed - ga - fica) / 12;
+}
+const nm = (st, i) => (String(i === 1 ? st.name1 : st.name2 || "").trim() || (i === 1 ? "Person 1" : "Person 2"));
+
+/* Works out every number from one set of inputs (used for the page and for comparing saved budgets) */
+function compute(st){
+  const two = !!st.two;
+  const g1 = num(st.gross), g2 = two ? num(st.gross2) : 0;
+  const t1 = num(st.net), t2 = two ? num(st.net2) : 0;
+  const n1 = t1 || estTakeHome(g1), n2 = two ? (t2 || estTakeHome(g2)) : 0;
+  const gross = g1 + g2, grossMo = gross / 12, net = n1 + n2;
+  const guide = num(st.guide) / 100, mult = num(st.mult) || 40;
+  const bills = (st.bills || []).reduce((t,b) => t + num(b.a), 0);
+  const amtMode = st.saveMode === "amt";
+  const saving = amtMode ? num(st.saveDollars) : net * num(st.save) / 100;
+  const budgetMax = net - bills - saving;
+  const r30 = grossMo * guide, llMax = gross / mult;
+  const comfy = Math.max(0, Math.min(budgetMax, gross ? r30 : budgetMax));
+  const rent = num(st.rent);
+  const extras = num(st.parking) + num(st.petRent) + num(st.fees) + num(st.commute);
+  const housing = rent + extras;
+  const left = net - bills - saving - housing;
+  let verdict = "—";
+  if(net && rent) verdict = left < 0 ? "Over budget" : (housing > comfy + 0.5 ? "Tight" : "Comfortable");
+  const share = gross ? housing / grossMo : 0;
+  const llOk = gross && rent ? gross >= rent * mult : null;
+  /* rent split between two people */
+  let pct1 = 1;
+  if(two){
+    if(st.split === "income") pct1 = net ? n1 / net : 0.5;
+    else if(st.split === "custom") pct1 = Math.min(100, num(st.splitPct)) / 100;
+    else pct1 = 0.5;
+  }
+  const pay1 = housing * pct1, pay2 = housing - pay1;
+  /* move-in */
+  const depositBlank = st.deposit === "" || st.deposit == null;
+  const deposit = depositBlank ? rent : num(st.deposit);
+  const firstMonth = st.firstMonth === false ? 0 : rent;
+  const moveTotal = deposit + num(st.appFees) + num(st.petDeposit) + num(st.moving) + firstMonth;
+  const cashBlank = st.cash === "" || st.cash == null;
+  const cash = num(st.cash);
+  return { two, g1, g2, n1, n2, t1, t2, gross, grossMo, net, guide, mult, bills, amtMode, saving, budgetMax, r30, llMax, comfy,
+    rent, extras, housing, left, verdict, share, llOk, pct1, pay1, pay2, depositBlank, deposit, firstMonth, moveTotal, cashBlank, cash,
+    moveShort: cashBlank ? null : moveTotal - cash, name1: nm(st,1), name2: nm(st,2) };
+}
+
+function calc(){
+  const r = compute(s);
+  const two = r.two;
+  /* step 1 */
+  $("p1").parentElement.classList.toggle("one", !two);
+  document.querySelectorAll("#whoMode button").forEach(b => b.classList.toggle("on", b.dataset.w === (two ? "two" : "one")));
+  $("p2").hidden = !two; $("netTotRow").hidden = !two;
+  $("netUsed1").textContent = r.n1 ? fmt(r.n1) : "—";
+  $("netSrc1").textContent = r.t1 ? "Take-home pay being used" : (r.g1 ? "Estimated take-home pay" : "Take-home pay being used");
+  $("netUsed2").textContent = r.n2 ? fmt(r.n2) : "—";
+  $("netSrc2").textContent = r.t2 ? "Take-home pay being used" : (r.g2 ? "Estimated take-home pay" : "Take-home pay being used");
+  $("netTot").textContent = r.net ? fmt(r.net) : "—";
+  $("billsTitle").textContent = two ? "Your shared monthly bills (not rent)" : "Your monthly bills (not rent)";
+
+  /* steps 2 and 3 */
+  $("billTotal").textContent = fmt(r.bills);
+  document.querySelectorAll("#saveMode button").forEach(b => b.classList.toggle("on", b.dataset.m === s.saveMode));
+  $("savePctBox").hidden = r.amtMode; $("saveAmtBox").hidden = !r.amtMode;
+  $("saveCalcLbl").textContent = r.amtMode ? "That's this share of your take-home" : "That's this much a month";
+  $("saveAmt").textContent = !r.net ? "—" : (r.amtMode ? Math.round(r.saving / r.net * 100) + "%" : fmt(r.saving));
+
+  /* answer */
+  document.querySelector(".answer .lbl").textContent = two ? "Together you can comfortably afford" : "You can comfortably afford";
+  if(!r.net){ $("comfy").textContent = "—"; $("answerLine").textContent = "Enter your salary in Step 1 to see your answer."; }
+  else {
+    $("comfy").innerHTML = fmt(r.comfy) + "<small> /month</small>";
+    $("answerLine").textContent = r.budgetMax <= 0
+      ? "Your bills and savings already use up your take-home pay. Try lowering a bill or your savings goal."
+      : (r.budgetMax > r.comfy + 1
+        ? `That leaves room for your bills and savings. The most your budget could stretch to is ${fmt(r.budgetMax)} a month, but it would be tight.`
+        : "That's everything left after your bills and savings.");
+  }
+  $("wNet").textContent = r.net ? fmt(r.net) : "—";
+  $("wNetDesc").textContent = two ? "Both of you, each month" : "Each month";
+  $("wBudget").textContent = r.net ? fmt(r.budgetMax) : "—";
+  $("w30").textContent = r.gross ? fmt(r.r30) : "—";
+  $("w30desc").textContent = `${Math.round(r.guide*100)}% of ${two ? "your combined" : "your"} monthly salary before taxes`;
+  $("wLL").textContent = r.gross ? fmt(r.llMax) : "—";
+  $("wComfy").textContent = r.net ? fmt(r.comfy) : "—";
+
+  /* step 4 */
+  $("extrasSum").textContent = r.extras ? fmt(r.extras) + "/mo" : "";
+  $("trueCostRow").hidden = !(r.extras && r.rent);
+  $("trueCost").textContent = fmt(r.housing) + "/mo";
+  const v = $("verdict");
+  if(r.verdict === "—"){ v.className = "verdict none"; $("vTitle").textContent = "—"; $("vDesc").textContent = "Add your salary and a rent to check it."; }
+  else if(r.verdict === "Over budget"){ v.className = "verdict no"; $("vTitle").textContent = "Over budget"; $("vDesc").textContent = `You'd be short about ${fmt(-r.left)} every month.`; }
+  else if(r.verdict === "Tight"){ v.className = "verdict mid"; $("vTitle").textContent = "Tight"; $("vDesc").textContent = "You can pay it, but with little cushion."; }
+  else { v.className = "verdict ok"; $("vTitle").textContent = "Comfortable"; $("vDesc").textContent = "This fits your budget."; }
+
+  const has = r.net && r.rent;
+  $("left").textContent = has ? fmt(r.left) : "—";
+  $("left").style.color = r.left < 0 && has ? "var(--bad)" : "";
+  $("leftDesc").textContent = r.extras ? "After rent, extra costs, bills and savings" : "After rent, bills and savings";
+  $("shareLbl").firstChild.textContent = (r.extras ? "Housing cost" : "Rent") + " as a share of " + (two ? "your combined salaries" : "salary");
+  $("share").textContent = r.gross && r.rent ? Math.round(r.share*100) + "%" : "—";
+  const cap = 0.6;
+  $("meterFill").style.width = Math.min(r.share,cap)/cap*100 + "%";
+  $("meterFill").style.background = r.share > r.guide ? "var(--warn)" : "var(--accent)";
+  $("meterMark").style.left = Math.min(r.guide,cap)/cap*100 + "%";
+
+  $("llLbl").firstChild.textContent = two ? "Will a landlord likely approve you two?" : "Will a landlord likely approve you?";
+  const ll = $("ll"), who = two ? "combined salaries" : "salary";
+  if(r.llOk === null){ ll.className = "pill none"; ll.textContent = "—"; $("llDesc").textContent = `Landlords usually want ${two ? "combined salaries" : "a salary"} of at least ${r.mult} times the rent.`; }
+  else if(r.llOk){ ll.className = "pill ok"; ll.textContent = "Likely yes"; $("llDesc").textContent = `Landlords usually want ${two ? "combined salaries" : "a salary"} of at least ${r.mult} times the rent.`; }
+  else { ll.className = "pill mid"; ll.textContent = "Maybe not"; $("llDesc").textContent = `Landlords usually want ${who} of ${fmt(r.rent*r.mult)} for this rent. You may need a co-signer.`; }
+
+  /* rent split */
+  $("splitBox").hidden = !two;
+  if(two){
+    document.querySelectorAll("#splitMode button").forEach(b => b.classList.toggle("on", b.dataset.s === s.split));
+    $("customSplitBox").hidden = s.split !== "custom";
+    $("splitPctLbl").textContent = `Share paid by ${r.name1}`;
+    const row = (name, pay, pct, take) => `<div class="fact"><span>${esc(name)} pays<span class="sm">${Math.round(pct*100)}% of the ${r.extras ? "housing cost" : "rent"}${take ? " · " + Math.round(pay/take*100) + "% of " + esc(name) + "'s take-home" : ""}</span></span><strong>${fmt(pay)}/mo</strong></div>`;
+    $("splitRows").innerHTML = r.rent ? row(r.name1, r.pay1, r.pct1, r.n1) + row(r.name2, r.pay2, 1 - r.pct1, r.n2) : `<div class="hint">Enter a rent to see each person's share.</div>`;
+  }
+
+  /* step 5: move-in */
+  $("deposit").placeholder = r.rent ? `Same as rent (${fmt(r.rent)})` : "Same as rent";
+  $("moveTotal").textContent = fmt(r.moveTotal);
+  const mv = $("moveVerdict");
+  if(r.cashBlank || !r.moveTotal){ mv.className = "verdict none small"; $("mvTitle").textContent = "—"; $("mvDesc").textContent = r.moveTotal ? "Enter the cash you've set aside to check." : "Add a rent in Step 4 to see move-in costs."; }
+  else if(r.moveShort > 0){ mv.className = "verdict no small"; $("mvTitle").textContent = `Short ${fmt(r.moveShort)}`; $("mvDesc").textContent = "You'd need to save this much more before moving in."; }
+  else { mv.className = "verdict ok small"; $("mvTitle").textContent = "Covered"; $("mvDesc").textContent = `You'd have ${fmt(-r.moveShort)} left over after moving in.` + (two ? ` Split 50/50, that's ${fmt(r.moveTotal/2)} each.` : ""); }
+  if(two && r.moveShort > 0) $("mvDesc").textContent += ` Split 50/50, move-in is ${fmt(r.moveTotal/2)} each.`;
+
+  renderChart(r.net, r.rent, r.extras, r.bills, r.saving, r.left);
+  last = { comfy: r.comfy, rent: r.rent, left: r.left, verdict: r.verdict };
+  persist();
+}
+let last = {};
+
+function renderChart(net, rent, extras, bills, saving, left){
+  const box = $("chart");
+  document.querySelectorAll("#chartToggle button").forEach(b => b.classList.toggle("on", b.dataset.c === s.chart));
+  if(!net){ box.innerHTML = `<div class="hint" style="margin-top:10px">Add your income to see the chart.</div>`; return; }
+  const parts = [["Rent",rent,"var(--accent)",0],["Place costs",extras,"var(--extra)",0],["Bills",bills,"var(--grey)",0],["Savings",saving,"var(--save)",0],["Left over",Math.max(0,left),"var(--left)",1]];
+  const shown = parts.filter(p => p[1] > 0), tot = shown.reduce((t,p)=>t+p[1],0) || 1;
+  const info = shown.map(([l,x]) => ({ l, x, pct: Math.round(x/tot*100) }));
+  const chips = `<div class="pieLegend">${shown.map(([l,x,c],i)=>`<span data-i="${i}"><i style="background:${c}"></i>${l} ${fmt(x)} · ${info[i].pct}%</span>`).join("")}</div>`;
+  const over = left < 0 ? `<div class="over">Rent, bills and savings add up to ${fmt(-left)} more than your take-home pay.</div>` : "";
+  if(s.chart === "pie"){
+    let a = -Math.PI/2, paths = "";
+    const R = 110, C = 120, pt = ang => `${(C+R*Math.cos(ang)).toFixed(2)} ${(C+R*Math.sin(ang)).toFixed(2)}`;
+    shown.forEach(([l,x,c], i) => {
+      const frac = x/tot;
+      if(frac >= 0.9999){
+        paths += `<circle class="slice" data-i="${i}" cx="${C}" cy="${C}" r="${R}" fill="${c}" style="--dx:0px;--dy:0px"/>`;
+        info[i].cx = C; info[i].cy = C - R/2; return;
+      }
+      const b = a + frac*2*Math.PI, mid = (a+b)/2;
+      const dx = (8*Math.cos(mid)).toFixed(1), dy = (8*Math.sin(mid)).toFixed(1);
+      paths += `<path class="slice" data-i="${i}" d="M${C} ${C} L${pt(a)} A${R} ${R} 0 ${frac>0.5?1:0} 1 ${pt(b)} Z" fill="${c}" stroke="var(--card)" stroke-width="2" style="--dx:${dx}px;--dy:${dy}px"/>`;
+      info[i].cx = C + R*0.6*Math.cos(mid); info[i].cy = C + R*0.6*Math.sin(mid);
+      a = b;
+    });
+    box.innerHTML = `<div class="pieWrap"><div class="pieBox" id="cBox"><svg viewBox="-10 -10 260 260" role="img" aria-label="Pie chart of where your money goes">${paths}</svg><div class="tip" id="cTip"></div></div>${chips}</div>${over}`;
+    const svg = box.querySelector("svg");
+    wireChart(info, (i, bb) => { const r = svg.getBoundingClientRect(), k = r.width/260;
+      return [r.left - bb.left + (info[i].cx + 10)*k, r.top - bb.top + (info[i].cy + 10)*k]; });
+  } else {
+    const segs = shown.map(([l,x,c,light],i) => {
+      const w = x/tot*100;
+      return `<div class="seg${light?" light":""}" data-i="${i}" style="flex:0 0 calc(${w}% - 3px);background:${c}" aria-label="${l} ${fmt(x)}">${w >= 12 ? info[i].pct + "%" : ""}</div>`;
+    }).join("");
+    box.innerHTML = `<div class="barBox" id="cBox"><div class="bar" role="img" aria-label="Bar chart of where your money goes">${segs}</div><div class="tip" id="cTip"></div></div>${chips}${over}`;
+    wireChart(info, (i, bb) => { const r = box.querySelector(`.seg[data-i="${i}"]`).getBoundingClientRect();
+      return [r.left - bb.left + r.width/2, r.top - bb.top]; });
+  }
+}
+
+function wireChart(info, centerOf){
+  const cbox = $("cBox"), tip = $("cTip");
+  const parts = [...cbox.querySelectorAll("[data-i]")], chips = [...$("chart").querySelectorAll(".pieLegend span")];
+  let current = -1;
+  const show = (i, x, y) => {
+    const d = info[i]; current = i;
+    cbox.classList.add("hovering");
+    parts.forEach(el => el.classList.toggle("active", +el.dataset.i === i));
+    chips.forEach(el => el.classList.toggle("active", +el.dataset.i === i));
+    tip.innerHTML = `<b>${d.l}</b>${fmt(d.x)} a month · ${d.pct}%`;
+    if(x == null) [x, y] = centerOf(i, cbox.getBoundingClientRect());
+    const isBar = cbox.classList.contains("barBox");
+    if(isBar) y = cbox.querySelector(".bar").offsetHeight; /* show under the bar so it does not cover it */
+    tip.classList.toggle("below", isBar);
+    const half = tip.offsetWidth/2 || 70, w = cbox.clientWidth;
+    x = Math.max(half - 20, Math.min(w - half + 20, x));
+    tip.style.left = x + "px"; tip.style.top = y + "px"; tip.classList.add("show");
+  };
+  const hide = () => {
+    current = -1; cbox.classList.remove("hovering"); tip.classList.remove("show");
+    parts.forEach(el => el.classList.remove("active")); chips.forEach(el => el.classList.remove("active"));
+  };
+  const at = e => { const bb = cbox.getBoundingClientRect(); return [e.clientX - bb.left, e.clientY - bb.top]; };
+  parts.forEach(el => {
+    const i = +el.dataset.i;
+    el.addEventListener("pointermove", e => { if(e.pointerType === "mouse") show(i, ...at(e)); });
+    el.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") hide(); });
+    el.addEventListener("click", e => { if(e.pointerType !== "mouse"){ current === i ? hide() : show(i); } });
+  });
+  chips.forEach(el => {
+    const i = +el.dataset.i;
+    el.addEventListener("pointerenter", e => { if(e.pointerType === "mouse") show(i); });
+    el.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") hide(); });
+    el.addEventListener("click", () => current === i ? hide() : show(i));
+  });
+}
+document.querySelectorAll("#saveMode button").forEach(b => b.onclick = () => { s.saveMode = b.dataset.m; calc(); });
+
+/* ---- Light / dark mode ---- */
+const THEME_ICONS = {
+  auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+};
+const THEME_NAMES = { auto: "Auto", light: "Light", dark: "Dark" };
+const darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+let themePref = "auto";
+try { themePref = localStorage.getItem("rentcalc_theme") || "auto"; } catch(e){}
+function applyTheme(){
+  const dark = themePref === "dark" || (themePref === "auto" && darkMQ && darkMQ.matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  $("themeIcon").innerHTML = THEME_ICONS[themePref] || THEME_ICONS.auto;
+  $("themeLbl").textContent = THEME_NAMES[themePref] || "Auto";
+  $("themeBtn").title = themePref === "auto" ? "Theme: matching your device. Click for light." : (themePref === "light" ? "Theme: light. Click for dark." : "Theme: dark. Click to match your device.");
+}
+/* Jenni mode: the button names the color it switches TO ("💜 Jenni" while green, "💚 Will" while purple) */
+function jenniOn(){ return document.documentElement.classList.contains("jenni"); }
+function syncJenniBtn(){
+  const on = jenniOn(), b = $("jenniBtn");
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.textContent = on ? "💚 Will" : "💜 Jenni";
+  b.title = on ? "Switch back to green" : "Switch to purple";
+}
+function heartBurst(btn, emoji){
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  for (let i = 0; i < 16; i++) {
+    const h = document.createElement("span"), ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 90;
+    h.className = "heart";
+    h.textContent = Math.random() < 0.8 ? emoji : "✨";
+    h.style.left = cx + "px"; h.style.top = cy + "px";
+    h.style.fontSize = (14 + Math.random() * 12) + "px";
+    h.style.setProperty("--dx", (Math.cos(ang) * dist).toFixed(0) + "px");
+    h.style.setProperty("--dy", (Math.sin(ang) * dist - 30).toFixed(0) + "px");
+    h.style.setProperty("--sc", (0.8 + Math.random() * 0.7).toFixed(2));
+    h.style.setProperty("--rot", ((Math.random() - 0.5) * 70).toFixed(0) + "deg");
+    h.style.setProperty("--dur", (0.9 + Math.random() * 0.6).toFixed(2) + "s");
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1700);
+  }
+}
+$("jenniBtn").onclick = () => {
+  const on = !jenniOn();
+  document.documentElement.classList.toggle("jenni", on);
+  try { localStorage.setItem("rentcalc_jenni", on ? "1" : "0"); } catch(e){}
+  syncJenniBtn();
+  heartBurst($("jenniBtn"), on ? "💜" : "💚");
+};
+syncJenniBtn();
+
+$("themeBtn").onclick = () => {
+  themePref = themePref === "auto" ? "light" : (themePref === "light" ? "dark" : "auto");
+  try { localStorage.setItem("rentcalc_theme", themePref); } catch(e){}
+  applyTheme(); toast("Theme: " + (themePref === "auto" ? "matches your device" : THEME_NAMES[themePref].toLowerCase()));
+};
+if(darkMQ){ const f = () => { if(themePref === "auto") applyTheme(); }; darkMQ.addEventListener ? darkMQ.addEventListener("change", f) : darkMQ.addListener(f); }
+applyTheme();
+
+/* ---- Optional Google sign-in ---- */
+/* Signing in happens on Google's own page, through the user's Apps Script web app. */
+/* This page never asks for a Google password itself. */
+let account = null;
+const appUrlGet = () => { try { return localStorage.getItem("rentcalc_appurl") || ""; } catch(e){ return ""; } };
+const appUrlSet = u => { try { localStorage.setItem("rentcalc_appurl", u); } catch(e){} };
+const validAppUrl = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u.trim());
+function renderSignin(){
+  const b = $("signin");
+  if(account && account.email){ b.classList.add("in"); $("signinText").textContent = account.email.split("@")[0]; b.title = "Signed in as " + account.email; }
+  else if(account){ b.classList.add("in"); $("signinText").textContent = "Signed in"; b.title = "Signed in with Google"; }
+  else { b.classList.remove("in"); $("signinText").textContent = "Sign in"; b.title = "Optional: sign in to save budgets to your Google account"; }
+}
+function openModal(){
+  const body = $("mBody");
+  $("mTitle").textContent = "Sign in with Google";
+  if(account && account.email){
+    body.innerHTML = `<p>You're signed in as <strong style="color:var(--ink)">${esc(account.email)}</strong>. Your saved budgets are kept in your Google account and show up on any device where you open this web app.</p>
+      <p>To use a different Google account, open the web app in a browser signed in to that account.</p>
+      <div class="acts"><button class="primary" style="padding:10px 16px" id="mClose">Done</button></div>`;
+  } else if(account){
+    body.innerHTML = `<p>You're signed in with Google and using the shared Rent Calculator. Saved budgets here are shared by everyone who uses this web app, so you'll both see the same list.</p>
+      <div class="acts"><button class="primary" style="padding:10px 16px" id="mClose">Done</button></div>`;
+  } else if(mode === "google"){
+    body.innerHTML = `<p>You're using the web app, but your Apps Script code doesn't have the sign-in part yet. Update the code and deploy a new version to see your account here.</p>
+      <div class="acts"><button class="primary" style="padding:10px 16px" id="mClose">OK</button></div>`;
+  } else {
+    const url = appUrlGet();
+    body.innerHTML = `<p>Signing in is optional. Everything works without it. Signing in lets you save budgets to your Google account so they show up on all your devices.</p>
+      <p>You'll sign in on Google's own page, through your Rent Calculator web app. This page never asks for your password.</p>
+      <label for="mUrl" style="font-size:14px">Your web app link</label>
+      <input type="text" id="mUrl" placeholder="https:\/\/script.google.com/macros/s/…/exec" value="${esc(url)}" autocomplete="off">
+      <div class="hint" id="mHint">Paste the link that ends in /exec from Apps Script. You only need to do this once on this device.</div>
+      <div class="acts"><button class="ghost" id="mClose">Not now</button><a class="primary" id="mGo" target="_blank" rel="noopener" href="${validAppUrl(url) ? esc(url.trim()) : "#"}">Continue to Google</a></div>`;
+    const inp = $("mUrl"), go = $("mGo");
+    const sync = () => { const v = inp.value.trim(); const ok = validAppUrl(v);
+      go.style.opacity = ok ? 1 : .5; go.href = ok ? v : "#";
+      $("mHint").textContent = !v || ok ? "Paste the link that ends in /exec from Apps Script. You only need to do this once on this device." : "That doesn't look like a web app link. It should start with https:\/\/script.google.com/ and end with /exec.";
+      if(ok) appUrlSet(v); };
+    inp.oninput = sync; sync();
+    go.onclick = e => { if(!validAppUrl(inp.value)){ e.preventDefault(); inp.focus(); } else closeModal(); };
+  }
+  $("mClose").onclick = closeModal;
+  $("modalBg").classList.add("open");
+}
+function closeModal(){ $("modalBg").classList.remove("open"); document.querySelector("#modalBg .modal").classList.remove("wide"); }
+$("modalBg").addEventListener("click", e => { if(e.target.id === "modalBg") closeModal(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
+$("signin").onclick = openModal;
+async function loadAccount(){
+  if(!hasRemote || window.HUB_API) return renderSignin();
+  try { account = (await call("rcWho")) || {}; } catch(e){ account = null; }
+  renderSignin();
+}
+document.querySelectorAll("#chartToggle button").forEach(b => b.onclick = () => { s.chart = b.dataset.c; calc(); });
+
+/* ---- Saved budgets ---- */
+/* In the Google Apps Script web app, saves go to the Google account (rcList/rcPut/rcDelete in Code.gs). */
+/* Everywhere else they are kept in this browser. */
+const hasRemote = (() => { try { return typeof google !== "undefined" && google.script && google.script.run; } catch(e){ return false; } })();
+let mode = hasRemote ? "google" : "local";
+let saves = [];
+const call = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+const localGet = () => { try { return JSON.parse(localStorage.getItem("rentcalc_saves")) || []; } catch(e){ return []; } };
+const localSet = a => { try { localStorage.setItem("rentcalc_saves", JSON.stringify(a)); return true; } catch(e){ return false; } };
+
+async function loadSaves(){
+  if(mode === "google"){
+    try { saves = JSON.parse(await call("rcList")) || []; }
+    catch(e){ mode = "local"; saves = localGet(); }
+  } else saves = localGet();
+  saves.sort((a,b) => b.savedAt - a.savedAt);
+  renderSaves();
+}
+async function putSave(item){
+  if(mode === "google"){ await call("rcPut", item.id, JSON.stringify(item)); }
+  else { const a = localGet().filter(x => x.id !== item.id); a.push(item); if(!localSet(a)) throw new Error("storage"); }
+}
+async function delSave(id){
+  if(mode === "google"){ await call("rcDelete", id); }
+  else localSet(localGet().filter(x => x.id !== id));
+}
+
+function renderSaves(){
+  $("where").textContent = mode === "google"
+    ? "Saved through your web app, so they show up on any device, for anyone who uses it."
+    : (hasRemote ? "Saved in this browser only. Update the Apps Script code to save to your Google account."
+                 : "Saved in this browser only.");
+  const box = $("saves");
+  const picked = new Set([...document.querySelectorAll(".sv .pick input:checked")].map(x => x.value));
+  if(!saves.length){ box.innerHTML = `<div class="empty">Nothing saved yet.</div>`; $("compareBtn").hidden = true; return; }
+  box.innerHTML = "";
+  saves.forEach(item => {
+    const r = compute(Object.assign(fresh(), item.inputs)), d = new Date(item.savedAt);
+    const el = document.createElement("div"); el.className = "sv";
+    el.innerHTML = `<label class="pick" title="Pick to compare"><input type="checkbox" value="${esc(item.id)}"${picked.has(item.id) ? " checked" : ""} aria-label="Compare ${esc(item.name)}"></label>
+      <div class="info"><div class="nm">${esc(item.name)}</div>
+      <div class="meta">Rent ${fmt(r.rent)}${r.verdict !== "—" ? " (" + esc(r.verdict.toLowerCase()) + ")" : ""} · ${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</div></div>
+      <button class="load">Load</button><button class="del" aria-label="Delete ${esc(item.name)}">Delete</button>`;
+    el.querySelector(".load").onclick = () => {
+      s = Object.assign(fresh(), item.inputs, { chart: s.chart });
+      bindAll(); renderBills(); calc();
+      $("saveName").value = item.name;
+      toast(`Loaded “${item.name}”`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    const del = el.querySelector(".del");
+    del.onclick = async () => {
+      if(!del.classList.contains("confirm")){
+        del.classList.add("confirm"); del.textContent = "Delete?";
+        setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Delete"; }, 3000);
+        return;
+      }
+      del.disabled = true;
+      try { await delSave(item.id); saves = saves.filter(x => x.id !== item.id); renderSaves(); toast("Deleted"); }
+      catch(e){ del.disabled = false; toast("Couldn't delete. Try again."); }
+    };
+    el.querySelector(".pick input").onchange = updateCompareBtn;
+    box.appendChild(el);
+  });
+  updateCompareBtn();
+}
+function updateCompareBtn(){
+  const n = document.querySelectorAll(".sv .pick input:checked").length, b = $("compareBtn");
+  b.hidden = saves.length < 2;
+  b.disabled = n < 2;
+  b.style.opacity = n < 2 ? .55 : 1;
+  b.textContent = n < 2 ? "Tick 2 or more saved budgets to compare them" : `Compare ${n} side by side`;
+}
+$("compareBtn").onclick = () => {
+  const ids = [...document.querySelectorAll(".sv .pick input:checked")].map(x => x.value);
+  const items = ids.map(id => saves.find(x => x.id === id)).filter(Boolean);
+  if(items.length < 2) return;
+  const rs = items.map(it => compute(Object.assign(fresh(), it.inputs)));
+  const bestLow = vals => { const ok = vals.filter(v => v != null); return ok.length ? Math.min(...ok) : null; };
+  const bestHigh = vals => { const ok = vals.filter(v => v != null); return ok.length ? Math.max(...ok) : null; };
+  const lowCost = bestLow(rs.map(r => r.rent ? r.housing : null)), highLeft = bestHigh(rs.map(r => r.net && r.rent ? r.left : null));
+  const lowMove = bestLow(rs.map(r => r.rent ? r.moveTotal : null));
+  const tag = '<span class="best">Best</span>';
+  const row = (label, cells, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${label}</td>${cells.map(c => `<td>${c}</td>`).join("")}</tr>`;
+  const anyTwo = rs.some(r => r.two), anyExtras = rs.some(r => r.extras);
+  let t = `<div class="cmpWrap"><table class="cmp"><thead><tr><th></th>${items.map(it => `<th>${esc(it.name)}</th>`).join("")}</tr></thead><tbody>`;
+  t += row("Rent", rs.map(r => fmt(r.rent)));
+  if(anyExtras) t += row("Extra monthly costs", rs.map(r => r.extras ? fmt(r.extras) : "—"));
+  t += row("Total each month", rs.map(r => fmt(r.housing) + (rs.length > 1 && r.rent && r.housing === lowCost ? tag : "")), "big");
+  t += row("Left over each month", rs.map(r => r.net && r.rent ? fmt(r.left) + (r.left === highLeft ? tag : "") : "—"));
+  t += row("Verdict", rs.map(r => r.verdict));
+  t += row("Share of salary", rs.map(r => r.gross && r.rent ? Math.round(r.share*100) + "%" : "—"));
+  t += row("Landlord approval", rs.map(r => r.llOk === null ? "—" : (r.llOk ? "Likely yes" : "Maybe not")));
+  if(anyTwo){
+    t += row("Each person pays", rs.map(r => r.two && r.rent ? `${esc(r.name1)} ${fmt(r.pay1)}<br>${esc(r.name2)} ${fmt(r.pay2)}` : "—"));
+  }
+  t += row("Move-in total", rs.map(r => r.rent ? fmt(r.moveTotal) + (r.moveTotal === lowMove ? tag : "") : "—"), "big");
+  t += row("Move-in cash", rs.map(r => r.moveShort == null ? "—" : (r.moveShort > 0 ? `Short ${fmt(r.moveShort)}` : "Covered")));
+  t += `</tbody></table></div>`;
+  $("mTitle").textContent = "Compare saved budgets";
+  $("mBody").innerHTML = `<div class="swipe" id="swipeHint" hidden>Swipe sideways to see every place →</div>` + t + `<p class="hint" style="margin:10px 0 0">"Best" marks the lowest monthly cost, the most left over and the lowest move-in cost.</p><div class="acts"><button class="primary" style="padding:10px 16px" id="mClose">Done</button></div>`;
+  document.querySelector("#modalBg .modal").classList.add("wide");
+  $("mClose").onclick = closeModal;
+  $("modalBg").classList.add("open");
+  const wrap = document.querySelector(".cmpWrap");
+  $("swipeHint").hidden = !(wrap && wrap.scrollWidth > wrap.clientWidth + 2);
+};
+
+$("saveBtn").onclick = async () => {
+  const btn = $("saveBtn");
+  let name = $("saveName").value.trim();
+  if(!name) name = "Budget " + new Date().toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  const existing = saves.find(x => x.name.toLowerCase() === name.toLowerCase());
+  const { chart, ...inputs } = s;
+  const item = { id: existing ? existing.id : "rc" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    name, savedAt: Date.now(), inputs: JSON.parse(JSON.stringify(inputs)), results: { ...last } };
+  btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    await putSave(item);
+    saves = [item, ...saves.filter(x => x.id !== item.id)];
+    renderSaves(); $("saveName").value = name;
+    toast(existing ? `Updated “${name}”` : `Saved “${name}”`);
+  } catch(e){ toast("Couldn't save. Try again."); }
+  btn.disabled = false; btn.textContent = "Save";
+};
+$("saveName").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); $("saveBtn").click(); } });
+
+let toastTimer;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200); }
+
+function bind(id, key){ const el=$(id); el.value = s[key]; el.oninput = e => { s[key] = e.target.value; calc(); }; }
+function bindAll(){
+  ["gross","net","gross2","net2","save","saveDollars","rent","parking","petRent","fees","commute","splitPct","deposit","appFees","petDeposit","moving","cash"].forEach(k => bind(k, k));
+  bind("sGuide","guide"); bind("sMult","mult");
+  ["name1","name2"].forEach(k => { const el = $(k); el.value = s[k] || ""; el.oninput = e => { s[k] = e.target.value; calc(); renderSaves(); }; });
+  $("firstMonth").checked = s.firstMonth !== false;
+  $("firstMonth").onchange = e => { s.firstMonth = e.target.checked; calc(); };
+  if(num(s.parking) + num(s.petRent) + num(s.fees) + num(s.commute) > 0) $("extrasBox").open = true;
+}
+document.querySelectorAll("#whoMode button").forEach(b => b.onclick = () => { s.two = b.dataset.w === "two"; calc(); });
+document.querySelectorAll("#splitMode button").forEach(b => b.onclick = () => { s.split = b.dataset.s; calc(); });
+$("add").onclick = () => {
+  s.bills.push({n:"",a:0,custom:true}); renderBills(); calc();
+  const rows = $("bills").querySelectorAll(".bill"); rows[rows.length-1].querySelector(".name").focus();
+};
+$("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); window.scrollTo({top:0,behavior:"smooth"}); };
+[bindAll, renderBills, calc, loadSaves, loadAccount].forEach(step => {
+  try { const r = step(); if(r && r.catch) r.catch(e => window.rcShowError && rcShowError(step.name + ": " + (e && e.message || e))); }
+  catch(e){ window.rcShowError && rcShowError(step.name + ": " + (e && e.message || e)); }
+});
+</script>
+<!-- "This app was updated" banner -->
+<style>
+  #updBanner{position:fixed;left:0;right:0;top:0;z-index:5000;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a73e8;color:#fff;font:600 15px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .25s ease}
+  #updBanner.show{transform:none}
+  #updBanner .updTxt{flex:1;min-width:0}
+  #updBanner .updGo{flex:none;background:#fff;color:#1a73e8;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #updBanner .updX{flex:none;background:none;border:0;color:#fff;font-size:18px;line-height:1;padding:6px;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent}
+  @media (max-width:600px){ #updBanner{font-size:16px} #updBanner .updGo{padding:10px 16px} }
+</style>
+<div id="updBanner" role="status" aria-live="polite">
+  <span class="updTxt">✨ This app was just updated. Refresh to get the newest version.</span>
+  <button type="button" class="updGo" id="updGo">Refresh</button>
+  <button type="button" class="updX" id="updX" aria-label="Hide this message">✕</button>
+</div>
+<script>
+(function(){
+  // Compares this page's build with the site's version.json; a newer build shows the banner.
+  var MY_VERSION = '202611271206', VERSION_URL = '../version.json';
+  var banner = document.getElementById('updBanner'), dismissed = false;
+  document.getElementById('updGo').onclick = function(){ location.reload(); };
+  document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
+  function check(){
+    if (dismissed || document.hidden || !window.fetch) return;
+    fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.version && j.version !== MY_VERSION) banner.classList.add('show'); }).catch(function(){});
+  }
+  setTimeout(check, 5000); setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../config.js?v=202611271206"></script>
+<script>window.APP_NAME = 'rentals'; window.APP_FNS = ["getListings", "setField", "setFlag", "addListing", "getDriveTimes", "getPreview", "saveSettings", "checkEmailNow"];</script>
+<script src="../api.js?v=202611271206"></script>
+<style>
+  .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
+  .hubBack:hover{color:var(--ink);background:var(--card)}
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Possible Marietta Rentals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --ink:#1c1b19; --muted:#6b6862; --line:#e6e3dc;
+    --accent:#2f6f5e; --accent-soft:#e3efe9; --will:#2e9b6a; --will-soft:#dff2e8;
+    --jenni:#8a5cc7; --jenni-soft:#efe6fa; --pass:#9a968e; --pin:#2f6f9e; --warn:#a32f2f;
+    --on-accent:#fff; --shadow:rgba(0,0,0,.15); color-scheme:light;
+    --house:#9a5b00; --house-soft:#fcefd6; --town:#1d5fa8; --town-soft:#e1ecfa; --base:#a3401c; --base-soft:#fbe4da;
+  }
+  :root.dark{ --bg:#121211; --card:#1e1d1b; --ink:#f1efe9; --muted:#aaa69d; --line:#36342f;
+    --accent:#6cc0a6; --accent-soft:#1f3530; --will:#3fbf85; --will-soft:#1b3328; --jenni:#a57ce0; --jenni-soft:#2c2338;
+    --pass:#77736b; --pin:#4a95cc; --warn:#ef8a8a; --on-accent:#0d2620; --shadow:rgba(0,0,0,.5); color-scheme:dark;
+    --house:#f2b35a; --house-soft:#3a2a12; --town:#7fb2f0; --town-soft:#17283d; --base:#f0957a; --base-soft:#3a2018; }
+  /* Jenni mode: green buttons turn purple */
+  :root.jenni{ --accent:#7d4fc0; --accent-soft:#efe6fa; --on-accent:#fff; }
+  :root.dark.jenni{ --accent:#b48ce8; --accent-soft:#2c2338; --on-accent:#1e1030; }
+  :root.dark .leaflet-popup-content-wrapper,:root.dark .leaflet-popup-tip,:root.dark .leaflet-tooltip{background:var(--card);color:var(--ink);border-color:var(--line)}
+  :root.dark .leaflet-tooltip-top::before{border-top-color:var(--card)}
+  :root.dark .leaflet-tooltip-bottom::before{border-bottom-color:var(--card)}
+  :root.dark .leaflet-popup-content a{color:var(--accent)}
+  :root.dark .leaflet-bar a{background:var(--card);color:var(--ink);border-color:var(--line)}
+  :root.dark .leaflet-control-attribution{background:rgba(30,29,27,.8);color:var(--muted)}
+  :root.dark .leaflet-control-attribution a{color:var(--accent)}
+  :root.dark #map{background:#1a1a18}
+  :root.dark .leaflet-tooltip.officeLabel{background:#f1efe9;color:#1c1b19;border-color:#f1efe9}
+  :root.dark .leaflet-tooltip.officeLabel::before{border-right-color:#f1efe9}
+  :root.dark .office{background:#f1efe9;border-color:#1c1b19}
+  body,.card,.item,.tabs button,select,input{transition:background-color .2s,color .2s,border-color .2s}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+  button,select,input{font-family:inherit}
+  /* No blue flash when tapping on phones; keyboard users still get a focus ring. */
+  *{-webkit-tap-highlight-color:transparent}
+  a,button,summary,label,.item{-webkit-touch-callout:none}
+  button:focus:not(:focus-visible),a:focus:not(:focus-visible),summary:focus:not(:focus-visible),select:focus:not(:focus-visible){outline:none}
+  .tabs button:active,.seg button:active,.acts2 button:active,.stchips button:active,button.mini:active,.filterToggle:active,.tgl span:active,#cmpBar button:active,.acts a:active{transform:scale(.96)}
+  .tabs button,.seg button,.acts2 button,.stchips button,button.mini,.filterToggle,.tgl span,#cmpBar button,.acts a{transition:transform .1s,background-color .15s,color .15s}
+  .leaflet-container{font-family:inherit}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+  h1{font-size:22px;margin:2px 0 2px}
+  .sub{color:var(--muted);margin:0 0 12px;font-size:14px}
+  .tabs{display:flex;gap:6px;margin:10px 0 12px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .tabs button svg{width:16px;height:16px;flex:none}
+  .tabs .short{display:none}
+  .filterToggle svg{width:18px;height:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+  .filters label{display:flex;align-items:center;gap:5px;cursor:pointer}
+  select,input[type=number],input[type=text],input[type=url]{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  input[type=number]{width:92px}
+  #map{height:52vh;min-height:320px;border-radius:14px;border:1px solid var(--line);margin-bottom:8px}
+  .acts a.gm{color:#1a73e8}
+  #pv{position:fixed;z-index:3000;width:300px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.3);overflow:hidden;display:none;font-size:13px}
+  #pv.show{display:block}
+  #pv .img{height:160px;background:var(--accent-soft) center/cover no-repeat;display:grid;place-items:center;color:var(--muted)}
+  #pv .body{padding:10px 12px}
+  #pv .img.aerial{position:relative;background-color:#2b3a2f}
+  #pv .mk{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ffd23f;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+  #pv .cap{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px}
+  #pv .site{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-bottom:4px}
+  #pv .site img{width:16px;height:16px;border-radius:3px}
+  #pv .t{font-weight:700;font-size:14px;line-height:1.3;margin-bottom:3px}
+  #pv .d{color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #toTop{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2000;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;font-size:15px;padding:11px 18px;box-shadow:0 6px 20px var(--shadow),0 2px 6px rgba(0,0,0,.2);cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+  #toTop.show{opacity:1;transform:none;pointer-events:auto}
+  body.mobile #toTop{width:52px;height:52px;padding:0;font-size:0;right:12px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  body.mobile #toTop::before{content:"↑";font-size:26px;line-height:52px}
+  body.mobile .wrap{padding-bottom:90px}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin:0 2px 12px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .count{font-size:14px;color:var(--muted);margin:4px 2px 8px}
+  .list{display:grid;gap:8px}
+  .item{display:grid;grid-template-columns:1fr auto;gap:10px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+  .item.will{border-left-color:var(--will);background:var(--will-soft)}
+  .item.jenni{border-left-color:var(--jenni);background:var(--jenni-soft)}
+  .item.both{border-left-color:var(--will);background:linear-gradient(90deg,var(--will-soft) 50%,var(--jenni-soft) 50%)}
+  .item.pass{opacity:.55}
+  .item.pass .addr,.item.pass .meta{text-decoration:line-through}
+  .item.hl{outline:2px solid var(--accent)}
+  .addr{font-weight:600}
+  .meta{font-size:13px;color:var(--muted)}
+  .meta.drive{color:var(--ink);font-weight:500}
+  .note{font-size:13px;margin-top:3px}
+  .muted{color:var(--muted);font-weight:400}
+  .meta.allin{color:var(--ink)}
+  .meta s{color:var(--muted)}
+  .drop{color:#1f8a4c;font-weight:700} .rise{color:var(--warn);font-weight:700}
+  :root.dark .drop{color:#5fd08f}
+  .tag.new{background:#ffd23f;color:#3a2a00;margin-right:6px;vertical-align:2px}
+  .tag.st{background:color-mix(in srgb,var(--pin) 16%,transparent);color:var(--pin)}
+  .tag.b-ok{background:#dff3e6;color:#1f7a45} .tag.b-tight{background:var(--house-soft);color:var(--house)} .tag.b-over{background:#f8e1df;color:#a32f2f}
+  :root.dark .tag.b-ok{background:#183326;color:#6fd59a} :root.dark .tag.b-over{background:#3d2222;color:#ef8a8a}
+  .tag.gonetag{background:var(--ink);color:var(--card)}
+  .item.gone{opacity:.6} .item.gone .addr{text-decoration:line-through}
+  .item.fresh{box-shadow:inset 0 0 0 2px #ffd23f}
+  body.desktop .item{grid-template-columns:1fr}
+  body.desktop .acts{justify-content:flex-start}
+  .acts2{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+  .acts2 button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .acts2 button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .details{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px;cursor:default}
+  .dlabel{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;gap:8px;align-items:center}
+  .saved{text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent)}
+  .stchips{display:flex;flex-wrap:wrap;gap:6px}
+  .stchips button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .stchips button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .tourrow{display:flex;gap:8px;align-items:center}
+  .tourrow input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit}
+  .details textarea{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;resize:vertical;min-height:70px}
+  .details textarea:focus,.tourrow input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .callinks,.drow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .callinks a,.drow a{color:var(--accent);font-weight:600;text-decoration:none}
+  button.mini{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  button.mini.on{border-color:var(--ink)}
+  .listBar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .qBox{position:relative;flex:1 1 100%;display:flex;align-items:center}
+  .qBox svg{position:absolute;left:11px;width:16px;height:16px;color:var(--muted);pointer-events:none}
+  .qBox input{width:100%;box-sizing:border-box;height:36px;padding:0 34px 0 34px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;-webkit-appearance:none;appearance:none}
+  .qBox input::-webkit-search-cancel-button{display:none}
+  .qBox input:focus{outline:none;border-color:var(--accent)}
+  .qBox button{position:absolute;right:5px;width:26px;height:26px;border:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px;cursor:pointer;display:none;padding:0}
+  .qBox.has button{display:block}
+  .noMatch{padding:18px 12px;text-align:center;color:var(--muted);font-size:15px}
+  .noMatch button{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+  .likeChips{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .likeChips::-webkit-scrollbar{display:none}
+  .likeChips button{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .likeChips button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  #refreshBtn{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  #refreshBtn svg{width:16px;height:16px}
+  #refreshBtn.spin svg{animation:spin .8s linear infinite}
+  #refreshBtn:disabled{opacity:.7;cursor:default}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .likeSel{display:none}
+  body.mobile .mapcol .listBar{margin:6px 0 8px;flex-wrap:nowrap;gap:6px}
+  body.mobile .qBox{flex:1 1 auto;min-width:0}
+  body.mobile .qBox input{font-size:16px;height:42px}
+  body.mobile .likeChips{display:none}
+  body.mobile .likeSel{display:block;flex:none;height:42px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:600;padding:0 24px 0 11px;-webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:10px}
+  body.mobile .likeSel.on{border-color:var(--accent);background-color:var(--accent-soft)}
+  body.mobile #refreshBtn{height:42px;width:42px;padding:0;justify-content:center;font-size:16px}
+  body.mobile .listBar #mapToggle{flex:none;width:42px;height:42px;padding:0;justify-content:center;font-size:0;gap:0}
+  body.mobile .listBar #mapToggle::before{width:20px;height:20px}
+  body.mobile .mapcol .mapBar{display:none}
+  body.mobile #refreshBtn span{display:none}
+  body.mobile #refreshBtn svg{width:20px;height:20px}
+  .since{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff6cc;color:#3a2a00;border:1px solid #f0d36b;border-radius:12px;padding:9px 12px;margin-bottom:8px;font-weight:600;font-size:14px}
+  :root.dark .since{background:#3a3312;color:#f7e7a1;border-color:#6b5c1c}
+  .since.show{display:flex}
+  .since button{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 6px}
+  .rangeRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .rangeRow input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+  .rangeRow b{min-width:90px;color:var(--ink)}
+  .ch{margin:0 0 6px;font-size:17px}
+  .how{margin-top:10px;font-size:14px;color:var(--muted)} .how summary{cursor:pointer;font-weight:600;color:var(--accent)} .how ol{padding-left:20px;margin:8px 0}
+  .okc{color:#1f8a4c} .offc{color:var(--warn)}
+  #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:3500;background:var(--ink);color:var(--card);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 8px 24px var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px)}
+  #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #toast button{border:0;background:none;color:#ffd23f;font:inherit;font-weight:800;cursor:pointer;padding:4px 6px}
+  #cmpBar{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:1900;display:none;border-radius:999px;background:var(--card);border:2px solid var(--accent);box-shadow:0 6px 20px var(--shadow);overflow:hidden}
+  #cmpBar.show{display:flex}
+  #cmpBar button{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;font-size:15px;padding:10px 14px;cursor:pointer}
+  #cmpBar #cmpOpen b{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:0 8px;margin-left:4px}
+  #cmpBar #cmpClear{border-left:1px solid var(--line);color:var(--muted);padding:10px 12px}
+  #cmp{position:fixed;inset:0;z-index:3200;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+  #cmp.open{display:flex}
+  .cmpBox{background:var(--card);color:var(--ink);border-radius:16px;max-width:980px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .cmpHead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)} .cmpHead b{font-size:18px} .cmpHead .muted{flex:1;font-size:13px}
+  .cmpHead button{border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;padding:4px 8px}
+  .cmpScroll{overflow:auto;padding:0 0 10px}
+  .cmpScroll table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+  .cmpScroll th,.cmpScroll td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:150px}
+  .cmpScroll tbody th{position:sticky;left:0;background:var(--card);color:var(--muted);font-weight:600;min-width:110px;width:110px;font-size:13px;z-index:1}
+  .cmpScroll thead th{position:sticky;top:0;background:var(--card);z-index:2}
+  .cmpScroll thead th:first-child{left:0;z-index:3}
+  .caddr{font-weight:700;font-size:15px;margin-bottom:6px}
+  .cmpScroll td.best{background:var(--accent-soft);color:var(--accent);font-weight:700}
+  .cnote{white-space:pre-wrap;font-size:13px;max-height:120px;overflow:auto}
+  .lnkbtn{display:inline-block;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:700;padding:7px 12px;border-radius:9px}
+  body.noscroll{overflow:hidden}
+  body.mobile .acts2 button{flex:1;min-height:44px;font-size:15px;border-radius:12px}
+  body.mobile .stchips button{padding:9px 14px;font-size:15px}
+  body.mobile .details textarea,body.mobile .tourrow input{font-size:16px}
+  body.mobile .dlabel{font-size:13px}
+  body.mobile #cmpBar{left:12px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  body.mobile #cmpBar button{font-size:16px;padding:13px 16px}
+  body.mobile #cmp{padding:0;align-items:stretch}
+  body.mobile .cmpBox{max-height:none;height:100%;border-radius:0}
+  .mc{padding:0 12px 16px}
+  .mcHead{position:sticky;top:0;z-index:2;display:grid;gap:8px;background:var(--card);padding:10px 0 10px;border-bottom:1px solid var(--line)}
+  .mcPlace{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .mcTop{display:flex;align-items:center;justify-content:space-between}
+  .mcX{border:1px solid var(--line);background:var(--card);color:var(--muted);width:28px;height:28px;border-radius:50%;font-size:13px;cursor:pointer;display:grid;place-items:center;padding:0}
+  .mcNum{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800;flex:none}
+  .mcNum.sm{width:20px;height:20px;font-size:12px}
+  .mcAddr{font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mcBtns{display:flex;flex-direction:column;gap:5px;margin-top:auto}
+  .mcBtns .lnkbtn{text-align:center;font-size:13px;padding:7px 6px}
+  .mcBtns .mini{font-size:12px;padding:5px 6px}
+  .mcGroup{margin:16px 0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+  .mcRow{padding:9px 0;border-bottom:1px solid var(--line)}
+  .mcLabel{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .mcCells{display:grid;gap:8px}
+  .mcCell{font-size:16px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere;padding:3px 6px;margin:0 -6px;border-radius:8px}
+  .mcCell s{font-weight:400;font-size:13px}
+  .mcCell .drop,.mcCell .rise{font-size:13px;display:block}
+  .mcCell .tag{font-size:12px;margin:0}
+  .mcCell.best{background:var(--accent-soft);color:var(--accent)}
+  .mcWide{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.45;padding:3px 0;white-space:pre-wrap}
+  .mcWide .tag{font-size:13px}
+  body.mobile .rangeRow{font-size:16px}
+  body.mobile #toast{font-size:16px;padding:12px 16px}
+  .note.warn{color:var(--warn)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);margin:2px 4px 2px 0}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px}
+  .filters label.tgl{position:relative;cursor:pointer;gap:0}
+  .tgl input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+  .tgl span{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-weight:600;transition:background .15s,color .15s,border-color .15s;user-select:none}
+  .tgl span::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box;flex:none}
+  .tgl input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .tgl input:checked + span::before{content:"✓";border:0;width:auto;height:auto;font-size:13px;line-height:1}
+  .tgl input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+  .tag.house{background:var(--house-soft);color:var(--house)}
+  .tag.town{background:var(--town-soft);color:var(--town)}
+  .tag.other{background:var(--line);color:var(--ink)}
+  .tag.base{background:var(--base-soft);color:var(--base)}
+  .acts{display:flex;gap:4px;align-items:flex-start}
+  .acts button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;width:38px;height:36px;font-size:17px;cursor:pointer;position:relative;transition:transform .1s}
+  .acts button:active{transform:scale(.92)}
+  .acts button[data-f=will]{border-color:color-mix(in srgb,var(--will) 45%,transparent)}
+  .acts button[data-f=jenni]{border-color:color-mix(in srgb,var(--jenni) 45%,transparent)}
+  .acts button[data-f=pass]{color:var(--muted)}
+  .acts button[data-f=will].on{background:var(--will-soft);border:2.5px solid var(--will)}
+  .acts button[data-f=jenni].on{background:var(--jenni-soft);border:2.5px solid var(--jenni)}
+  .acts button[data-f=pass].on{background:var(--pass);border-color:var(--pass);color:#fff}
+  .acts button.on::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--card);font-size:10px;line-height:16px;font-weight:700}
+  .acts a.lnk{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;gap:5px}
+  .acts a .lbl{font-size:13px}
+  .acts a.gm .lbl{display:none}
+  .acts a{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9px;height:36px;padding:0 9px;font-size:13px;color:var(--accent);text-decoration:none;background:var(--card)}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .grid2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .grid2 label input,.grid2 label select{width:100%}
+  .chk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:14px}
+  .chk label{flex-direction:row;color:var(--ink);align-items:center}
+  .sitepick{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);grid-column:span 2;min-width:0}
+  details.dd{position:relative}
+  details.dd summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px}
+  details.dd summary::-webkit-details-marker{display:none}
+  details.dd summary .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  details.dd summary .n{background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:12px;font-weight:700;padding:1px 8px}
+  details.dd summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+  details.dd[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+  details.dd .menu{position:absolute;z-index:1000;top:calc(100% + 6px);left:0;min-width:280px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  .menuHead{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 8px;color:var(--ink);font-size:15px}
+  .menuHead button{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:14px;padding:4px 8px;cursor:pointer}
+  #siteList{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .opt{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--ink);font-size:15px;user-select:none;position:relative}
+  .grid2 label.opt{flex-direction:row;gap:10px;color:var(--ink);font-size:15px}
+  .opt:hover{background:var(--accent-soft)}
+  .opt input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+  .opt .box{width:22px;height:22px;flex:none;border:2px solid var(--muted);border-radius:6px;display:grid;place-items:center;transition:background .1s}
+  .opt input:checked + .box{background:var(--accent);border-color:var(--accent)}
+  .opt input:checked + .box::after{content:"";width:6px;height:11px;border:solid var(--on-accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .opt input:focus-visible + .box{outline:2px solid var(--accent);outline-offset:2px}
+  #siteDone{width:100%;margin-top:8px}
+  body.mobile .sitepick{grid-column:1/-1}
+  body.mobile details.dd[open] summary::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;cursor:default}
+  body.mobile details.dd .menu{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;min-width:0;border-radius:18px 18px 0 0;max-height:80vh;overflow:auto;padding:10px 12px calc(14px + env(safe-area-inset-bottom));border-bottom:0}
+  body.mobile details.dd .menu::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+  body.mobile #siteList{grid-template-columns:1fr}
+  body.mobile .grid2 label.opt{min-height:48px;font-size:16px}
+  body.mobile #siteDone{min-height:48px;font-size:16px}
+  .primary{border:0;background:var(--accent);color:var(--on-accent);padding:10px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
+  .primary:disabled{opacity:.5}
+  .links{display:grid;gap:6px;margin-top:12px}
+  .links a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--card)}
+  .links a b{color:var(--accent)}
+  .hint{font-size:13px;color:var(--muted);margin-top:8px}
+  .status{font-size:13px;color:var(--muted);min-height:18px}
+  .hidden{display:none}
+  .pin{width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:700 10px/1 system-ui;color:#fff;transition:transform .15s,box-shadow .15s}
+  .pin.hot{transform:scale(1.8);box-shadow:0 0 0 3px #ffd23f,0 2px 8px rgba(0,0,0,.5);opacity:1 !important}
+  .office{width:30px;height:30px;border-radius:50%;background:#1c1b19;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:16px}
+  .leaflet-tooltip{font-size:13px;line-height:1.35}
+  .plinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .leaflet-popup-content a.pl{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600;color:var(--accent)}
+  .leaflet-popup-content a.pl.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .leaflet-tooltip.officeLabel{font-weight:700;background:#1c1b19;color:#fff;border-color:#1c1b19}
+  .leaflet-tooltip.officeLabel::before{border-right-color:#1c1b19}
+  .item.hot{box-shadow:0 0 0 3px #ffd23f}
+
+  /* header + layout switch */
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .headCtl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .jenniBtn{position:relative;border:2px solid #8a5cc7;background:var(--card);color:#8a5cc7;border-radius:999px;padding:6px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s,color .2s,transform .12s}
+  :root.dark .jenniBtn{border-color:#b48ce8;color:#b48ce8}
+  .jenniBtn:active{transform:scale(.93)}
+  :root .jenniBtn[aria-pressed=true]{border-color:#2e9b6a;color:#2e9b6a}
+  :root.dark .jenniBtn[aria-pressed=true]{border-color:#3fbf85;color:#3fbf85}
+  body.mobile .jenniBtn{font-size:16px;padding:9px 18px}
+  .heart{position:fixed;z-index:4000;pointer-events:none;font-size:20px;line-height:1;will-change:transform,opacity;
+    animation:heartFly var(--dur) cubic-bezier(.15,.7,.3,1) forwards}
+  @keyframes heartFly{
+    0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:0}
+    12%{opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--sc)) rotate(var(--rot));opacity:0}}
+  @media (prefers-reduced-motion: reduce){ .heart{animation-duration:.01s} }
+  .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card);flex:none}
+  .seg button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;background:transparent;color:var(--muted);padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+  .seg button svg{width:16px;height:16px;flex:none}
+  .seg button:hover{color:var(--ink)}
+  .seg button.on{background:var(--accent);color:var(--on-accent)}
+  .filterToggle{display:none}
+
+  /* desktop: list on the left, map fixed on the right */
+  body.desktop .wrap{max-width:1440px}
+  body.desktop .browse{display:grid;grid-template-columns:minmax(380px,460px) 1fr;gap:14px;align-items:start}
+  body.desktop .mapcol{order:2;position:sticky;top:10px}
+  body.desktop .listcol{order:1;max-height:calc(100vh - 250px);overflow:auto;padding-right:4px}
+  body.desktop #map{height:calc(100vh - 290px);min-height:420px}
+
+  /* mobile: map stays at the top while the list scrolls under it */
+  body.mobile .wrap{padding:10px 10px 60px}
+  body.mobile .tabs{margin:6px 0 8px}
+  body.mobile .filterToggle{display:flex;justify-content:center;gap:6px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px;font:inherit;font-weight:600;margin-bottom:8px;cursor:pointer}
+  body.mobile .filters{display:none}
+  body.mobile .filters.open{display:grid;grid-template-columns:1fr;gap:12px}
+  body.mobile .filters.open label{justify-content:space-between}
+  body.mobile .filters.open .toggles{grid-column:1/-1}
+  body.mobile .tgl span{padding:10px 16px;font-size:16px}
+  body.mobile .tgl span::before{width:16px;height:16px}
+  body.mobile .filters select,body.mobile .filters input[type=number]{width:62%;max-width:62%;box-sizing:border-box}
+  body.mobile .mapcol{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:4px}
+  body.mobile #map{height:28vh;min-height:190px;margin-bottom:4px;border-radius:12px}
+  .mapBar{display:none}
+  body.mobile .mapBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 6px}
+  body.mobile .mapBar span{font-size:15px;font-weight:600;color:var(--muted)}
+  body.mobile #mapToggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;height:38px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  body.mobile #mapToggle::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z'/%3E%3Cpath d='M9 4v14M15 6v14'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z'/%3E%3Cpath d='M9 4v14M15 6v14'/%3E%3C/svg%3E") center/contain no-repeat}
+  body.mobile.mapHidden #map,body.mobile.mapHidden .legend{display:none}
+  body.mobile.mapHidden #mapToggle{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  body.mobile .mapcol{box-shadow:0 8px 12px -10px var(--shadow)}
+  body.mobile .list{gap:12px}
+  body.mobile #count{display:none}
+  body.mobile .item{grid-template-columns:1fr;gap:8px}
+  body.mobile{font-size:17px;line-height:1.5}
+  body.mobile h1{font-size:25px;letter-spacing:-.01em}
+  body.mobile .sub{font-size:16px;line-height:1.45;margin-bottom:10px}
+  body.mobile .head{flex-direction:column;gap:10px}
+  body.mobile .headCtl{width:100%;flex-wrap:nowrap;gap:8px}
+  body.mobile .headCtl .jenniBtn{margin-right:auto;height:46px;padding:0 18px}
+  body.mobile .seg{border-radius:14px;padding:3px}
+  body.mobile .seg button{width:40px;height:38px;padding:0;justify-content:center;border-radius:11px}
+  body.mobile .seg button .lbl{display:none}
+  body.mobile .seg button svg{width:20px;height:20px}
+  body.mobile .filterToggle{font-size:16px}
+  body.mobile .filters.open{font-size:16px}
+  body.mobile .grid2 label,body.mobile .sitepick{font-size:15px}
+  body.mobile .chk{font-size:16px;gap:10px 18px}
+  body.mobile .chk input,body.mobile .filters input[type=checkbox]{width:20px;height:20px}
+  body.mobile .hint{font-size:15px;line-height:1.5}
+  body.mobile button.primary{font-size:17px;padding:13px 18px}
+  body.mobile .leaflet-tooltip,body.mobile .leaflet-popup-content{font-size:15px;line-height:1.45}
+  body.mobile .leaflet-tooltip:not(.officeLabel){padding:6px 10px;border-radius:10px;box-shadow:0 4px 14px var(--shadow);max-width:230px;white-space:normal;width:max-content}
+  .tipC{display:flex;flex-direction:column;gap:1px}
+  .tipC b{font-size:14px;line-height:1.25}
+  .tipC span{font-size:13px;color:var(--muted);white-space:nowrap}
+  :root:not(.dark) .tipC span{color:#555}
+  body.mobile .leaflet-popup-content a{font-size:16px;font-weight:600;display:inline-block;padding:4px 0}
+  body.mobile .dot{width:12px;height:12px}
+  body.mobile .item{padding:14px 14px;gap:10px}
+  body.mobile .addr{font-size:19px;line-height:1.3}
+  body.mobile .meta{font-size:15px;line-height:1.45;margin-top:2px}
+  body.mobile .meta.drive{font-size:15.5px}
+  body.mobile .note{font-size:15px}
+  body.mobile .tag{font-size:13px;padding:2px 8px}
+  body.mobile .count,body.mobile .status{font-size:15px}
+  body.mobile .acts{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  body.mobile .acts button{grid-column:span 2;width:auto;height:50px;font-size:24px;border-radius:12px}
+  body.mobile .acts a{grid-column:span 3;height:50px;font-size:17px;border-radius:12px;padding:0 10px}
+  body.mobile .acts a:only-of-type{grid-column:1/-1}
+  body.mobile .acts a .ic{font-size:20px}
+  body.mobile .acts a .lbl{font-size:16px}
+  body.mobile .acts a.gm{border:2px solid #1a73e8;color:#1a73e8;font-weight:700;gap:6px}
+  body.mobile .acts a.gm .lbl{display:inline}
+  body.mobile .acts a.lnk .lbl::after{content:" ↗"}
+  body.mobile .acts a.lnk .ic{display:none}
+  body.mobile .tabs{flex-wrap:nowrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  body.mobile .tabs button{flex:1;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:16px;padding:0 6px;height:44px;white-space:nowrap}
+  body.mobile .tabs button.on{background:var(--accent);color:var(--on-accent)}
+  body.mobile .tabs button svg{width:18px;height:18px}
+  body.mobile .tabs .full{display:none}
+  body.mobile .tabs .short{display:inline}
+  body.mobile .filterToggle{align-items:center;height:46px;padding:0 13px;border-radius:12px}
+  body.mobile .legend{font-size:13px;gap:4px 10px;margin-bottom:4px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  body.mobile .legend::-webkit-scrollbar{display:none}
+  body.mobile .grid2{grid-template-columns:1fr 1fr}
+  body.mobile input,body.mobile select{font-size:16px}
+</style>
+<script>
+  (function(){ var t = null; try { t = localStorage.getItem('theme_v1'); } catch (e) {}
+    var dark = t === 'dark' || ((!t || t === 'auto') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    var j = null; try { j = localStorage.getItem('jenni_v1'); } catch (e) {}
+    document.documentElement.classList.toggle('jenni', j === '1'); })();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <a class="hubBack" href="../">‹ Home</a>
+      <h1>Possible Marietta Rentals</h1>
+      <p class="sub">Synced with your Google Sheet. Tap 💚 or 💜 to mark a place you like, ✕ to cross it off.</p>
+    </div>
+    <div class="headCtl">
+      <button type="button" class="jenniBtn" id="jenniBtn" aria-pressed="false">💜 Jenni</button>
+      <div class="seg" id="themeSeg" role="group" aria-label="Light or dark">
+        <button data-theme="light" aria-label="Light" title="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">Light</span></button><button data-theme="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">Dark</span></button><button data-theme="auto" aria-label="Match my device" title="Match my device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="lbl">Auto</span></button>
+      </div>
+      <div class="seg" id="layoutSeg" role="group" aria-label="Layout">
+        <button data-layout="mobile" aria-label="Phone layout" title="Phone layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span class="lbl">Mobile</span></button><button data-layout="desktop" aria-label="Desktop layout" title="Desktop layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Desktop</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="browse" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="full">Map &amp; list</span><span class="short">Map</span></button>
+    <button data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="full">New search</span><span class="short">Search</span></button>
+    <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="full">Add a property</span><span class="short">Add</span></button>
+  </div>
+
+  <!-- BROWSE -->
+  <section id="tab-browse">
+    <button class="filterToggle" id="filterToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters &amp; sort <span id="filterCount"></span></button>
+    <div class="card filters" id="filters">
+      <div class="toggles">
+        <label class="tgl"><input type="checkbox" id="fGarage"><span>Has a garage</span></label>
+        <label class="tgl"><input type="checkbox" id="fBasement"><span>Has a basement</span></label>
+        <label class="tgl"><input type="checkbox" id="fHidePass" checked><span>Hide ✕ passed</span></label>
+        <label class="tgl"><input type="checkbox" id="fHideGone" checked><span>Hide unavailable</span></label>
+      </div>
+      <label class="rangeRow">Drive to office at 8 AM <b id="fDriveLbl">Any</b>
+        <input type="range" id="fDrive" min="10" max="60" step="5" value="60" aria-label="Longest rush-hour drive to the office"></label>
+      <label>Type <select id="fType"><option value="">Any</option><option>House</option><option>Townhouse</option></select></label>
+      <label>Max rent <input type="number" id="fMax" placeholder="2000" step="50"></label>
+      <label>Beds <select id="fBeds"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+      <label>Show <select id="fLiked"><option value="">Everything</option><option value="will">💚 Green likes</option><option value="jenni">💜 Purple likes</option><option value="both">💚💜 Both like</option><option value="any">Liked by either</option><option value="tracker">On the tour tracker</option><option value="new">🆕 New &amp; updated</option></select></label>
+      <label>Sort <select id="fSort"><option value="asc">Rent: low → high</option><option value="desc">Rent: high → low</option><option value="office">Shortest drive to office</option><option value="allin">All-in cost: low → high</option></select></label>
+    </div>
+    <div class="browse">
+    <div class="mapcol">
+    <div class="mapBar"><span id="mapCount"></span><button type="button" id="mapToggle" aria-expanded="true">Hide map</button></div>
+    <div id="map"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--pin)"></i>Not marked</span>
+      <span><i class="dot" style="background:var(--will)"></i>💚</span>
+      <span><i class="dot" style="background:var(--jenni)"></i>💜</span>
+      <span><i class="dot" style="background:linear-gradient(90deg,var(--will) 50%,var(--jenni) 50%)"></i>Both</span>
+      <span><i class="dot" style="background:var(--pass)"></i>✕ Passed</span>
+      <span><b>G</b> = has a garage</span>
+      <span><i class="dot" style="background:#1c1b19"></i>🏢 Office</span>
+    </div>
+    </div>
+    <div class="listcol" id="listcol">
+    <div class="status" id="status">Loading your listings…</div>
+    <div class="status" id="officeNote"></div>
+    <div class="status" id="driveNote"></div>
+    <div class="listBar">
+      <div class="qBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search address, ZIP, notes…" autocomplete="off" enterkeyhint="search" aria-label="Search the list"><button type="button" id="qClear" aria-label="Clear search">✕</button></div>
+      <div class="likeChips" id="likeChips" role="group" aria-label="Show">
+        <button type="button" data-like="" class="on">All</button><button type="button" data-like="will">💚</button><button type="button" data-like="jenni">💜</button><button type="button" data-like="both">💚💜 Both</button><button type="button" data-like="any">Either</button>
+      </div>
+      <select id="likeSel" class="likeSel" aria-label="Show"><option value="">All</option><option value="will">💚</option><option value="jenni">💜</option><option value="both">💚💜</option><option value="any">Either</option></select>
+      <button type="button" id="refreshBtn" title="Check for new places"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Refresh</span></button>
+    </div>
+    <div class="since" id="since"></div>
+    <div class="count" id="count"></div>
+    <div class="list" id="list"></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- SEARCH -->
+  <section id="tab-search" class="hidden">
+    <div class="card">
+      <div class="grid2">
+        <label>City <input type="text" id="sCity" value="Marietta"></label>
+        <label>State <input type="text" id="sState" value="GA" maxlength="2"></label>
+        <label>ZIP (optional) <input type="text" id="sZip" inputmode="numeric" maxlength="5" placeholder="30062"></label>
+        <label>Min rent <input type="number" id="sMin" step="50" placeholder="0"></label>
+        <label>Max rent <input type="number" id="sMax" step="50" value="2000"></label>
+        <label>Min beds <select id="sBeds"><option value="0">Any</option><option value="1">1+</option><option value="2" selected>2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+        <label>Min baths <select id="sBaths"><option value="0">Any</option><option value="1">1+</option><option value="1.5">1.5+</option><option value="2">2+</option></select></label>
+        <div class="sitepick">Sites to search
+          <details class="dd" id="siteDD">
+            <summary id="siteSummary"><span class="txt">3 sites</span></summary>
+            <div class="menu" id="siteMenu">
+              <div class="menuHead"><b>Sites to search</b><span><button type="button" id="siteAll">Select all</button><button type="button" id="siteNone">Clear</button></span></div>
+              <div id="siteList"></div>
+              <button type="button" class="primary" id="siteDone">Done</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div class="chk">
+        <label><input type="checkbox" id="tHouse" checked> House</label>
+        <label><input type="checkbox" id="tTown" checked> Townhouse</label>
+        <label><input type="checkbox" id="tCondo"> Condo</label>
+        <label><input type="checkbox" id="tApt"> Apartment</label>
+        <label><input type="checkbox" id="sGarage"> Must have a garage</label>
+      </div>
+      <button class="primary" id="goSearch">Search selected sites</button>
+      <div class="links" id="searchLinks"></div>
+      <p class="hint">Tip: on Zillow or Apartments.com, save your search and turn on email alerts. New listings from those emails show up here automatically (see <b>New listings from email</b> below).</p>
+      <p class="hint">Each link opens that site with your criteria filled in. Sites don't let apps pull their listings directly, and a few ignore some filters (for example, only Zillow filters by garage), so double-check them on the site. When you find a place you like, add it on the <b>Add a property</b> tab and it shows up on the map and in your sheet.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="ch">📬 New listings from email</h3>
+      <p class="hint" id="impState">Loading…</p>
+      <button class="primary" id="checkMail" type="button">Check email now</button>
+      <div class="status" id="impMsg"></div>
+      <details class="how"><summary>How to set up the alerts</summary>
+        <ol>
+          <li>On Zillow (or Apartments.com, Trulia, Redfin, HotPads, Realtor.com, Rent.com), search Marietta rentals up to $2,000 with your filters.</li>
+          <li>Tap <b>Save search</b> and choose instant or daily <b>email</b> alerts to your Gmail.</li>
+          <li>Each hour the app reads new alert emails, adds Marietta places at $2,000 or less, updates prices of places already in your list, and labels those emails "Rentals imported" in Gmail.</li>
+        </ol>
+        Places it adds are marked <span class="tag new">New</span>. Alert emails differ, so check the details on the listing; anything it can't read is left blank.
+      </details>
+    </div>
+
+    <div class="card">
+      <h3 class="ch">💵 Budget &amp; costs</h3>
+      <p class="hint">Copied from your rent calculator. Used for the Comfortable / Tight / Over budget tags and the all-in monthly cost. Shared by both of you.</p>
+      <div class="grid2">
+        <label>Comfortable rent <input type="number" id="stComf" step="25"></label>
+        <label>Most it can stretch to <input type="number" id="stStretch" step="25"></label>
+        <label>Utilities &amp; extras / mo <input type="number" id="stUtil" step="10"></label>
+        <label>Gas cost per mile ($) <input type="number" id="stGas" step="0.01"></label>
+        <label>Work days per month <input type="number" id="stDays" step="1"></label>
+      </div>
+      <button class="primary" id="saveSettings" type="button">Save</button>
+      <div class="status" id="setStatus"></div>
+    </div>
+  </section>
+
+  <!-- ADD -->
+  <section id="tab-add" class="hidden">
+    <div class="card">
+      <div class="grid2">
+        <label>Street address <input type="text" id="aAddr" placeholder="123 Main St"></label>
+        <label>City <input type="text" id="aCity" value="Marietta"></label>
+        <label>ZIP <input type="text" id="aZip" inputmode="numeric" maxlength="5"></label>
+        <label>Rent / month <input type="number" id="aRent" step="5"></label>
+        <label>Type <select id="aType"><option>House</option><option>Townhouse</option><option>Condo</option><option>Apartment</option></select></label>
+        <label>Beds <input type="number" id="aBeds" step="1" min="0"></label>
+        <label>Baths <input type="number" id="aBaths" step="0.5" min="0"></label>
+        <label>Sq ft <input type="number" id="aSqft" step="10"></label>
+        <label>Garage? <select id="aGarage"><option>Not listed</option><option>Yes</option><option>No</option></select></label>
+        <label>Basement? <select id="aBase"><option>Not listed</option><option>Yes</option><option>No</option></select></label>
+        <label>Listing link <input type="url" id="aLink" placeholder="https://"></label>
+        <label>Notes <input type="text" id="aNotes"></label>
+      </div>
+      <button class="primary" id="goAdd">Add to map and sheet</button>
+      <div class="status" id="addStatus"></div>
+    </div>
+  </section>
+</div>
+
+<div id="pv"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="cmpBar"><button type="button" id="cmpOpen">⇄ Compare <b id="cmpCount">0</b></button><button type="button" id="cmpClear" aria-label="Clear compare list">✕</button></div>
+<div id="cmp" role="dialog" aria-label="Compare places"><div class="cmpBox"><div class="cmpHead"><b>Compare</b><span class="muted">Best in each row is highlighted</span><button type="button" id="cmpClose" aria-label="Close">✕</button></div><div class="cmpScroll" id="cmpBody"></div></div></div>
+<button id="toTop" type="button" aria-label="Scroll to top">↑ Top</button>
+<script>
+var HAS_SERVER = typeof google !== 'undefined' && google.script && google.script.run;
+var rows = [], markers = {}, map, layer, busy = 0, firstFit = true, lastJson = null;
+var SETTINGS = { comfortable: 1500, stretch: 1860, utilities: 150, gasPerMile: 0.15, workDays: 21 };
+var APP_URL = '', TZ = 'America/New_York', IMPORT = { info: null, on: false };
+var expanded = {}, pendingRender = false;
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+// A random id for this phone or computer, so the app can tell your changes from the other person's.
+var DEVICE = store('device_v1') || (function(){ var id = 'd' + Math.random().toString(36).slice(2, 10); store('device_v1', id); return id; })();
+// When this device last looked at the list (used for "new since your last visit").
+var PREV_SEEN = Number(store('lastSeen_v1')) || 0;
+if (!PREV_SEEN) { PREV_SEEN = Date.now(); store('lastSeen_v1', String(PREV_SEEN)); }
+function markSeen(){ store('lastSeen_v1', String(Date.now())); }
+document.addEventListener('visibilitychange', function(){ if (document.hidden) markSeen(); });
+window.addEventListener('pagehide', markSeen);
+function hasFn(name){ return HAS_SERVER && typeof google.script.run[name] === 'function'; }
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function money(n){ return n ? '$' + Number(n).toLocaleString() : '—'; }
+function status(r){ return r.pass ? 'pass' : (r.will && r.jenni) ? 'both' : r.will ? 'will' : r.jenni ? 'jenni' : 'none'; }
+
+/* ---------- server calls ---------- */
+function call(fn, args, ok, fail){
+  if (!HAS_SERVER) { fail && fail(new Error('Open this page from your Google web app link to use this.')); return; }
+  var r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail || function(e){ $('status').textContent = 'Error: ' + e.message; });
+  r[fn].apply(r, args);
+}
+function load(){
+  if (!HAS_SERVER) {
+    if (window.__DEMO__) { take(window.__DEMO__); }
+    else $('status').textContent = 'Open this page from your Google web app link to load your listings.';
+    return;
+  }
+  call('getListings', [], function(json){ if (json === lastJson) return; lastJson = json; take(JSON.parse(json)); });
+}
+function take(data){
+  if (busy) return;
+  // Don't redraw the list while someone is typing a note or picking a tour time.
+  var a = document.activeElement;
+  if (a && a.closest && a.closest('.details') && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) { pendingRender = true; lastJson = null; return; }
+  rows = data.rows;
+  if (data.settings) { SETTINGS = data.settings; fillSettings(); }
+  if (data.appUrl) APP_URL = data.appUrl;
+  if (data.tz) TZ = data.tz;
+  if ('importOn' in data) { IMPORT.on = data.importOn; IMPORT.info = data.importInfo; showImport(); }
+  if (HAS_SERVER && !hasFn('setField')) $('officeNote').textContent = 'To save notes, tours and budget settings, paste the new Apps Script code and redeploy.';
+  $('status').textContent = data.pending ? 'Placing ' + data.pending + ' more properties on the map…' : (data.failed ? data.failed + ' address(es) could not be found on the map; they are still in the list.' : '');
+  render(); if (HAS_SERVER) loadGoogleDrive(); else loadDrive();
+  if (data.pending && HAS_SERVER) setTimeout(load, 300);
+}
+
+/* ---------- map ---------- */
+var MAP_STYLES = {
+  street: [['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }]],
+  satellite: [['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' }],
+              ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }],
+              ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }]],
+  light: [['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }]],
+  dark: [['https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }]]
+};
+var baseTiles = null;
+// Always the standard street map.
+function savedStyle(){ return 'street'; }
+function styleChosen(){ return false; }
+function setMapStyle(name, save){
+  if (!MAP_STYLES[name]) name = 'street';
+  if (baseTiles) map.removeLayer(baseTiles);
+  baseTiles = L.layerGroup(MAP_STYLES[name].map(function(t){ return L.tileLayer(t[0], t[1]); })).addTo(map);
+}
+function gmapsUrl(r){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address + ', Marietta, GA ' + (r.zip || '')); }
+function gdirUrl(r){ return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(OFFICE_ADDR) + '&destination=' + encodeURIComponent(r.address + ', Marietta, GA ' + (r.zip || '')); }
+
+function initMap(){
+  map = L.map('map', { scrollWheelZoom: false }).setView([33.96, -84.52], 11);
+  if (map.on) map.on('click', unpinTip);
+  setMapStyle(savedStyle(), false);
+  layer = L.layerGroup().addTo(map);
+}
+function pinHtml(r){
+  var s = status(r), bg = {none:'var(--pin)', will:'var(--will)', jenni:'var(--jenni)', pass:'var(--pass)',
+    both:'linear-gradient(90deg,var(--will) 50%,var(--jenni) 50%)'}[s];
+  return '<div class="pin" style="background:' + bg + (s === 'pass' ? ';opacity:.6' : '') + '">' + (r.garage === 'Yes' ? 'G' : '') + '</div>';
+}
+// Short label for phones: address, price, size, rush-hour drive and likes.
+function tipHtmlCompact(r){
+  var d = driveOf(r), likes = (r.will ? '💚' : '') + (r.jenni ? '💜' : '') + (r.pass ? '✕' : '');
+  return '<div class="tipC"><b>' + esc(r.address) + '</b>' +
+    '<span>' + money(r.rent) + ' · ' + esc(r.beds || '?') + 'bd ' + esc(r.baths || '?') + 'ba' +
+    (d ? ' · 🚗 ' + Math.round(d.am != null ? d.am : d.min) + ' min' : '') + (likes ? ' · ' + likes : '') + '</span></div>';
+}
+function tipHtml(r){
+  if (document.body.classList.contains('mobile')) return tipHtmlCompact(r);
+  var s = status(r), mark = {will:'💚 Liked', jenni:'💜 Liked', both:'💚💜 Both liked', pass:'✕ Passed', none:''}[s];
+  var d = officeMiles(r);
+  return '<b>' + esc(r.address) + '</b><br>' + money(r.rent) + '/mo · ' + esc(r.beds || '?') + ' bd / ' + esc(r.baths || '?') + ' ba · ' + esc(r.type) +
+    '<br>Garage: ' + esc(r.garage) + (r.basement === 'Yes' ? ' · Basement' : '') + (officeTip(r) ? '<br>' + officeTip(r) : '') + (mark ? '<br>' + mark : '');
+}
+function drawMarkers(list){
+  layer.clearLayers(); markers = {}; hotRow = null;
+  var pts = [];
+  list.forEach(function(r){
+    if (r.lat == null || r.lng == null || r.lat === '' ) return;
+    var base = (status(r) === 'none' || status(r) === 'pass') ? 0 : 500;
+    var m = L.marker([r.lat, r.lng], { icon: L.divIcon({ className: '', html: pinHtml(r), iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: base });
+    m._base = base;
+    m.bindTooltip(tipHtml(r), { direction: 'top', offset: [0, -10] });
+    // Clicking a pin jumps to its place in the list; no popup. On touch screens the label shows briefly.
+    m.on('click', function(){ highlight(r.row, true); flashTip(m, r.row); });
+    m.on('mouseover', function(){ setHot(r.row, true); });
+    m.on('mouseout', function(){ setHot(null); });
+    m.addTo(layer); markers[r.row] = m; pts.push([r.lat, r.lng]);
+  });
+  if (firstFit && pts.length) { if (office) pts.push([office.lat, office.lng]); map.fitBounds(pts, { padding: [24, 24] }); firstFit = false; }
+  if (pinnedRow != null && markers[pinnedRow]) { tipM = markers[pinnedRow]; tipM.openTooltip(); }
+}
+
+/* ---------- hover highlight (pin + list item) ---------- */
+var hotRow = null, tipTimer = null, tipM = null;
+// Show a pin's label for a moment (taps on phones have no "mouse leave" to close it).
+// Phones: the label stays open until you tap another pin or an empty part of the map.
+// Computers: it shows for a moment (hovering shows it anyway).
+var pinnedRow = null;
+function flashTip(m, row){
+  clearTimeout(tipTimer);
+  if (tipM && tipM !== m) tipM.closeTooltip();
+  tipM = m; m.openTooltip();
+  if (document.body.classList.contains('mobile')) { pinnedRow = row; return; }
+  tipTimer = setTimeout(function(){ if (!canHover || hotRow == null) m.closeTooltip(); }, 2600);
+}
+function unpinTip(){ pinnedRow = null; if (tipM) tipM.closeTooltip(); }
+function setHot(row, fromMap){
+  if (hotRow != null) {
+    var old = markers[hotRow];
+    if (old) { var oe = old.getElement && old.getElement(); if (oe && oe.firstChild) oe.firstChild.classList.remove('hot'); old.setZIndexOffset(old._base || 0); }
+    var oi = document.querySelector('.item[data-row="' + hotRow + '"]'); if (oi) oi.classList.remove('hot');
+  }
+  hotRow = row;
+  if (row == null) return;
+  var m = markers[row];
+  if (m) { var e = m.getElement && m.getElement(); if (e && e.firstChild) e.firstChild.classList.add('hot'); m.setZIndexOffset(3000); }
+  var item = document.querySelector('.item[data-row="' + row + '"]');
+  if (item) {
+    item.classList.add('hot');
+    if (fromMap && document.body.classList.contains('desktop')) item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+/* ---------- office pin ---------- */
+var OFFICE_ADDR = '1049 Triad Ct, Marietta, GA 30062', office = null, officeMarker = null;
+var drive = {}, driveBusy = false;
+function dkey(r){ return Number(r.lat).toFixed(5) + ',' + Number(r.lng).toFixed(5); }
+function driveOf(r){
+  if (r.driveMin != null) return { mi: r.driveMi, min: r.driveMin, am: r.amMin, pm: r.pmMin, google: true };
+  return (r.lat == null || r.lat === '') ? null : drive[dkey(r)] || null;
+}
+function officeText(r){
+  var d = driveOf(r);
+  if (d && d.google) return d.mi.toFixed(1) + ' mi · 🚗 ' + d.min + ' min' + (d.am != null && d.am > d.min ? ' · rush ' + d.am + ' min' : '');
+  if (d) return d.mi.toFixed(1) + ' mi · 🚗 ~' + Math.round(d.min) + ' min';
+  var m = officeMiles(r); return m == null ? '' : m.toFixed(1) + ' mi';
+}
+function officeTip(r){
+  var d = driveOf(r), m = officeMiles(r);
+  if (d && d.google) return '🏢 Office: ' + d.mi.toFixed(1) + ' mi · ' + d.min + ' min in light traffic' +
+    (d.am != null ? '<br>🚗 To work at 8 AM: ~' + d.am + ' min' : '') + (d.pm != null ? '<br>🏠 Home at 5:30 PM: ~' + d.pm + ' min' : '');
+  if (d) return '🏢 Office: ' + d.mi.toFixed(1) + ' mi, ~' + Math.round(d.min) + ' min (no traffic)';
+  return m == null ? '' : '🏢 ' + m.toFixed(1) + ' mi from the office (straight line)';
+}
+var gBusy = false, gOff = false;
+function loadGoogleDrive(){
+  if (gBusy || gOff || !HAS_SERVER) return;
+  if (!rows.some(function(r){ return r.lat != null && r.driveMin == null; })) return;
+  if (typeof google.script.run.getDriveTimes !== 'function') { gOff = true; loadDrive(); return; }   // old Apps Script code
+  gBusy = true;
+  $('driveNote').textContent = 'Getting drive times from Google…';
+  call('getDriveTimes', [], function(json){
+    gBusy = false;
+    var d = JSON.parse(json);
+    rows.forEach(function(r){ var t = d.times[r.row]; if (t) { r.driveMi = t.driveMi; r.driveMin = t.driveMin; r.amMin = t.amMin; r.pmMin = t.pmMin; } });
+    render();
+    if (d.error) { gOff = true; $('driveNote').textContent = 'Google drive times paused (' + d.error.slice(0, 80) + '). The rest fill in next time.'; loadDrive(); }
+    else if (d.pending) { $('driveNote').textContent = 'Getting drive times from Google… ' + d.pending + ' to go'; setTimeout(loadGoogleDrive, 200); }
+    else $('driveNote').textContent = '';
+  }, function(){ gBusy = false; gOff = true; $('driveNote').textContent = ''; loadDrive(); });
+}
+function loadDrive(){
+  if (!office || !rows.length || driveBusy || !window.fetch) return;
+  var okey = office.lat.toFixed(5) + ',' + office.lng.toFixed(5);
+  try { var c = JSON.parse(localStorage.getItem('drive_v1') || 'null'); if (c && c.office === okey) drive = c.d || {}; } catch (e) {}
+  var need = [], seen = {};
+  rows.forEach(function(r){ if (r.driveMin != null || r.lat == null || r.lat === '' || isNaN(Number(r.lat))) return; var k = dkey(r); if (!drive[k] && !seen[k]) { seen[k] = 1; need.push(r); } });
+  if (!need.length) return;
+  driveBusy = true;
+  var chunks = []; for (var i = 0; i < need.length; i += 80) chunks.push(need.slice(i, i + 80));
+  (function next(){
+    var ch = chunks.shift();
+    if (!ch) { driveBusy = false; try { localStorage.setItem('drive_v1', JSON.stringify({ office: okey, d: drive })); } catch (e) {} render(); return; }
+    var pts = [office].concat(ch).map(function(p){ return Number(p.lng).toFixed(6) + ',' + Number(p.lat).toFixed(6); }).join(';');
+    fetch('https://router.project-osrm.org/table/v1/driving/' + pts + '?sources=0&annotations=duration,distance')
+      .then(function(res){ return res.json(); })
+      .then(function(j){
+        if (!j || j.code !== 'Ok') throw 0;
+        ch.forEach(function(r, n){ var t = j.durations[0][n + 1], m = j.distances[0][n + 1]; if (t != null && m != null) drive[dkey(r)] = { min: t / 60, mi: m / 1609.344 }; });
+        setTimeout(next, 1100);
+      })
+      .catch(function(){ driveBusy = false; render(); });
+  })();
+}
+function officeMiles(r){
+  if (!office || r.lat == null || r.lng == null) return null;
+  var R = 3958.8, toRad = Math.PI / 180, dLat = (r.lat - office.lat) * toRad, dLng = (r.lng - office.lng) * toRad;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(office.lat * toRad) * Math.cos(r.lat * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function placeOffice(p){
+  office = p;
+  if (officeMarker) officeMarker.remove();
+  officeMarker = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="office">🏢</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 4000 })
+    .bindTooltip('Office', { permanent: true, direction: 'right', offset: [16, 0], className: 'officeLabel' })
+    .addTo(map);
+  if (rows.length) { render(); if (!HAS_SERVER || gOff) loadDrive(); }
+}
+function loadOffice(){
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem('officeLoc_v1') || 'null'); } catch (e) {}
+  if (cached && cached.lat) { placeOffice(cached); return; }
+  nominatim();
+  function save(p){ try { localStorage.setItem('officeLoc_v1', JSON.stringify(p)); } catch (e) {} placeOffice(p); }
+  function nominatim(){
+    if (!window.fetch) return;
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=' + encodeURIComponent(OFFICE_ADDR))
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j[0]) save({ lat: Number(j[0].lat), lng: Number(j[0].lon) }); else throw 0; })
+      .catch(photon);
+  }
+  function photon(){
+    fetch('https://photon.komoot.io/api/?limit=1&q=' + encodeURIComponent(OFFICE_ADDR))
+      .then(function(r){ return r.json(); })
+      .then(function(j){ var c = j && j.features && j.features[0] && j.features[0].geometry.coordinates; if (c) save({ lat: c[1], lng: c[0] }); else throw 0; })
+      .catch(function(){ $('officeNote').textContent = 'Office pin could not be placed right now; it will try again next time.'; });
+  }
+}
+
+/* ---------- list ---------- */
+function filtered(){
+  var g = $('fGarage').checked, b = $('fBasement').checked, t = $('fType').value, mx = Number($('fMax').value) || 0,
+      beds = Number($('fBeds').value), liked = $('fLiked').value, hide = $('fHidePass').checked, sort = $('fSort').value,
+      hideGone = $('fHideGone').checked, maxDrive = Number($('fDrive').value);
+  var words = searchWords();
+  var out = rows.filter(function(r){
+    if (words.length) {
+      var hay = [r.address, r.zip, r.type, r.notes, r.linkLabel, r.status, r.garage === 'Yes' ? 'garage' : '', r.basement === 'Yes' ? 'basement' : ''].join(' ').toLowerCase();
+      if (!words.every(function(w){ return hay.indexOf(w) >= 0; })) return false;
+    }
+    if (g && r.garage !== 'Yes') return false;
+    if (b && r.basement !== 'Yes') return false;
+    if (t && String(r.type).indexOf(t) !== 0) return false;
+    if (mx && r.rent > mx) return false;
+    if (beds && !(Number(r.beds) >= beds)) return false;
+    if (hide && r.pass && !words.length) return false;
+    if (hideGone && r.gone && liked !== 'new' && !words.length) return false;
+    if (maxDrive < 60) { var dd = driveOf(r), mins = dd ? (dd.am != null ? dd.am : dd.min) : null; if (mins == null || mins > maxDrive) return false; }
+    if (liked === 'tracker' && !r.status) return false;
+    if (liked === 'new' && !freshness(r)) return false;
+    if (liked === 'will' && !r.will) return false;
+    if (liked === 'jenni' && !r.jenni) return false;
+    if (liked === 'both' && !(r.will && r.jenni)) return false;
+    if (liked === 'any' && !(r.will || r.jenni)) return false;
+    return true;
+  });
+  out.sort(function(a, c){
+    if (sort === 'office' && office) { var da = driveOf(a) ? (driveOf(a).am || driveOf(a).min) : (officeMiles(a) == null ? null : officeMiles(a) * 2.5), dc = driveOf(c) ? (driveOf(c).am || driveOf(c).min) : (officeMiles(c) == null ? null : officeMiles(c) * 2.5); return (da == null ? 1e9 : da) - (dc == null ? 1e9 : dc); }
+    if (sort === 'allin') return allIn(a) - allIn(c);
+    return sort === 'desc' ? c.rent - a.rent : a.rent - c.rent;
+  });
+  return out;
+}
+function typeTag(t){
+  t = String(t || '');
+  var cls = /^townhouse/i.test(t) ? 'town' : /^house/i.test(t) ? 'house' : 'other';
+  return t ? '<span class="tag ' + cls + '">' + esc(t) + '</span>' : '';
+}
+function render(){
+  var list = filtered();
+  drawMarkers(list);
+  updateFilterCount();
+  $('count').textContent = list.length + ' of ' + rows.length + ' places shown';
+  $('mapCount').textContent = list.length + ' of ' + rows.length + ' places';
+  $('q').placeholder = document.body.classList.contains('mobile') ? 'Search…' : 'Search address, ZIP, notes…';
+  showSinceBanner();
+  updateCompareBar();
+  syncLikeChips();
+  if (searchWords().length && !list.length) {
+    $('list').innerHTML = '<div class="noMatch">No places match “' + esc($('q').value.trim()) + '”.' +
+      ($('fLiked').value || $('filterCount').textContent ? ' Some filters are on. <button type="button" id="qAll">Search everything</button>' : '') + '</div>';
+    return;
+  }
+  $('list').innerHTML = list.map(function(r){
+    var s = status(r), fresh = freshness(r), open = expanded[r.address];
+    return '<div class="item ' + s + (r.gone ? ' gone' : '') + (fresh ? ' fresh' : '') + '" data-row="' + r.row + '">' +
+      '<div><div class="addr">' + (fresh ? '<span class="tag new">' + fresh + '</span>' : '') + esc(r.address) + '</div>' +
+      '<div class="meta">' + priceHtml(r) + ' · ' + esc(r.beds || '?') + ' bd · ' + esc(r.baths || '?') + ' ba' + (r.sqft ? ' · ' + Number(r.sqft).toLocaleString() + ' sq ft' : '') + (r.zip ? ' · ' + esc(r.zip) : '') + '</div>' +
+      (officeText(r) ? '<div class="meta drive">🏢 ' + officeText(r) + '</div>' : '') +
+      allInHtml(r) +
+      '<div class="meta">' + (r.gone ? '<span class="tag gonetag">No longer available</span>' : '') + statusTag(r) + budgetTag(r) + typeTag(r.type) + (r.garage === 'Yes' ? '<span class="tag">Garage</span>' : r.garage === 'Likely' ? '<span class="tag">Garage likely</span>' : '') +
+      (r.basement === 'Yes' ? '<span class="tag base">Basement</span>' : '') + (r.garageDetails && r.garage === 'Yes' && r.garageDetails !== 'Yes' ? esc(r.garageDetails.replace(/^Yes\s*–\s*/, '')) : '') + '</div>' +
+      (r.notes && !open ? '<div class="note' + (/CAUTION/.test(r.notes) ? ' warn' : '') + '">' + esc(r.notes) + '</div>' : '') +
+      '</div><div class="acts">' +
+      '<button title="💚 Like" data-f="will" class="' + (r.will ? 'on' : '') + '">💚</button>' +
+      '<button title="💜 Like" data-f="jenni" class="' + (r.jenni ? 'on' : '') + '">💜</button>' +
+      '<button title="Pass" data-f="pass" class="' + (r.pass ? 'on' : '') + '">✕</button>' +
+      (r.linkUrl ? '<a class="lnk" data-pv="' + r.row + '" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener"><span class="ic">↗</span><span class="lbl">' + esc(r.linkLabel || 'Listing') + '</span></a>' : '') +
+      '<a class="gm" href="' + esc(gmapsUrl(r)) + '" target="_blank" rel="noopener" title="Open in Google Maps (street view, satellite, directions)"><span class="ic">📍</span><span class="lbl">Map</span></a>' +
+      '</div>' +
+      '<div class="acts2">' +
+      '<button type="button" data-act="details" class="' + (open ? 'on' : '') + '">📝 Notes &amp; tour' + (open ? ' ▴' : ' ▾') + '</button>' +
+      '<button type="button" data-act="compare" class="' + (inCompare(r) ? 'on' : '') + '">' + (inCompare(r) ? '✓ Comparing' : '⇄ Compare') + '</button>' +
+      '</div>' +
+      (open ? detailsHtml(r) : '') +
+      '</div>';
+  }).join('');
+}
+// Scroll a list item into view. In the mobile layout the map is pinned to the top of the screen,
+// so the item goes just below the map instead of behind it.
+function showItem(el){
+  if (document.body.classList.contains('mobile')) {
+    // once the page scrolls, the pinned map sits at the very top, so it covers its own height
+    var mc = document.querySelector('.mapcol'), cover = mc ? mc.offsetHeight : 0;
+    var r = el.getBoundingClientRect(), room = window.innerHeight - cover;
+    if (r.top >= cover + 4 && r.bottom <= window.innerHeight - 4) return;   // already fully visible
+    var y = window.scrollY + r.top - cover - 10;
+    if (r.height < room) y -= Math.max(0, Math.min(40, (room - r.height) / 3));
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  } else el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function highlight(row, scroll){
+  document.querySelectorAll('.item.hl').forEach(function(e){ e.classList.remove('hl'); });
+  var el = document.querySelector('.item[data-row="' + row + '"]');
+  if (el) { el.classList.add('hl'); if (scroll) showItem(el); }
+}
+$('list').addEventListener('click', function(e){
+  var item = e.target.closest('.item'); if (!item) return;
+  var row = Number(item.dataset.row), r = rows.find(function(x){ return x.row === row; });
+  var btn = e.target.closest('button[data-f]');
+  if (btn) {
+    var f = btn.dataset.f, label = { will: '💚', jenni: '💜', pass: '✕ Pass' }[f];
+    change(r, f, !r[f], r[f] ? (f === 'pass' ? 'Un-passed' : 'Removed ' + label) : (f === 'pass' ? 'Passed on this place' : label + ' Liked'));
+    return;
+  }
+  var act = e.target.closest('button[data-act]');
+  if (act) {
+    var a = act.dataset.act;
+    if (a === 'details') { expanded[r.address] = !expanded[r.address]; render(); }
+    else if (a === 'compare') toggleCompare(r);
+    else if (a === 'status') change(r, 'status', act.dataset.v, act.dataset.v ? 'Status: ' + act.dataset.v : 'Status cleared');
+    else if (a === 'gone') change(r, 'gone', !r.gone, r.gone ? 'Marked available again' : 'Marked no longer available');
+    else if (a === 'cleartour') change(r, 'tour', '', 'Tour time cleared');
+    return;
+  }
+  if (e.target.closest('a') || e.target.closest('.details')) return;
+  var m = markers[row];
+  if (m) { map.flyTo(m.getLatLng(), 15, { duration: .6 }); setHot(row, false); flashTip(m, row); if (!document.body.classList.contains('desktop')) document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  highlight(row);
+});
+$('list').addEventListener('mouseover', function(e){
+  var item = e.target.closest('.item'); if (!item) return;
+  var row = Number(item.dataset.row); if (hotRow === row) return;
+  setHot(row, false);
+  var m = markers[row]; if (m && !m.isTooltipOpen()) m.openTooltip();
+});
+$('list').addEventListener('mouseout', function(e){
+  var item = e.target.closest('.item'); if (!item || item.contains(e.relatedTarget)) return;
+  var m = markers[item.dataset.row]; if (m) m.closeTooltip();
+  setHot(null);
+});
+
+/* ---------- listing preview on hover ---------- */
+var pvCache = {}, pvTimer = null, pvFor = null;
+function rowById(id){ id = Number(id); return rows.find(function(x){ return x.row === id; }); }
+function hostOf(u){ return ((/^https?:\/\/([^\/]+)/i.exec(u) || [])[1] || '').replace(/^www\./, ''); }
+function aerialUrl(r){
+  if (r.lat == null || r.lng == null) return '';
+  var dx = 0.0009, dy = 0.0005;
+  return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bboxSR=4326&imageSR=3857&size=600,320&format=jpg&f=image&bbox=' +
+    (r.lng - dx) + ',' + (r.lat - dy) + ',' + (r.lng + dx) + ',' + (r.lat + dy);
+}
+function pvHtml(r, p){
+  var host = hostOf(r.linkUrl), img = p && p.image, aerial = !img && aerialUrl(r);
+  if (aerial) return '<div class="img aerial" style="background-image:url(&quot;' + esc(aerial) + '&quot;)"><span class="mk"></span><span class="cap">Aerial view</span></div>' +
+    '<div class="body"><div class="site"><img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host) + '" alt="">' + esc((p && p.site) || r.linkLabel || host) + '</div>' +
+    '<div class="t">' + esc(r.address) + '</div>' +
+    '<div class="d">' + money(r.rent) + '/mo · ' + esc(r.beds || '?') + ' bd · ' + esc(r.baths || '?') + ' ba' + (r.sqft ? ' · ' + Number(r.sqft).toLocaleString() + ' sq ft' : '') +
+    (p && p.desc ? '<br>' + esc(p.desc) : '') + '</div></div>';
+  return '<div class="img"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)"' : '') + '>' + (img ? '' : (p ? 'No photo preview' : 'Loading preview…')) + '</div>' +
+    '<div class="body"><div class="site"><img src="https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host) + '" alt="">' + esc((p && p.site) || r.linkLabel || host) + '</div>' +
+    '<div class="t">' + esc((p && p.title) || r.address) + '</div>' +
+    '<div class="d">' + esc(p ? (p.desc || (p.ok ? '' : host + ' doesn\u2019t share previews. Click to open the listing.')) : money(r.rent) + '/mo') + '</div></div>';
+}
+function placePv(a){
+  var b = a.getBoundingClientRect(), pv = $('pv'), w = 300, h = pv.offsetHeight || 260;
+  var x = Math.min(Math.max(8, b.left + b.width / 2 - w / 2), window.innerWidth - w - 8);
+  var y = b.top - h - 8; if (y < 8) y = b.bottom + 8;
+  pv.style.left = x + 'px'; pv.style.top = y + 'px';
+}
+function showPv(a){
+  var r = rowById(a.dataset.pv); if (!r || !r.linkUrl) return;
+  pvFor = a; $('pv').innerHTML = pvHtml(r, pvCache[r.linkUrl]); $('pv').classList.add('show'); placePv(a);
+  if (pvCache[r.linkUrl] || !HAS_SERVER || typeof google.script.run.getPreview !== 'function') {
+    if (!pvCache[r.linkUrl]) { pvCache[r.linkUrl] = { ok: false, site: r.linkLabel }; $('pv').innerHTML = pvHtml(r, pvCache[r.linkUrl]); placePv(a); }
+    return;
+  }
+  call('getPreview', [r.linkUrl], function(json){
+    pvCache[r.linkUrl] = JSON.parse(json);
+    if (pvFor === a) { $('pv').innerHTML = pvHtml(r, pvCache[r.linkUrl]); placePv(a); }
+  }, function(){ pvCache[r.linkUrl] = { ok: false, site: r.linkLabel }; if (pvFor === a) { $('pv').innerHTML = pvHtml(r, pvCache[r.linkUrl]); placePv(a); } });
+}
+function hidePv(){ clearTimeout(pvTimer); pvFor = null; $('pv').classList.remove('show'); }
+var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+document.addEventListener('mouseover', function(e){
+  if (!canHover) return;
+  var a = e.target.closest && e.target.closest('a[data-pv]'); if (!a || a === pvFor) return;
+  clearTimeout(pvTimer); pvTimer = setTimeout(function(){ showPv(a); }, 250);
+});
+document.addEventListener('mouseout', function(e){
+  var a = e.target.closest && e.target.closest('a[data-pv]'); if (!a || a.contains(e.relatedTarget)) return;
+  hidePv();
+});
+window.addEventListener('scroll', function(){ if ($('pv').classList.contains('show')) hidePv(); }, true);
+
+/* ---------- hide / show the map on phones ---------- */
+function setMapHidden(h, save){
+  document.body.classList.toggle('mapHidden', h);
+  $('mapToggle').textContent = h ? 'Show map' : 'Hide map';
+  $('mapToggle').title = h ? 'Show map' : 'Hide map';
+  $('mapToggle').setAttribute('aria-expanded', h ? 'false' : 'true');
+  if (save) store('mapHidden_v1', h ? '1' : '0');
+  if (!h && map) setTimeout(function(){ map.invalidateSize(); }, 60);
+}
+$('mapToggle').addEventListener('click', function(){ setMapHidden(!document.body.classList.contains('mapHidden'), true); });
+setMapHidden(store('mapHidden_v1') === '1', false);
+
+/* ---------- scroll to top ---------- */
+function updateTopBtn(){
+  var lc = $('listcol'), y = Math.max(window.scrollY, document.body.classList.contains('desktop') && lc ? lc.scrollTop : 0);
+  $('toTop').classList.toggle('show', y > 500 && !$('tab-browse').classList.contains('hidden'));
+}
+window.addEventListener('scroll', updateTopBtn, { passive: true });
+$('listcol').addEventListener('scroll', updateTopBtn, { passive: true });
+$('toTop').addEventListener('click', function(){
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('listcol').scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ---------- search the list ---------- */
+function searchWords(){ var el = $('q'); return el ? el.value.toLowerCase().split(/[\s,]+/).filter(Boolean) : []; }
+var qTimer = null;
+$('q').addEventListener('input', function(){
+  $('q').parentNode.classList.toggle('has', !!$('q').value);
+  clearTimeout(qTimer); qTimer = setTimeout(render, 150);
+});
+$('q').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } if (e.key === 'Escape') { $('q').value = ''; $('q').parentNode.classList.remove('has'); render(); } });
+$('qClear').addEventListener('click', function(){ $('q').value = ''; $('q').parentNode.classList.remove('has'); render(); $('q').focus(); });
+$('list').addEventListener('click', function(e){
+  if (e.target.id !== 'qAll') return;
+  $('fLiked').value = ''; ['fGarage','fBasement'].forEach(function(id){ $(id).checked = false; });
+  $('fType').value = ''; $('fBeds').value = '0'; $('fMax').value = ''; $('fDrive').value = 60; driveLabel(); render();
+});
+
+/* ---------- quick like filter + refresh ---------- */
+function syncLikeChips(){
+  var v = $('fLiked').value, sel = $('likeSel');
+  if (sel) { sel.value = ['', 'will', 'jenni', 'both', 'any'].indexOf(v) >= 0 ? v : ''; sel.classList.toggle('on', !!sel.value); }
+  document.querySelectorAll('#likeChips button').forEach(function(b){ b.classList.toggle('on', b.dataset.like === v); });
+}
+$('likeChips').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-like]'); if (!b) return;
+  $('fLiked').value = b.dataset.like; render();
+});
+$('fLiked').addEventListener('change', syncLikeChips);
+$('likeSel').addEventListener('change', function(){ $('fLiked').value = this.value; render(); });
+$('refreshBtn').addEventListener('click', function(){
+  var btn = this;
+  if (!HAS_SERVER) { lastJson = null; load(); toast('List refreshed'); return; }
+  btn.disabled = true; btn.classList.add('spin');
+  var before = rows.length;
+  function finish(msg){
+    lastJson = null;
+    call('getListings', [], function(json){
+      lastJson = json; take(JSON.parse(json));
+      btn.disabled = false; btn.classList.remove('spin');
+      var added = rows.length - before;
+      toast(msg || (added > 0 ? added + ' new place' + (added > 1 ? 's' : '') + ' added' : 'Up to date, no new places'));
+    }, function(err){ btn.disabled = false; btn.classList.remove('spin'); toast('Could not refresh: ' + err.message); });
+  }
+  if (!hasFn('checkEmailNow')) return finish();
+  call('checkEmailNow', [], function(json){
+    var i = {}; try { i = JSON.parse(json); } catch (e) {}
+    if (!i.busy) { IMPORT.info = i; showImport(); }
+    finish(i.added ? i.added + ' new place' + (i.added > 1 ? 's' : '') + ' added from your email alerts' + (i.updated ? ', ' + i.updated + ' price change' + (i.updated > 1 ? 's' : '') : '')
+      : i.updated ? i.updated + ' price change' + (i.updated > 1 ? 's' : '') + ' found' : null);
+  }, function(){ finish(); });
+});
+
+/* ---------- filters toggle (mobile) ---------- */
+function updateFilterCount(){
+  var n = ['fGarage','fBasement'].filter(function(id){ return $(id).checked; }).length + (Number($('fDrive').value) < 60 ? 1 : 0) +
+          ['fType','fMax','fBeds','fLiked'].filter(function(id){ return $(id).value && $(id).value !== '0'; }).length;
+  $('filterCount').textContent = n ? '(' + n + ' on)' : '';
+}
+$('filterToggle').addEventListener('click', function(){
+  var open = $('filters').classList.toggle('open');
+  $('filterToggle').classList.toggle('on', open);
+});
+
+/* ---------- Jenni mode (purple buttons + heart burst) ---------- */
+function jenniOn(){ return document.documentElement.classList.contains('jenni'); }
+// The button names the color it switches TO: "💜 Jenni" while green, "💚 Will" while purple.
+function syncJenniBtn(){
+  var on = jenniOn(), b = $('jenniBtn');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = on ? '💚 Will' : '💜 Jenni';
+  b.title = on ? 'Switch back to green' : 'Switch to purple';
+}
+function heartBurst(btn, emoji){
+  var b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var n = reduce ? 0 : 16;
+  for (var i = 0; i < n; i++) {
+    var h = document.createElement('span'), ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 90;
+    h.className = 'heart';
+    h.textContent = Math.random() < 0.8 ? emoji : '✨';
+    h.style.left = cx + 'px'; h.style.top = cy + 'px';
+    h.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    h.style.setProperty('--dy', Math.sin(ang) * dist - 40 + 'px');   // drift a little upward
+    h.style.setProperty('--rot', (Math.random() * 80 - 40) + 'deg');
+    h.style.setProperty('--sc', (0.8 + Math.random() * 0.8).toFixed(2));
+    h.style.setProperty('--dur', (700 + Math.random() * 600) + 'ms');
+    h.style.fontSize = (14 + Math.random() * 14) + 'px';
+    document.body.appendChild(h);
+    h.addEventListener('animationend', function(){ this.remove(); });
+  }
+}
+$('jenniBtn').addEventListener('click', function(){
+  var on = !jenniOn();
+  document.documentElement.classList.toggle('jenni', on);
+  try { localStorage.setItem('jenni_v1', on ? '1' : '0'); } catch (e) {}
+  syncJenniBtn();
+  heartBurst(this, on ? '💜' : '💚');
+});
+syncJenniBtn();
+
+/* ---------- light / dark theme ---------- */
+var darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function themeChoice(){ var t = null; try { t = localStorage.getItem('theme_v1'); } catch (e) {} return t === 'light' || t === 'dark' ? t : 'auto'; }
+function applyTheme(){
+  var t = themeChoice(), dark = t === 'dark' || (t === 'auto' && darkMQ && darkMQ.matches);
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelectorAll('#themeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.theme === t); });
+
+}
+document.querySelectorAll('#themeSeg button').forEach(function(b){
+  b.addEventListener('click', function(){ try { localStorage.setItem('theme_v1', b.dataset.theme); } catch (e) {} applyTheme(); });
+});
+if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));
+
+/* ---------- mobile / desktop layout ---------- */
+function setLayout(mode, save){
+  document.body.classList.remove('mobile', 'desktop');
+  document.body.classList.add(mode);
+  document.querySelectorAll('#layoutSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.layout === mode); });
+  if (save) { try { localStorage.setItem('layout_v1', mode); } catch (e) {} }
+  if (map) setTimeout(function(){ map.invalidateSize(); }, 60);
+  if (window.updateTopBtn) updateTopBtn();
+  if (window.rows && rows.length) { unpinTip(); render(); }   // labels differ between layouts
+  // Phones: keep the like filters and Refresh pinned with the map. Computers: above the list.
+  var lb = document.querySelector('.listBar');
+  if (lb) {
+    if (mode === 'mobile') { document.querySelector('.mapcol').appendChild(lb); lb.insertBefore($('mapToggle'), $('refreshBtn')); }
+    else { $('listcol').insertBefore(lb, $('since')); document.querySelector('.mapBar').appendChild($('mapToggle')); }
+  }
+}
+document.querySelectorAll('#layoutSeg button').forEach(function(b){
+  b.addEventListener('click', function(){ setLayout(b.dataset.layout, true); });
+});
+(function(){
+  var saved = null; try { saved = localStorage.getItem('layout_v1'); } catch (e) {}
+  setLayout(saved === 'mobile' || saved === 'desktop' ? saved : (window.innerWidth < 900 ? 'mobile' : 'desktop'), false);
+})();
+function driveLabel(){ var v = Number($('fDrive').value); $('fDriveLbl').textContent = v >= 60 ? 'Any' : 'Up to ' + v + ' min'; }
+$('fDrive').addEventListener('input', function(){ driveLabel(); render(); });
+['fGarage','fBasement','fType','fMax','fBeds','fLiked','fHidePass','fHideGone','fSort'].forEach(function(id){
+  $(id).addEventListener(id === 'fMax' ? 'input' : 'change', render);
+});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tabs button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.tabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    ['browse','search','add'].forEach(function(t){ $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab); });
+    updateTopBtn();
+    if (b.dataset.tab === 'browse') setTimeout(function(){ map.invalidateSize(); }, 50);
+  });
+});
+
+/* ---------- search links ---------- */
+var STATES = {AL:'alabama',AK:'alaska',AZ:'arizona',AR:'arkansas',CA:'california',CO:'colorado',CT:'connecticut',DE:'delaware',DC:'district-of-columbia',FL:'florida',GA:'georgia',HI:'hawaii',ID:'idaho',IL:'illinois',IN:'indiana',IA:'iowa',KS:'kansas',KY:'kentucky',LA:'louisiana',ME:'maine',MD:'maryland',MA:'massachusetts',MI:'michigan',MN:'minnesota',MS:'mississippi',MO:'missouri',MT:'montana',NE:'nebraska',NV:'nevada',NH:'new-hampshire',NJ:'new-jersey',NM:'new-mexico',NY:'new-york',NC:'north-carolina',ND:'north-dakota',OH:'ohio',OK:'oklahoma',OR:'oregon',PA:'pennsylvania',RI:'rhode-island',SC:'south-carolina',SD:'south-dakota',TN:'tennessee',TX:'texas',UT:'utah',VT:'vermont',VA:'virginia',WA:'washington',WV:'west-virginia',WI:'wisconsin',WY:'wyoming'};
+var SITES = [
+  { id:'zillow', name:'Zillow', on:true },
+  { id:'rentcom', name:'Rent.com', on:true },
+  { id:'apartments', name:'Apartments.com', on:true },
+  { id:'redfin', name:'Redfin' },
+  { id:'realtor', name:'Realtor.com' },
+  { id:'trulia', name:'Trulia' },
+  { id:'hotpads', name:'HotPads' },
+  { id:'craigslist', name:'Craigslist' },
+  { id:'facebook', name:'Facebook Marketplace' }
+];
+$('siteList').innerHTML = SITES.map(function(s){
+  return '<label class="opt"><input type="checkbox" value="' + s.id + '"' + (s.on ? ' checked' : '') + '><span class="box"></span><span>' + s.name + '</span></label>';
+}).join('');
+function setAllSites(v){ $('siteList').querySelectorAll('input').forEach(function(i){ i.checked = v; }); siteSummary(); }
+$('siteAll').addEventListener('click', function(){ setAllSites(true); });
+$('siteNone').addEventListener('click', function(){ setAllSites(false); });
+$('siteDone').addEventListener('click', function(){ $('siteDD').open = false; });
+document.addEventListener('click', function(e){ if ($('siteDD').open && !$('siteMenu').contains(e.target) && !$('siteSummary').contains(e.target)) $('siteDD').open = false; });
+function siteSummary(){
+  var on = [].slice.call($('siteMenu').querySelectorAll('input:checked')).map(function(i){ return SITES.find(function(s){ return s.id === i.value; }).name; });
+  $('siteSummary').innerHTML = '<span class="txt">' + (on.length ? esc(on.join(', ')) : 'Choose sites') + '</span>' + (on.length ? '<span class="n">' + on.length + '</span>' : '');
+}
+$('siteMenu').addEventListener('change', siteSummary); siteSummary();
+document.addEventListener('click', function(e){ if (!$('siteDD').contains(e.target)) $('siteDD').removeAttribute('open'); });
+
+function crit(){
+  var city = $('sCity').value.trim() || 'Marietta', st = ($('sState').value.trim() || 'GA').toUpperCase();
+  return { city: city, st: st, citySlug: city.toLowerCase().replace(/[^a-z0-9]+/g, '-'), zip: $('sZip').value.trim(),
+    min: Number($('sMin').value) || 0, max: Number($('sMax').value) || 0, beds: Number($('sBeds').value), baths: Number($('sBaths').value),
+    house: $('tHouse').checked, town: $('tTown').checked, condo: $('tCondo').checked, apt: $('tApt').checked, garage: $('sGarage').checked };
+}
+function buildLinks(id, c){
+  var loc = c.citySlug + '-' + c.st.toLowerCase(), types = [], L = [];
+  if (c.house) types.push('house'); if (c.town) types.push('townhouse'); if (c.condo) types.push('condo'); if (c.apt) types.push('apartment');
+  if (!types.length) types = ['house','townhouse'];
+  if (id === 'zillow') {
+    var fs = { fr:{value:true}, fsba:{value:false}, fsbo:{value:false}, nc:{value:false}, cmsn:{value:false}, auc:{value:false}, fore:{value:false},
+      sf:{value:c.house}, tow:{value:c.town}, con:{value:c.condo}, apa:{value:c.apt}, apco:{value:c.apt}, mf:{value:false}, land:{value:false}, manu:{value:false} };
+    if (c.min || c.max) { fs.mp = {}; if (c.min) fs.mp.min = c.min; if (c.max) fs.mp.max = c.max; }
+    if (c.beds) fs.beds = { min: c.beds };
+    if (c.baths) fs.baths = { min: c.baths };
+    if (c.garage) fs.gar = { value: true };
+    var path = c.zip ? loc + '-' + c.zip : loc;
+    L.push(['Zillow', 'https://www.zillow.com/' + path + '/rentals/?searchQueryState=' + encodeURIComponent(JSON.stringify({ filterState: fs, isListVisible: true }))]);
+  }
+  if (id === 'rentcom') {
+    var state = STATES[c.st] || c.st.toLowerCase(), seg = { house:'houses', townhouse:'townhouses', condo:'condos', apartment:'apartments' };
+    types.forEach(function(t){
+      L.push(['Rent.com · ' + seg[t], 'https://www.rent.com/' + state + '/' + c.citySlug + '-' + seg[t] + (c.max ? '/max-price-' + c.max : '')]);
+    });
+  }
+  if (id === 'apartments') {
+    var aseg = { house:'houses', townhouse:'townhomes', condo:'condos', apartment:'' };
+    types.forEach(function(t){
+      var bits = [];
+      if (c.beds) bits.push(c.beds + '-bedrooms');
+      if (c.max) bits.push((c.min ? c.min + '-to-' : 'under-') + c.max);
+      L.push(['Apartments.com · ' + (aseg[t] || 'apartments'), 'https://www.apartments.com/' + (aseg[t] ? aseg[t] + '/' : '') + loc + (c.zip ? '-' + c.zip : '') + '/' + (bits.length ? bits.join('-') + '/' : '')]);
+    });
+  }
+  if (id === 'redfin') {
+    var rt = []; if (c.house) rt.push('house'); if (c.town) rt.push('townhouse'); if (c.condo) rt.push('condo'); if (c.apt) rt.push('apartment');
+    var f = []; if (rt.length) f.push('property-type=' + rt.join('+')); if (c.min) f.push('min-price=' + c.min); if (c.max) f.push('max-price=' + c.max);
+    if (c.beds) f.push('min-beds=' + c.beds); if (c.baths) f.push('min-baths=' + c.baths);
+    var base = c.zip ? 'https://www.redfin.com/zipcode/' + c.zip + '/apartments-for-rent'
+      : (c.citySlug === 'marietta' && c.st === 'GA' ? 'https://www.redfin.com/city/12766/GA/Marietta/apartments-for-rent' : null);
+    if (base) L.push(['Redfin', base + (f.length ? '/filter/' + f.join(',') : '')]);
+    else L.push(['Redfin (add a ZIP for filters)', 'https://www.redfin.com/']);
+  }
+  if (id === 'realtor') {
+    var rtt = []; if (c.house) rtt.push('single-family-home'); if (c.town) rtt.push('townhome'); if (c.condo) rtt.push('condo'); if (c.apt) rtt.push('apartment');
+    var p = 'https://www.realtor.com/apartments/' + (c.zip || (c.city.replace(/\s+/g, '-') + '_' + c.st));
+    if (rtt.length) p += '/type-' + rtt.join(','); if (c.beds) p += '/beds-' + c.beds; if (c.baths) p += '/baths-' + c.baths;
+    if (c.min || c.max) p += '/price-' + (c.min || 'na') + '-' + (c.max || 'na');
+    L.push(['Realtor.com', p]);
+  }
+  if (id === 'trulia') {
+    var tt = []; if (c.house) tt.push('SINGLE-FAMILY_HOME'); if (c.town) tt.push('TOWNHOUSE'); if (c.condo) tt.push('CONDO'); if (c.apt) tt.push('APARTMENT');
+    var tp = 'https://www.trulia.com/for_rent/' + (c.zip ? c.zip + '_zip' : encodeURIComponent(c.city) + ',' + c.st) + '/';
+    if (c.beds) tp += c.beds + 'p_beds/'; if (c.baths) tp += c.baths + 'p_baths/';
+    if (c.min || c.max) tp += (c.min || 0) + '-' + (c.max || '') + '_price/';
+    if (tt.length) tp += tt.join(',') + '_type/';
+    L.push(['Trulia', tp]);
+  }
+  if (id === 'hotpads') {
+    var hs = { house:'houses-for-rent', townhouse:'townhomes-for-rent', condo:'condos-for-rent', apartment:'apartments-for-rent' };
+    types.forEach(function(t){
+      var q = []; if (c.min) q.push('price=' + c.min + '-' + (c.max || '')); else if (c.max) q.push('price=0-' + c.max); if (c.beds) q.push('beds=' + c.beds + '-8plus');
+      L.push(['HotPads · ' + t, 'https://hotpads.com/' + (c.zip || loc) + '/' + hs[t] + (q.length ? '?' + q.join('&') : '')]);
+    });
+  }
+  if (id === 'craigslist') {
+    var region = c.st === 'GA' ? 'atlanta' : c.citySlug.replace(/-/g, '');
+    var cq = ['query=' + encodeURIComponent(c.city)]; if (c.min) cq.push('min_price=' + c.min); if (c.max) cq.push('max_price=' + c.max);
+    if (c.beds) cq.push('min_bedrooms=' + c.beds); if (c.house) cq.push('housing_type=6'); if (c.town) cq.push('housing_type=9');
+    if (c.condo) cq.push('housing_type=2'); if (c.apt) cq.push('housing_type=1');
+    L.push(['Craigslist (' + region + ')', 'https://' + region + '.craigslist.org/search/apa?' + cq.join('&')]);
+  }
+  if (id === 'facebook') {
+    var fq = []; if (c.min) fq.push('minPrice=' + c.min); if (c.max) fq.push('maxPrice=' + c.max); if (c.beds) fq.push('minBedrooms=' + c.beds);
+    L.push(['Facebook Marketplace', 'https://www.facebook.com/marketplace/' + c.citySlug.replace(/-/g, '') + '/propertyrentals' + (fq.length ? '?' + fq.join('&') : '')]);
+  }
+  return L;
+}
+$('goSearch').addEventListener('click', function(){
+  var c = crit(), ids = [].slice.call($('siteMenu').querySelectorAll('input:checked')).map(function(i){ return i.value; });
+  if (!ids.length) { $('searchLinks').innerHTML = '<div class="hint">Pick at least one site from the dropdown.</div>'; return; }
+  var links = []; ids.forEach(function(id){ links = links.concat(buildLinks(id, c)); });
+  $('searchLinks').innerHTML = links.map(function(l){
+    return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener"><span>' + esc(l[0]) + '</span><b>Open ↗</b></a>';
+  }).join('');
+});
+
+/* ---------- card pieces ---------- */
+var STATUS_ICON = { 'Contacted': '📞', 'Tour booked': '🗓', 'Toured': '👀', 'Applied': '📝' };
+function freshness(r){
+  if (r.addedAt && r.addedAt > PREV_SEEN && r.changedBy !== DEVICE) return 'New';
+  if (r.changedAt && r.changedAt > PREV_SEEN && r.changedBy && r.changedBy !== DEVICE) return 'Updated';
+  return '';
+}
+function priceHtml(r){
+  var h = '<b>' + money(r.rent) + '</b>/mo';
+  if (r.prevRent && r.prevRent !== r.rent) {
+    var d = r.rent - r.prevRent;
+    h += ' <s>' + money(r.prevRent) + '</s> <span class="' + (d < 0 ? 'drop' : 'rise') + '">' + (d < 0 ? '↓ ' : '↑ ') + money(Math.abs(d)) + '</span>';
+  }
+  return h;
+}
+function commuteCost(r){
+  var d = driveOf(r);
+  return d && d.mi ? Math.round(d.mi * 2 * SETTINGS.workDays * SETTINGS.gasPerMile) : null;
+}
+function allIn(r){ var c = commuteCost(r); return (r.rent || 0) + (SETTINGS.utilities || 0) + (c || 0); }
+function allInHtml(r){
+  if (!r.rent) return '';
+  var c = commuteCost(r);
+  return '<div class="meta allin">≈ ' + money(allIn(r)) + '/mo all-in <span class="muted">(+' + money(SETTINGS.utilities) + ' utilities' + (c != null ? ', +' + money(c) + ' commute gas' : '') + ')</span></div>';
+}
+function budgetLevel(r){
+  if (!r.rent) return '';
+  return r.rent <= SETTINGS.comfortable ? 'ok' : r.rent <= SETTINGS.stretch ? 'tight' : 'over';
+}
+function budgetTag(r){
+  var b = budgetLevel(r);
+  return b ? '<span class="tag b-' + b + '">' + { ok: 'Comfortable', tight: 'Tight', over: 'Over budget' }[b] + '</span>' : '';
+}
+function tourText(t){
+  var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(t || ''); if (!m) return '';
+  var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+function statusTag(r){
+  if (!r.status) return '';
+  var t = r.status === 'Tour booked' && r.tour ? 'Tour ' + tourText(r.tour) : r.status;
+  return '<span class="tag st">' + (STATUS_ICON[r.status] || '') + ' ' + esc(t) + '</span>';
+}
+function gcalUrl(r){
+  var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(r.tour || ''); if (!m) return '';
+  var start = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), end = new Date(start.getTime() + 3600000);
+  var f = function(d){ return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + 'T' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2) + '00'; };
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Tour: ' + r.address) +
+    '&dates=' + f(start) + '/' + f(end) + '&ctz=' + encodeURIComponent(TZ) +
+    '&location=' + encodeURIComponent(r.address + ', Marietta, GA ' + (r.zip || '')) + '&details=' + encodeURIComponent(money(r.rent) + '/mo\n' + (r.linkUrl || ''));
+}
+function icsUrl(r){ return APP_URL && r.tour ? APP_URL + '?ics=' + r.row + '&a=' + encodeURIComponent(r.address) : ''; }
+function detailsHtml(r){
+  var st = ['', 'Contacted', 'Tour booked', 'Toured', 'Applied'];
+  return '<div class="details">' +
+    '<div class="dlabel">Where things stand</div><div class="stchips">' + st.map(function(v){
+      return '<button type="button" data-act="status" data-v="' + v + '" class="' + ((r.status || '') === v ? 'on' : '') + '">' + (v ? (STATUS_ICON[v] + ' ' + v) : 'Just looking') + '</button>';
+    }).join('') + '</div>' +
+    '<label class="dlabel" for="tour' + r.row + '">Tour date &amp; time</label>' +
+    '<div class="tourrow"><input type="datetime-local" id="tour' + r.row + '" data-tour value="' + esc(r.tour || '') + '">' +
+      (r.tour ? '<button type="button" data-act="cleartour" class="mini">Clear</button>' : '') + '</div>' +
+    (r.tour ? '<div class="callinks">' + (icsUrl(r) ? '<a href="' + esc(icsUrl(r)) + '" target="_blank" rel="noopener">📅 Add to phone calendar</a>' : '') +
+      '<a href="' + esc(gcalUrl(r)) + '" target="_blank" rel="noopener">Google Calendar</a></div>' : '') +
+    '<label class="dlabel" for="note' + r.row + '">Shared notes <span class="saved" id="saved' + r.row + '"></span></label>' +
+    '<textarea id="note' + r.row + '" data-notes rows="3" placeholder="Anything worth remembering. Both of you see these notes.">' + esc(r.notes) + '</textarea>' +
+    '<div class="drow">' +
+      '<a href="' + esc(gdirUrl(r)) + '" target="_blank" rel="noopener">🚗 Drive from office</a>' +
+      '<button type="button" data-act="gone" class="mini' + (r.gone ? ' on' : '') + '">' + (r.gone ? '↩ It’s available again' : '🚫 No longer available') + '</button>' +
+    '</div></div>';
+}
+
+/* ---------- saving changes, with undo ---------- */
+function saveField(r, field, value, done){
+  if (!HAS_SERVER) { done && done(); return; }
+  var args = [r.row, r.address, field, value, DEVICE];
+  if (!hasFn('setField')) {
+    if (['will', 'jenni', 'pass'].indexOf(field) < 0) { $('status').textContent = 'Paste the new Apps Script code and redeploy to save this.'; done && done(); return; }
+    busy++; call('setFlag', [r.row, r.address, field, value], function(){ busy--; done && done(); }, function(err){ busy--; $('status').textContent = 'Could not save that change: ' + err.message; });
+    return;
+  }
+  busy++;
+  call('setField', args, function(json){
+    busy--;
+    try { var res = JSON.parse(json); r.changedAt = res.changedAt; r.changedBy = DEVICE; } catch (e) {}
+    lastJson = null; done && done();
+  }, function(err){ busy--; $('status').textContent = 'Could not save that change: ' + err.message; });
+}
+function change(r, field, value, label){
+  var old = r[field];
+  r[field] = value;
+  // Picking a tour time moves the place to "Tour booked" (unless it's already further along).
+  if (field === 'tour' && value && (!r.status || r.status === 'Contacted')) { r.status = 'Tour booked'; saveField(r, 'status', 'Tour booked'); }
+  render(); saveField(r, field, value);
+  toast(label, function(){ r[field] = old; render(); saveField(r, field, old); });
+}
+var toastTimer = null;
+function toast(msg, undo){
+  var t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button type="button" id="undoBtn">Undo</button>' : '');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, undo ? 6000 : 3000);
+  if (undo) $('undoBtn').onclick = function(){ clearTimeout(toastTimer); t.classList.remove('show'); undo(); };
+}
+// Notes save a moment after you stop typing, and when you leave the box.
+var noteTimers = {};
+function rowOf(el){ var it = el.closest('.item'); return it && rows.find(function(x){ return x.row === Number(it.dataset.row); }); }
+function saveNote(el){
+  var r = rowOf(el); if (!r || el.value === r.notes) return;
+  r.notes = el.value;
+  var badge = $('saved' + r.row); if (badge) badge.textContent = 'Saving…';
+  saveField(r, 'notes', r.notes, function(){ var b = $('saved' + r.row); if (b) b.textContent = 'Saved ✓'; });
+}
+$('list').addEventListener('input', function(e){
+  if (!e.target.matches('textarea[data-notes]')) return;
+  var el = e.target, k = el.id; clearTimeout(noteTimers[k]);
+  var b = $('saved' + (rowOf(el) || {}).row); if (b) b.textContent = '';
+  noteTimers[k] = setTimeout(function(){ saveNote(el); }, 1200);
+});
+$('list').addEventListener('focusout', function(e){
+  if (e.target.matches('textarea[data-notes]')) { clearTimeout(noteTimers[e.target.id]); saveNote(e.target); }
+  if (e.target.closest && e.target.closest('.details')) setTimeout(function(){
+    var a = document.activeElement;
+    if (pendingRender && !(a && a.closest && a.closest('.details'))) { pendingRender = false; load(); }
+  }, 50);
+});
+$('list').addEventListener('change', function(e){
+  if (!e.target.matches('input[data-tour]')) return;
+  var r = rowOf(e.target); if (!r) return;
+  change(r, 'tour', e.target.value, e.target.value ? 'Tour set for ' + tourText(e.target.value) : 'Tour time cleared');
+});
+
+/* ---------- compare (up to 3, remembered on this device) ---------- */
+var compareList = (function(){ try { return JSON.parse(store('compare_v1') || '[]'); } catch (e) { return []; } })();
+function inCompare(r){ return compareList.indexOf(r.address) >= 0; }
+function toggleCompare(r){
+  var i = compareList.indexOf(r.address);
+  if (i >= 0) compareList.splice(i, 1);
+  else if (compareList.length >= 3) { toast('You can compare up to 3 places. Remove one first.'); return; }
+  else compareList.push(r.address);
+  store('compare_v1', JSON.stringify(compareList));
+  render();
+}
+function compareRows(){ return compareList.map(function(a){ return rows.find(function(r){ return r.address === a; }); }).filter(Boolean); }
+function updateCompareBar(){
+  var n = compareRows().length;
+  $('cmpBar').classList.toggle('show', n > 0);
+  $('cmpCount').textContent = n;
+}
+function openCompare(){
+  var list = compareRows(); if (!list.length) return;
+  var d = function(r, k){ var x = driveOf(r); return x && x[k] != null ? Math.round(x[k]) : null; };
+  var mins = function(v){ return v + ' min'; };
+  // Each row: label, group, html for each place, and (for numbers) which cell is best.
+  var spec = [];
+  var num = function(group, label, vals, fmt, low){
+    var ok = vals.filter(function(v){ return v != null; });
+    var b = ok.length > 1 && Math.min.apply(null, ok) !== Math.max.apply(null, ok) ? (low ? Math.min.apply(null, ok) : Math.max.apply(null, ok)) : null;
+    spec.push({ group: group, label: label, cells: vals.map(function(v){ return v == null || v === '' ? '—' : fmt ? fmt(v) : esc(v); }),
+      best: vals.map(function(v){ return b != null && v === b; }) });
+  };
+  var raw = function(group, label, cells, wide){ spec.push({ group: group, label: label, cells: cells, best: [], wide: wide }); };
+  raw('Cost', 'Rent', list.map(priceHtml));
+  num('Cost', 'All-in / month', list.map(allIn), money, true);
+  raw('Cost', 'Budget', list.map(function(r){ return budgetTag(r) || '—'; }));
+  raw('The place', 'Type', list.map(function(r){ return typeTag(r.type) || '—'; }));
+  num('The place', 'Beds', list.map(function(r){ return r.beds === '' ? null : Number(r.beds); }), null, false);
+  num('The place', 'Baths', list.map(function(r){ return r.baths === '' ? null : Number(r.baths); }), null, false);
+  num('The place', 'Sq ft', list.map(function(r){ return r.sqft ? Number(r.sqft) : null; }), function(v){ return Number(v).toLocaleString(); }, false);
+  raw('The place', 'Garage', list.map(function(r){ return esc(r.garage); }));
+  raw('The place', 'Basement', list.map(function(r){ return esc(r.basement); }));
+  num('Commute', 'Light traffic', list.map(function(r){ return d(r, 'min'); }), mins, true);
+  num('Commute', 'To work 8 AM', list.map(function(r){ return d(r, 'am'); }), mins, true);
+  num('Commute', 'Home 5:30 PM', list.map(function(r){ return d(r, 'pm'); }), mins, true);
+  num('Commute', 'Miles', list.map(function(r){ var x = driveOf(r); return x ? Math.round(x.mi * 10) / 10 : null; }), null, true);
+  raw('You two', 'Likes', list.map(function(r){ return (r.will ? '💚' : '') + (r.jenni ? '💜' : '') + (r.pass ? ' ✕' : '') || '—'; }));
+  raw('You two', 'Status', list.map(function(r){ return statusTag(r) || '—'; }), true);
+  raw('You two', 'Notes', list.map(function(r){ return esc(r.notes || '—'); }), true);
+  var link = function(r){ return r.linkUrl ? '<a class="lnkbtn" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener">' + esc(r.linkLabel || 'Listing') + ' ↗</a>' : ''; };
+  var rm = function(r, txt){ return '<button type="button" class="mini" data-uncmp="' + esc(r.address) + '">' + txt + '</button>'; };
+  var html;
+  if (document.body.classList.contains('mobile')) {
+    var cols = 'grid-template-columns:repeat(' + list.length + ',minmax(0,1fr))';
+    html = '<div class="mc"><div class="mcHead" style="' + cols + '">' + list.map(function(r, i){
+        return '<div class="mcPlace"><div class="mcTop"><span class="mcNum">' + (i + 1) + '</span>' +
+          '<button type="button" class="mcX" data-uncmp="' + esc(r.address) + '" aria-label="Remove ' + esc(r.address) + ' from compare">✕</button></div>' +
+          '<div class="mcAddr">' + esc(r.address) + '</div><div class="mcBtns">' + link(r) + '</div></div>'; }).join('') + '</div>';
+    var group = '';
+    spec.forEach(function(it){
+      if (it.group !== group) { group = it.group; html += '<div class="mcGroup">' + group + '</div>'; }
+      html += '<div class="mcRow"><div class="mcLabel">' + it.label + '</div>';
+      if (it.wide) html += it.cells.map(function(c, i){ return '<div class="mcWide"><span class="mcNum sm">' + (i + 1) + '</span><div>' + c + '</div></div>'; }).join('');
+      else html += '<div class="mcCells" style="' + cols + '">' + it.cells.map(function(c, i){ return '<div class="mcCell' + (it.best[i] ? ' best' : '') + '">' + c + '</div>'; }).join('') + '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  } else {
+    html = '<table><thead><tr><th></th>' + list.map(function(r){
+        return '<th class="ph"><div class="caddr">' + esc(r.address) + '</div>' + rm(r, 'Remove') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      spec.map(function(it){
+        return '<tr><th>' + it.label + '</th>' + it.cells.map(function(c, i){ return '<td' + (it.best[i] ? ' class="best"' : '') + '>' + (it.label === 'Notes' ? '<div class="cnote">' + c + '</div>' : c) + '</td>'; }).join('') + '</tr>';
+      }).join('') +
+      '<tr><th></th>' + list.map(function(r){ return '<td>' + link(r) + '</td>'; }).join('') + '</tr></tbody></table>';
+  }
+  $('cmpBody').innerHTML = html;
+  $('cmp').classList.add('open'); document.body.classList.add('noscroll');
+}
+function closeCompare(){ $('cmp').classList.remove('open'); document.body.classList.remove('noscroll'); }
+$('cmpOpen').addEventListener('click', openCompare);
+$('cmpClear').addEventListener('click', function(){ compareList = []; store('compare_v1', '[]'); render(); });
+$('cmpClose').addEventListener('click', closeCompare);
+$('cmp').addEventListener('click', function(e){
+  if (e.target.id === 'cmp') return closeCompare();
+  var b = e.target.closest('[data-uncmp]'); if (!b) return;
+  var r = rows.find(function(x){ return x.address === b.dataset.uncmp; }); if (r) toggleCompare(r);
+  if (compareRows().length) openCompare(); else closeCompare();
+});
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeCompare(); });
+
+/* ---------- new since your last visit ---------- */
+var sinceDismissed = false;
+function showSinceBanner(){
+  var n = 0, u = 0;
+  rows.forEach(function(r){ var f = freshness(r); if (f === 'New') n++; else if (f === 'Updated') u++; });
+  var el = $('since');
+  if (sinceDismissed || !(n + u)) { el.classList.remove('show'); return; }
+  el.innerHTML = '<span>🆕 Since your last visit: ' + [n ? n + ' new place' + (n > 1 ? 's' : '') : '', u ? u + ' change' + (u > 1 ? 's' : '') : ''].filter(Boolean).join(', ') + '</span>' +
+    '<span><button type="button" id="sinceShow">' + ($('fLiked').value === 'new' ? 'Show everything' : 'Show them') + '</button><button type="button" id="sinceDone">Mark as seen</button></span>';
+  el.classList.add('show');
+  $('sinceShow').onclick = function(){ $('fLiked').value = $('fLiked').value === 'new' ? '' : 'new'; render(); };
+  $('sinceDone').onclick = function(){ PREV_SEEN = Date.now(); markSeen(); sinceDismissed = true; if ($('fLiked').value === 'new') $('fLiked').value = ''; render(); };
+}
+
+/* ---------- budget settings (shared through the sheet) ---------- */
+var SET_IDS = { comfortable: 'stComf', stretch: 'stStretch', utilities: 'stUtil', gasPerMile: 'stGas', workDays: 'stDays' };
+function fillSettings(){
+  for (var k in SET_IDS) { var el = $(SET_IDS[k]); if (el && document.activeElement !== el) el.value = SETTINGS[k]; }
+}
+$('saveSettings').addEventListener('click', function(){
+  var o = {}; for (var k in SET_IDS) o[k] = $(SET_IDS[k]).value;
+  for (var k2 in o) if (o[k2] !== '' && !isNaN(Number(o[k2]))) SETTINGS[k2] = Number(o[k2]);
+  render();
+  if (!hasFn('saveSettings')) { $('setStatus').textContent = 'Saved on this device only. Paste the new Apps Script code and redeploy to share it.'; return; }
+  $('setStatus').textContent = 'Saving…';
+  call('saveSettings', [o, DEVICE], function(json){ SETTINGS = JSON.parse(json); fillSettings(); render(); $('setStatus').textContent = 'Saved for both of you ✓'; },
+    function(err){ $('setStatus').textContent = 'Could not save: ' + err.message; });
+});
+
+/* ---------- listing alerts from email ---------- */
+function showImport(){
+  var i = IMPORT.info, when = i && i.at ? new Date(i.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  $('impState').innerHTML = (IMPORT.on ? '<b class="okc">● On</b>, checking your Gmail every hour.' : '<b class="offc">● Off.</b> Run <code>setupEmailImport</code> once in Apps Script to turn it on.') +
+    (when ? '<br>Last checked ' + when + ': ' + i.emails + ' email' + (i.emails === 1 ? '' : 's') + ', ' + i.added + ' new place' + (i.added === 1 ? '' : 's') + ' added' + (i.updated ? ', ' + i.updated + ' price change' + (i.updated === 1 ? '' : 's') : '') + (i.skipped ? ', ' + i.skipped + ' skipped (over $2,000)' : '') + '.' : '');
+}
+$('checkMail').addEventListener('click', function(){
+  if (!hasFn('checkEmailNow')) { $('impMsg').textContent = 'Paste the new Apps Script code and redeploy first.'; return; }
+  $('checkMail').disabled = true; $('impMsg').textContent = 'Checking your email…';
+  call('checkEmailNow', [], function(json){
+    $('checkMail').disabled = false;
+    var i = JSON.parse(json);
+    if (i.busy) { $('impMsg').textContent = 'Already checking. Try again in a minute.'; return; }
+    IMPORT.info = i; showImport();
+    $('impMsg').textContent = i.added ? 'Added ' + i.added + ' new place' + (i.added > 1 ? 's' : '') + ': ' + i.addresses.join('; ') : 'No new places in your alert emails.';
+    lastJson = null; load();
+  }, function(err){ $('checkMail').disabled = false; $('impMsg').textContent = 'Could not check email: ' + err.message; });
+});
+
+/* ---------- add a property ---------- */
+$('goAdd').addEventListener('click', function(){
+  var o = { address: $('aAddr').value.trim(), city: $('aCity').value.trim() || 'Marietta', zip: $('aZip').value.trim(),
+    rent: Number($('aRent').value) || '', type: $('aType').value, beds: $('aBeds').value, baths: $('aBaths').value, sqft: $('aSqft').value,
+    garage: $('aGarage').value, basement: $('aBase').value, link: $('aLink').value.trim(), notes: $('aNotes').value.trim() };
+  if (!o.address || !o.rent) { $('addStatus').textContent = 'Enter at least the street address and the rent.'; return; }
+  if (!HAS_SERVER) { $('addStatus').textContent = 'Open this page from your Google web app link to add properties.'; return; }
+  $('goAdd').disabled = true; $('addStatus').textContent = 'Adding…';
+  o.device = DEVICE;
+  call('addListing', [o], function(json){
+    $('goAdd').disabled = false;
+    var r = JSON.parse(json);
+    if (r.updated) $('addStatus').textContent = 'That place is already in your list. Its rent was updated from ' + money(r.prevRent) + ' to ' + money(r.rent) + '.';
+    else if (r.same) $('addStatus').textContent = 'That place is already in your list (' + r.address + ').';
+    else $('addStatus').textContent = 'Added to your sheet and the map.';
+    if (r.lat !== undefined && !r.added && !r.same && !r.updated) { rows.push(r); render(); }   // older Apps Script code
+    lastJson = null; load();
+    ['aAddr','aZip','aRent','aBeds','aBaths','aSqft','aLink','aNotes'].forEach(function(id){ $(id).value = ''; });
+  }, function(err){ $('goAdd').disabled = false; $('addStatus').textContent = 'Could not add it: ' + err.message; });
+});
+
+/* ---------- start ---------- */
+initMap();
+applyTheme();
+load();
+try { loadOffice(); } catch (e) {}
+setInterval(function(){ if (HAS_SERVER && !busy && !document.hidden) load(); }, 15000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && HAS_SERVER && !busy) load(); });
+window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); });
+</script>
+<!-- "This app was updated" banner -->
+<style>
+  #updBanner{position:fixed;left:0;right:0;top:0;z-index:5000;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a73e8;color:#fff;font:600 15px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .25s ease}
+  #updBanner.show{transform:none}
+  #updBanner .updTxt{flex:1;min-width:0}
+  #updBanner .updGo{flex:none;background:#fff;color:#1a73e8;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #updBanner .updX{flex:none;background:none;border:0;color:#fff;font-size:18px;line-height:1;padding:6px;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent}
+  @media (max-width:600px){ #updBanner{font-size:16px} #updBanner .updGo{padding:10px 16px} }
+</style>
+<div id="updBanner" role="status" aria-live="polite">
+  <span class="updTxt">✨ This app was just updated. Refresh to get the newest version.</span>
+  <button type="button" class="updGo" id="updGo">Refresh</button>
+  <button type="button" class="updX" id="updX" aria-label="Hide this message">✕</button>
+</div>
+<script>
+(function(){
+  // Compares this page's build with the site's version.json; a newer build shows the banner.
+  var MY_VERSION = '202611271206', VERSION_URL = '../version.json';
+  var banner = document.getElementById('updBanner'), dismissed = false;
+  document.getElementById('updGo').onclick = function(){ location.reload(); };
+  document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
+  function check(){
+    if (dismissed || document.hidden || !window.fetch) return;
+    fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.version && j.version !== MY_VERSION) banner.classList.add('show'); }).catch(function(){});
+  }
+  setTimeout(check, 5000); setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+})();
+</script>
+
+</body>
+</html>
