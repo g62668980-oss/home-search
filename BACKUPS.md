@@ -1,0 +1,14 @@
+# Backups
+
+Before any change to the website, a backup is saved as a branch named `backup/<date>-<what>`.
+The live site only uses the `main` branch, so backups never change what you see.
+
+To restore one, ask Claude: "restore the <name> backup". Claude copies that backup's files back onto `main`
+as a new change, so the restore can itself be undone.
+
+The Google Apps Script code is backed up by Apps Script itself: every deploy is a numbered version
+(Deploy → Manage deployments → pencil → Version). Restoring means picking the older version there.
+
+| Backup branch | Saved | What it is | Apps Script versions at the time |
+|---|---|---|---|
+| backup/2026-11-27-live-launch | Nov 27, 2026 | Hub launched; both apps connected | Rentals v3, Calculator v4 |
