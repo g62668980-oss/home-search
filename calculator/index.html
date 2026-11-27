@@ -6,9 +6,9 @@
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="../config.js?v=202611271206"></script>
+<script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
-<script src="../api.js?v=202611271206"></script>
+<script src="../api.js?v=202611271244"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -1032,7 +1032,7 @@ $("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); wind
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271206', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611271244', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };

@@ -41,7 +41,7 @@
   .warn{display:none;margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#fff6cc;color:#3a2a00;border:1px solid #f0d36b;font-size:14px}
   :root.dark .warn{background:#3a3312;color:#f7e7a1;border-color:#6b5c1c}
 </style>
-<script src="config.js?v=202611271206"></script>
+<script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>')</script>
 </head>
 <body>
 <div class="wrap">
@@ -85,7 +85,7 @@
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271206', VERSION_URL = 'version.json';
+  var MY_VERSION = '202611271244', VERSION_URL = 'version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
