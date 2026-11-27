@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'rentals'; window.APP_FNS = ["getListings", "setField", "setFlag", "addListing", "getDriveTimes", "getPreview", "saveSettings", "checkEmailNow"];</script>
-<script src="../api.js?v=202611271400"></script>
+<script src="../api.js?v=202611271500"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -19,7 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <style>
   :root{
     --bg:#f6f5f1; --card:#fff; --ink:#1c1b19; --muted:#6b6862; --line:#e6e3dc;
@@ -368,7 +370,7 @@
   body.mobile.mapHidden #mapToggle{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   body.mobile .mapcol{box-shadow:0 8px 12px -10px var(--shadow)}
   body.mobile .list{gap:12px}
-  body.mobile #count{display:none}
+  /* (count shows in the results sheet now) */
   body.mobile .item{grid-template-columns:1fr;gap:8px}
   body.mobile{font-size:17px;line-height:1.5}
   body.mobile h1{font-size:25px;letter-spacing:-.01em}
@@ -431,7 +433,8 @@
     var j = null; try { j = localStorage.getItem('jenni_v1'); } catch (e) {}
     document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
-<link rel="stylesheet" href="../theme.css?v=202611271400">
+<link rel="stylesheet" href="../theme.css?v=202611271500">
+<link rel="stylesheet" href="explore.css?v=202611271500">
 </head>
 <body data-nav="rentals" data-root="../">
 <div class="wrap">
@@ -462,16 +465,52 @@
     <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="full">Add a property</span><span class="short">Add</span></button>
   </div>
 
-  <!-- BROWSE -->
+  <!-- BROWSE: full-screen map with a results sheet on top -->
   <section id="tab-browse">
-    <div class="secTitle">Overview</div>
+  <div class="xp" id="xp">
+    <div class="xMap"><div id="map"></div></div>
+    <div class="xTop">
+      <button type="button" class="xIc" id="xMenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+      <div class="qBox xSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search address, ZIP, notes…" autocomplete="off" enterkeyhint="search" aria-label="Search the list"><button type="button" id="qClear" aria-label="Clear search">✕</button></div>
+      <button type="button" class="xIc xFilter" id="fxOpen" aria-label="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v10M18 18v2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18" cy="16" r="2"/></svg><b id="fxBadge" hidden></b></button>
+    </div>
+    <button type="button" class="areaBtn" id="areaBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search this area</span></button>
+    <div class="mapFabs" id="mapFabs">
+      <button type="button" id="fabFit" title="Show all places" aria-label="Show all places"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" id="fabOffice" title="Go to the office" aria-label="Go to the office"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg></button>
+      <button type="button" id="fabLayer" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
+    </div>
+    <div class="pick" id="pick" hidden></div>
+    <div class="sheet" id="sheet">
+      <div class="grab" id="grab"><i></i></div>
+      <div class="shHead" id="shHead">
+        <div class="shTitle"><b id="count">Loading…</b><small id="mapCount"></small></div>
+        <label class="sortBtn" title="Sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="sortLbl">Sort</span><select id="sortSel" aria-label="Sort"><option value="asc">Price: low to high</option><option value="desc">Price: high to low</option><option value="office">Shortest drive</option><option value="allin">All-in cost</option></select></label>
+        <button type="button" id="refreshBtn" class="xIc sm" title="Check for new places"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Refresh</span></button>
+      </div>
+      <div class="shBody" id="listcol">
+        <div class="likeChips" id="likeChips" role="group" aria-label="Show">
+          <button type="button" data-like="" class="on">All</button><button type="button" data-like="will">💚</button><button type="button" data-like="jenni">💜</button><button type="button" data-like="both">💚💜 Both</button><button type="button" data-like="any">Either</button>
+        </div>
+        <select id="likeSel" class="likeSel" aria-label="Show" hidden><option value="">All</option><option value="will">💚</option><option value="jenni">💜</option><option value="both">💚💜</option><option value="any">Either</option></select>
     <div class="ov" id="ov">
       <div class="stat"><div class="sh"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg></span>Places</div><div class="v" id="ovPlaces">—</div><div class="d"><span id="ovPlacesD"></span><span id="ovPlacesE"></span></div></div>
       <div class="stat"><div class="sh"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>Liked</div><div class="v" id="ovLiked">—</div><div class="d"><span id="ovLikedD"></span></div></div>
       <div class="stat"><div class="sh"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></span>Average rent</div><div class="v" id="ovRent">—</div><div class="d"><span id="ovRentD"></span></div></div>
       <div class="stat"><div class="sh"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 19v-3M17 19v-3"/><circle cx="7.5" cy="13" r=".8"/><circle cx="16.5" cy="13" r=".8"/></svg></span>Shortest commute</div><div class="v" id="ovDrive">—</div><div class="d"><span id="ovDriveD"></span></div></div>
     </div>
-    <button class="filterToggle" id="filterToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters &amp; sort <span id="filterCount"></span></button>
+        <div class="status" id="status">Loading your listings…</div>
+        <div class="status" id="officeNote"></div>
+        <div class="status" id="driveNote"></div>
+        <div class="since" id="since"></div>
+        <div class="list" id="list"></div>
+        <button type="button" class="moreBtn" id="moreBtn" hidden>Show more results</button>
+      </div>
+      <div class="peekBar" id="peekBar">See all results</div>
+    </div>
+  </div>
+  <div hidden>
+    <button class="filterToggle" id="filterToggle">Filters <span id="filterCount"></span></button>
     <div class="card filters" id="filters">
       <div class="toggles">
         <label class="tgl"><input type="checkbox" id="fGarage"><span>Has a garage</span></label>
@@ -482,43 +521,24 @@
       <label class="rangeRow">Drive to office at 8 AM <b id="fDriveLbl">Any</b>
         <input type="range" id="fDrive" min="10" max="60" step="5" value="60" aria-label="Longest rush-hour drive to the office"></label>
       <label>Type <select id="fType"><option value="">Any</option><option>House</option><option>Townhouse</option></select></label>
-      <label>Max rent <input type="number" id="fMax" placeholder="2000" step="50"></label>
+      <label>Min rent <input type="number" id="fMin" step="50"></label><label>Max rent <input type="number" id="fMax" placeholder="2000" step="50"></label>
+      <label>Baths <select id="fBaths"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
       <label>Beds <select id="fBeds"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
       <label>Show <select id="fLiked"><option value="">Everything</option><option value="will">💚 Green likes</option><option value="jenni">💜 Purple likes</option><option value="both">💚💜 Both like</option><option value="any">Liked by either</option><option value="tracker">On the tour tracker</option><option value="new">🆕 New &amp; updated</option></select></label>
       <label>Sort <select id="fSort"><option value="asc">Rent: low → high</option><option value="desc">Rent: high → low</option><option value="office">Shortest drive to office</option><option value="allin">All-in cost: low → high</option></select></label>
     </div>
-    <div class="browse">
-    <div class="mapcol">
-    <div class="mapBar"><span id="mapCount"></span><button type="button" id="mapToggle" aria-expanded="true">Hide map</button></div>
-    <div id="map"></div>
-    <div class="legend">
-      <span><i class="dot" style="background:var(--pin)"></i>Not marked</span>
-      <span><i class="dot" style="background:var(--will)"></i>💚</span>
-      <span><i class="dot" style="background:var(--jenni)"></i>💜</span>
-      <span><i class="dot" style="background:linear-gradient(90deg,var(--will) 50%,var(--jenni) 50%)"></i>Both</span>
-      <span><i class="dot" style="background:var(--pass)"></i>✕ Passed</span>
-      <span><b>G</b> = has a garage</span>
-      <span><i class="dot" style="background:#1c1b19"></i>🏢 Office</span>
-    </div>
-    </div>
-    <div class="listcol" id="listcol">
-    <div class="status" id="status">Loading your listings…</div>
-    <div class="status" id="officeNote"></div>
-    <div class="status" id="driveNote"></div>
-    <div class="listBar">
-      <div class="qBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search address, ZIP, notes…" autocomplete="off" enterkeyhint="search" aria-label="Search the list"><button type="button" id="qClear" aria-label="Clear search">✕</button></div>
-      <div class="likeChips" id="likeChips" role="group" aria-label="Show">
-        <button type="button" data-like="" class="on">All</button><button type="button" data-like="will">💚</button><button type="button" data-like="jenni">💜</button><button type="button" data-like="both">💚💜 Both</button><button type="button" data-like="any">Either</button>
-      </div>
-      <select id="likeSel" class="likeSel" aria-label="Show"><option value="">All</option><option value="will">💚</option><option value="jenni">💜</option><option value="both">💚💜</option><option value="any">Either</option></select>
-      <button type="button" id="refreshBtn" title="Check for new places"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Refresh</span></button>
-    </div>
-    <div class="since" id="since"></div>
-    <div class="count" id="count"></div>
-    <div class="list" id="list"></div>
-    </div>
-    </div>
+    <button type="button" id="mapToggle">Hide map</button>
+  </div>
   </section>
+
+  <!-- FILTER SCREEN -->
+  <div class="fx" id="fx" role="dialog" aria-modal="true" aria-label="Filters" hidden>
+    <div class="fxBox">
+      <div class="fxHead"><button type="button" class="xIc" id="fxClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>Filters</b><button type="button" class="fxClear" id="fxClear">Clear all</button></div>
+      <div class="fxBody" id="fxBody"></div>
+      <div class="fxFoot"><button type="button" class="fxGo" id="fxGo">Show places</button></div>
+    </div>
+  </div>
 
   <!-- SEARCH -->
   <section id="tab-search" class="hidden">
@@ -613,6 +633,7 @@
 <div id="cmpBar"><button type="button" id="cmpOpen">⇄ Compare <b id="cmpCount">0</b></button><button type="button" id="cmpClear" aria-label="Clear compare list">✕</button></div>
 <div id="cmp" role="dialog" aria-label="Compare places"><div class="cmpBox"><div class="cmpHead"><b>Compare</b><span class="muted">Best in each row is highlighted</span><button type="button" id="cmpClose" aria-label="Close">✕</button></div><div class="cmpScroll" id="cmpBody"></div></div></div>
 <button id="toTop" type="button" aria-label="Scroll to top">↑ Top</button>
+<script src="explore.js?v=202611271500"></script>
 <script>
 var HAS_SERVER = typeof google !== 'undefined' && google.script && google.script.run;
 var rows = [], markers = {}, map, layer, busy = 0, firstFit = true, lastJson = null;
@@ -686,10 +707,9 @@ function gmapsUrl(r){ return 'https://www.google.com/maps/search/?api=1&query=' 
 function gdirUrl(r){ return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(OFFICE_ADDR) + '&destination=' + encodeURIComponent(r.address + ', Marietta, GA ' + (r.zip || '')); }
 
 function initMap(){
-  map = L.map('map', { scrollWheelZoom: false }).setView([33.96, -84.52], 11);
-  if (map.on) map.on('click', unpinTip);
-  setMapStyle(savedStyle(), false);
-  layer = L.layerGroup().addTo(map);
+  map = L.map('map', { zoomControl: false, scrollWheelZoom: true, attributionControl: true }).setView([33.96, -84.52], 11);
+  layer = XP.makeLayer().addTo(map);
+  XP.mapReady();
 }
 function pinHtml(r){
   var s = status(r), bg = {none:'var(--pin)', will:'var(--will)', jenni:'var(--jenni)', pass:'var(--pass)',
@@ -710,24 +730,7 @@ function tipHtml(r){
   return '<b>' + esc(r.address) + '</b><br>' + money(r.rent) + '/mo · ' + esc(r.beds || '?') + ' bd / ' + esc(r.baths || '?') + ' ba · ' + esc(r.type) +
     '<br>Garage: ' + esc(r.garage) + (r.basement === 'Yes' ? ' · Basement' : '') + (officeTip(r) ? '<br>' + officeTip(r) : '') + (mark ? '<br>' + mark : '');
 }
-function drawMarkers(list){
-  layer.clearLayers(); markers = {}; hotRow = null;
-  var pts = [];
-  list.forEach(function(r){
-    if (r.lat == null || r.lng == null || r.lat === '' ) return;
-    var base = (status(r) === 'none' || status(r) === 'pass') ? 0 : 500;
-    var m = L.marker([r.lat, r.lng], { icon: L.divIcon({ className: '', html: pinHtml(r), iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: base });
-    m._base = base;
-    m.bindTooltip(tipHtml(r), { direction: 'top', offset: [0, -10] });
-    // Clicking a pin jumps to its place in the list; no popup. On touch screens the label shows briefly.
-    m.on('click', function(){ highlight(r.row, true); flashTip(m, r.row); });
-    m.on('mouseover', function(){ setHot(r.row, true); });
-    m.on('mouseout', function(){ setHot(null); });
-    m.addTo(layer); markers[r.row] = m; pts.push([r.lat, r.lng]);
-  });
-  if (firstFit && pts.length) { if (office) pts.push([office.lat, office.lng]); map.fitBounds(pts, { padding: [24, 24] }); firstFit = false; }
-  if (pinnedRow != null && markers[pinnedRow]) { tipM = markers[pinnedRow]; tipM.openTooltip(); }
-}
+function drawMarkers(list){ XP.drawMarkers(list); }
 
 /* ---------- hover highlight (pin + list item) ---------- */
 var hotRow = null, tipTimer = null, tipM = null;
@@ -746,17 +749,17 @@ function unpinTip(){ pinnedRow = null; if (tipM) tipM.closeTooltip(); }
 function setHot(row, fromMap){
   if (hotRow != null) {
     var old = markers[hotRow];
-    if (old) { var oe = old.getElement && old.getElement(); if (oe && oe.firstChild) oe.firstChild.classList.remove('hot'); old.setZIndexOffset(old._base || 0); }
+    if (old) { var oe = old.getElement && old.getElement(); var op = oe && oe.querySelector('.pp'); if (op) op.classList.remove('hot'); old.setZIndexOffset(Number(hotRow) === XP.sel ? 3500 : (old._base || 0)); }
     var oi = document.querySelector('.item[data-row="' + hotRow + '"]'); if (oi) oi.classList.remove('hot');
   }
   hotRow = row;
   if (row == null) return;
   var m = markers[row];
-  if (m) { var e = m.getElement && m.getElement(); if (e && e.firstChild) e.firstChild.classList.add('hot'); m.setZIndexOffset(3000); }
+  if (m) { var e = m.getElement && m.getElement(); var pp = e && e.querySelector('.pp'); if (pp) pp.classList.add('hot'); m.setZIndexOffset(3000); }
   var item = document.querySelector('.item[data-row="' + row + '"]');
   if (item) {
     item.classList.add('hot');
-    if (fromMap && document.body.classList.contains('desktop')) item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (fromMap && document.body.classList.contains('desktop')) XP.showItem(item);
   }
 }
 
@@ -830,8 +833,7 @@ function officeMiles(r){
 function placeOffice(p){
   office = p;
   if (officeMarker) officeMarker.remove();
-  officeMarker = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="office">🏢</div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 4000 })
-    .bindTooltip('Office', { permanent: true, direction: 'right', offset: [16, 0], className: 'officeLabel' })
+  officeMarker = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="officePin">' + XP.IC.pin.replace('aria-hidden', 'data-x') + '<span>Office</span></div>', iconSize: [0, 0], iconAnchor: [0, 0], className: 'ppWrap' }), zIndexOffset: 4000, interactive: false })
     .addTo(map);
   if (rows.length) { render(); if (!HAS_SERVER || gOff) loadDrive(); }
 }
@@ -882,7 +884,7 @@ function renderOverview(list){
 
 /* ---------- list ---------- */
 function filtered(){
-  var g = $('fGarage').checked, b = $('fBasement').checked, t = $('fType').value, mx = Number($('fMax').value) || 0,
+  var g = $('fGarage').checked, b = $('fBasement').checked, t = $('fType').value, mx = Number($('fMax').value) || 0, mn = Number($('fMin').value) || 0, baths = Number($('fBaths').value) || 0,
       beds = Number($('fBeds').value), liked = $('fLiked').value, hide = $('fHidePass').checked, sort = $('fSort').value,
       hideGone = $('fHideGone').checked, maxDrive = Number($('fDrive').value);
   var words = searchWords();
@@ -895,6 +897,9 @@ function filtered(){
     if (b && r.basement !== 'Yes') return false;
     if (t && String(r.type).indexOf(t) !== 0) return false;
     if (mx && r.rent > mx) return false;
+    if (mn && r.rent < mn) return false;
+    if (baths && !(Number(r.baths) >= baths)) return false;
+    if (XP.area && !(r.lat != null && r.lat !== '' && XP.area.contains([r.lat, r.lng]))) return false;
     if (beds && !(Number(r.beds) >= beds)) return false;
     if (hide && r.pass && !words.length) return false;
     if (hideGone && r.gone && liked !== 'new' && !words.length) return false;
@@ -919,60 +924,10 @@ function typeTag(t){
   var cls = /^townhouse/i.test(t) ? 'town' : /^house/i.test(t) ? 'house' : 'other';
   return t ? '<span class="tag ' + cls + '">' + esc(t) + '</span>' : '';
 }
-function render(){
-  var list = filtered();
-  drawMarkers(list);
-  updateFilterCount();
-  $('count').textContent = list.length + ' of ' + rows.length + ' places shown';
-  $('mapCount').textContent = list.length + ' of ' + rows.length + ' places';
-  renderOverview(list);
-  $('q').placeholder = document.body.classList.contains('mobile') ? 'Search…' : 'Search address, ZIP, notes…';
-  showSinceBanner();
-  updateCompareBar();
-  syncLikeChips();
-  if (searchWords().length && !list.length) {
-    $('list').innerHTML = '<div class="noMatch">No places match “' + esc($('q').value.trim()) + '”.' +
-      ($('fLiked').value || $('filterCount').textContent ? ' Some filters are on. <button type="button" id="qAll">Search everything</button>' : '') + '</div>';
-    return;
-  }
-  $('list').innerHTML = list.map(function(r){
-    var s = status(r), fresh = freshness(r), open = expanded[r.address];
-    return '<div class="item ' + s + (r.gone ? ' gone' : '') + (fresh ? ' fresh' : '') + '" data-row="' + r.row + '">' +
-      '<div><div class="addr">' + (fresh ? '<span class="tag new">' + fresh + '</span>' : '') + esc(r.address) + '</div>' +
-      '<div class="meta">' + priceHtml(r) + ' · ' + esc(r.beds || '?') + ' bd · ' + esc(r.baths || '?') + ' ba' + (r.sqft ? ' · ' + Number(r.sqft).toLocaleString() + ' sq ft' : '') + (r.zip ? ' · ' + esc(r.zip) : '') + '</div>' +
-      (officeText(r) ? '<div class="meta drive">🏢 ' + officeText(r) + '</div>' : '') +
-      allInHtml(r) +
-      '<div class="meta">' + (r.gone ? '<span class="tag gonetag">No longer available</span>' : '') + statusTag(r) + budgetTag(r) + typeTag(r.type) + (r.garage === 'Yes' ? '<span class="tag">Garage</span>' : r.garage === 'Likely' ? '<span class="tag">Garage likely</span>' : '') +
-      (r.basement === 'Yes' ? '<span class="tag base">Basement</span>' : '') + (r.garageDetails && r.garage === 'Yes' && r.garageDetails !== 'Yes' ? esc(r.garageDetails.replace(/^Yes\s*–\s*/, '')) : '') + '</div>' +
-      (r.notes && !open ? '<div class="note' + (/CAUTION/.test(r.notes) ? ' warn' : '') + '">' + esc(r.notes) + '</div>' : '') +
-      '</div><div class="acts">' +
-      '<button title="💚 Like" data-f="will" class="' + (r.will ? 'on' : '') + '">💚</button>' +
-      '<button title="💜 Like" data-f="jenni" class="' + (r.jenni ? 'on' : '') + '">💜</button>' +
-      '<button title="Pass" data-f="pass" class="' + (r.pass ? 'on' : '') + '">✕</button>' +
-      (r.linkUrl ? '<a class="lnk" data-pv="' + r.row + '" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener"><span class="ic">↗</span><span class="lbl">' + esc(r.linkLabel || 'Listing') + '</span></a>' : '') +
-      '<a class="gm" href="' + esc(gmapsUrl(r)) + '" target="_blank" rel="noopener" title="Open in Google Maps (street view, satellite, directions)"><span class="ic">📍</span><span class="lbl">Map</span></a>' +
-      '</div>' +
-      '<div class="acts2">' +
-      '<button type="button" data-act="details" class="' + (open ? 'on' : '') + '">📝 Notes &amp; tour' + (open ? ' ▴' : ' ▾') + '</button>' +
-      '<button type="button" data-act="compare" class="' + (inCompare(r) ? 'on' : '') + '">' + (inCompare(r) ? '✓ Comparing' : '⇄ Compare') + '</button>' +
-      '</div>' +
-      (open ? detailsHtml(r) : '') +
-      '</div>';
-  }).join('');
-}
+function render(){ XP.render(); }
 // Scroll a list item into view. In the mobile layout the map is pinned to the top of the screen,
 // so the item goes just below the map instead of behind it.
-function showItem(el){
-  if (document.body.classList.contains('mobile')) {
-    // once the page scrolls, the pinned map sits at the very top, so it covers its own height
-    var mc = document.querySelector('.mapcol'), cover = mc ? mc.offsetHeight : 0;
-    var r = el.getBoundingClientRect(), room = window.innerHeight - cover;
-    if (r.top >= cover + 4 && r.bottom <= window.innerHeight - 4) return;   // already fully visible
-    var y = window.scrollY + r.top - cover - 10;
-    if (r.height < room) y -= Math.max(0, Math.min(40, (room - r.height) / 3));
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-  } else el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
+function showItem(el){ XP.showItem(el); }
 function highlight(row, scroll){
   document.querySelectorAll('.item.hl').forEach(function(e){ e.classList.remove('hl'); });
   var el = document.querySelector('.item[data-row="' + row + '"]');
@@ -995,11 +950,12 @@ $('list').addEventListener('click', function(e){
     else if (a === 'status') change(r, 'status', act.dataset.v, act.dataset.v ? 'Status: ' + act.dataset.v : 'Status cleared');
     else if (a === 'gone') change(r, 'gone', !r.gone, r.gone ? 'Marked available again' : 'Marked no longer available');
     else if (a === 'cleartour') change(r, 'tour', '', 'Tour time cleared');
+    else if (a === 'onmap') XP.pick(row, 'list');
     return;
   }
-  if (e.target.closest('a') || e.target.closest('.details')) return;
-  var m = markers[row];
-  if (m) { map.flyTo(m.getLatLng(), 15, { duration: .6 }); setHot(row, false); flashTip(m, row); if (!document.body.classList.contains('desktop')) document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  if (e.target.closest('a') || e.target.closest('.details') || e.target.closest('.cActs') || e.target.closest('.cLine') || e.target.closest('.allin')) return;
+  if (document.body.classList.contains('desktop')) XP.pick(row, 'list');
+  else { expanded[r.address] = !expanded[r.address]; render(); }
   highlight(row);
 });
 $('list').addEventListener('mouseover', function(e){
@@ -1081,8 +1037,7 @@ setMapHidden(store('mapHidden_v1') === '1', false);
 
 /* ---------- scroll to top ---------- */
 function updateTopBtn(){
-  var lc = $('listcol'), y = Math.max(window.scrollY, document.body.classList.contains('desktop') && lc ? lc.scrollTop : 0);
-  $('toTop').classList.toggle('show', y > 500 && !$('tab-browse').classList.contains('hidden'));
+  $('toTop').classList.toggle('show', $('listcol').scrollTop > 700 && !$('tab-browse').classList.contains('hidden') && !(document.body.classList.contains('mobile') && XP.sheet !== 'full'));
 }
 window.addEventListener('scroll', updateTopBtn, { passive: true });
 $('listcol').addEventListener('scroll', updateTopBtn, { passive: true });
@@ -1144,8 +1099,9 @@ $('refreshBtn').addEventListener('click', function(){
 /* ---------- filters toggle (mobile) ---------- */
 function updateFilterCount(){
   var n = ['fGarage','fBasement'].filter(function(id){ return $(id).checked; }).length + (Number($('fDrive').value) < 60 ? 1 : 0) +
-          ['fType','fMax','fBeds','fLiked'].filter(function(id){ return $(id).value && $(id).value !== '0'; }).length;
+          ['fType','fMax','fMin','fBeds','fBaths','fLiked'].filter(function(id){ return $(id).value && $(id).value !== '0'; }).length;
   $('filterCount').textContent = n ? '(' + n + ' on)' : '';
+  $('fxBadge').hidden = !n; $('fxBadge').textContent = n;
 }
 $('filterToggle').addEventListener('click', function(){
   var open = $('filters').classList.toggle('open');
@@ -1212,12 +1168,7 @@ function setLayout(mode, save){
   if (map) setTimeout(function(){ map.invalidateSize(); }, 60);
   if (window.updateTopBtn) updateTopBtn();
   if (window.rows && rows.length) { unpinTip(); render(); }   // labels differ between layouts
-  // Phones: keep the like filters and Refresh pinned with the map. Computers: above the list.
-  var lb = document.querySelector('.listBar');
-  if (lb) {
-    if (mode === 'mobile') { document.querySelector('.mapcol').appendChild(lb); lb.insertBefore($('mapToggle'), $('refreshBtn')); }
-    else { $('listcol').insertBefore(lb, $('since')); document.querySelector('.mapBar').appendChild($('mapToggle')); }
-  }
+  if (window.XP) XP.onLayout();
 }
 document.querySelectorAll('#layoutSeg button').forEach(function(b){
   b.addEventListener('click', function(){ setLayout(b.dataset.layout, true); });
@@ -1228,7 +1179,7 @@ document.querySelectorAll('#layoutSeg button').forEach(function(b){
 })();
 function driveLabel(){ var v = Number($('fDrive').value); $('fDriveLbl').textContent = v >= 60 ? 'Any' : 'Up to ' + v + ' min'; }
 $('fDrive').addEventListener('input', function(){ driveLabel(); render(); });
-['fGarage','fBasement','fType','fMax','fBeds','fLiked','fHidePass','fHideGone','fSort'].forEach(function(id){
+['fGarage','fBasement','fType','fMax','fMin','fBeds','fBaths','fLiked','fHidePass','fHideGone','fSort'].forEach(function(id){
   $(id).addEventListener(id === 'fMax' ? 'input' : 'change', render);
 });
 
@@ -1648,6 +1599,7 @@ $('goAdd').addEventListener('click', function(){
 
 /* ---------- start ---------- */
 initMap();
+XP.init();
 applyTheme();
 load();
 try { loadOffice(); } catch (e) {}
@@ -1672,7 +1624,7 @@ window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); })
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271400', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611271500', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1686,6 +1638,6 @@ window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); })
 })();
 </script>
 
-<script src="../theme.js?v=202611271400"></script>
+<script src="../theme.js?v=202611271500"></script>
 </body>
 </html>

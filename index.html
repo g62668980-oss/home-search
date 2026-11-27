@@ -38,7 +38,7 @@
   .seg button svg{width:18px;height:18px}
 </style>
 <script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="theme.css?v=202611271400">
+<link rel="stylesheet" href="theme.css?v=202611271500">
 </head>
 <body data-nav="home" data-root="">
 <div class="wrap">
@@ -106,7 +106,7 @@
     }).catch(function(){});
 })();
 </script>
-<script src="theme.js?v=202611271400"></script>
+<script src="theme.js?v=202611271500"></script>
 <!-- "This app was updated" banner -->
 <style>
   #updBanner{position:fixed;left:0;right:0;top:0;z-index:5000;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a73e8;color:#fff;font:600 15px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .25s ease}
@@ -124,7 +124,7 @@
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271400', VERSION_URL = 'version.json';
+  var MY_VERSION = '202611271500', VERSION_URL = 'version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };

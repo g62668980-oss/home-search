@@ -121,42 +121,7 @@ input[type=text],input[type=number],input[type=search],select,textarea{border-ra
 
 /* ======================= Rental search ======================= */
 body[data-nav="rentals"] .head,body[data-nav="rentals"] .tabs{display:none!important}
-body[data-nav="rentals"] #map{border-radius:var(--r-card)!important;border:0!important;box-shadow:0 1px 2px var(--shadow2),0 8px 24px var(--shadow)}
-body[data-nav="rentals"] .legend{font-size:12px!important}
-/* list cards */
-body[data-nav="rentals"] .list{gap:12px!important}
-body[data-nav="rentals"] .item{padding:16px!important;gap:12px!important;border-left-width:1px!important}
-body[data-nav="rentals"] .item.will{box-shadow:inset 5px 0 0 var(--will),0 8px 24px var(--shadow)!important}
-body[data-nav="rentals"] .item.jenni{box-shadow:inset 5px 0 0 var(--jenni),0 8px 24px var(--shadow)!important}
-body[data-nav="rentals"] .item.both{box-shadow:inset 5px 0 0 var(--jenni),inset 10px 0 0 var(--will),0 8px 24px var(--shadow)!important}
-body[data-nav="rentals"] .item.hot{box-shadow:0 0 0 3px #ffd23f!important}
-body[data-nav="rentals"] .item.hl{outline:2px solid var(--ink)!important;outline-offset:2px}
-body[data-nav="rentals"] .item.fresh{box-shadow:inset 0 0 0 2px #ffd23f,0 8px 24px var(--shadow)!important}
-body[data-nav="rentals"] .addr{font-size:17px;font-weight:650;letter-spacing:-.01em}
-body[data-nav="rentals"] .meta b{font-weight:700;color:var(--ink)}
-body[data-nav="rentals"] .tag{border-radius:8px!important;padding:3px 8px!important;font-weight:600!important}
-/* card buttons: round chips; the listing link is the dark pill */
-body[data-nav="rentals"] .acts button{border-radius:14px!important;border:1px solid var(--line)!important;background:var(--chip)!important}
-body[data-nav="rentals"] .acts button[data-f=will].on{background:var(--will-soft)!important;border:2px solid var(--will)!important}
-body[data-nav="rentals"] .acts button[data-f=jenni].on{background:var(--jenni-soft)!important;border:2px solid var(--jenni)!important}
-body[data-nav="rentals"] .acts button[data-f=pass].on{background:var(--muted)!important;color:var(--card)!important}
-body[data-nav="rentals"] .acts a{border-radius:14px!important}
-body[data-nav="rentals"] .acts a.lnk{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
-body[data-nav="rentals"] .acts a.gm{background:var(--chip)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
-body[data-nav="rentals"] .acts2 button{border-radius:999px!important;background:var(--chip)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
-body[data-nav="rentals"] .acts2 button.on{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
-body[data-nav="rentals"] .stchips button.on{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
-/* search row, filters */
-body[data-nav="rentals"] .qBox input,body[data-nav="rentals"] .likeSel{background-color:var(--card)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px var(--shadow2)}
-body[data-nav="rentals"] .likeChips button{background:var(--card)!important;border:1px solid var(--line)!important}
-body[data-nav="rentals"] .likeChips button.on{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
-body[data-nav="rentals"] #refreshBtn,body[data-nav="rentals"] .listBar #mapToggle{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px var(--shadow2)}
-body[data-nav="rentals"].mapHidden .listBar #mapToggle{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
-body[data-nav="rentals"] .filterToggle{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r-chip)!important;box-shadow:0 1px 2px var(--shadow2)}
-body[data-nav="rentals"] .tgl input:checked + span{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
-body[data-nav="rentals"] .rangeRow input[type=range]{accent-color:var(--ink)}
-body[data-nav="rentals"] .since{border-radius:16px!important}
-body[data-nav="rentals"].mobile .mapcol{background:var(--bg)!important;box-shadow:0 10px 14px -12px var(--shadow)!important}
+/* browse screen styles live in rentals/explore.css */
 body[data-nav="rentals"] #cmpBar{border-color:var(--ink)!important}
 body[data-nav="rentals"] #cmpBar button{color:var(--ink)!important}
 body[data-nav="rentals"] #cmpBar #cmpOpen b{background:var(--ink)!important;color:var(--card)!important}
