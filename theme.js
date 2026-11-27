@@ -45,3 +45,17 @@
   document.addEventListener('click', function(e){ if (!sheet.hidden && !sheet.contains(e.target)) set(false); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') set(false); });
 })();
+
+/* Colors switch (💚 Will / 💜 Jenni) in the ☰ menu: works on every page, even where the header button is hidden */
+(function(){
+  function on(){ return document.documentElement.classList.contains('jenni'); }
+  function sync(){ document.querySelectorAll('#whoSeg button').forEach(function(b){ b.classList.toggle('on', (b.dataset.who === 'jenni') === on()); }); }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#whoSeg button'); if (!b) return;
+    e.stopPropagation();
+    if ((b.dataset.who === 'jenni') !== on()) { var jb = document.getElementById('jenniBtn'); if (jb) jb.dispatchEvent(new MouseEvent('click', { bubbles: false })); }
+    sync();
+  }, true);
+  if (window.MutationObserver) new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  sync();
+})();

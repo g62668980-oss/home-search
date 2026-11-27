@@ -162,3 +162,21 @@ body[data-nav="calc"] .ov{margin-bottom:10px}
 @media (min-width:960px){ body[data-nav="calc"] .wrap{max-width:1160px} }
 [hidden]{display:none!important}
 body[data-nav="calc"] #gaugeCard{order:1}
+
+/* ---------- 💜 Jenni mode: the dark "selected" pills and main buttons turn purple ---------- */
+:root.jenni .bnav .on,
+:root.jenni #themeSeg button.on,:root.jenni #layoutSeg button.on,:root.jenni #whoSeg button.on,
+:root.jenni .primary,:root.jenni button.primary,:root.jenni a.primary,
+:root.jenni .shBody .likeChips button.on,
+:root.jenni #list .stchips button.on,:root.jenni .cActs .ca.dark,:root.jenni .cActs .ca.on,
+:root.jenni body[data-nav="rentals"] #toTop,:root.jenni .cl,:root.jenni .areaBtn,
+:root.jenni body[data-nav="calc"] .answer,
+:root.jenni body[data-nav="calc"] .modeSwitch button.on,:root.jenni body[data-nav="calc"] .tog button.on,
+:root.jenni body[data-nav="calc"] #chartToggle button.on,:root.jenni body[data-nav="calc"] #saveMode button.on,
+:root.jenni .app .go{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
+:root.jenni .cl{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 22%,transparent),0 6px 16px rgba(0,0,0,.22)!important}
+:root.jenni .jenniBtn{border-color:var(--accent)!important}
+/* "Colors" switch in the ☰ menu */
+#whoSeg{display:flex;gap:6px;background:var(--chip);border-radius:14px;padding:4px}
+#whoSeg button{flex:1;height:38px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+#whoSeg button.on{background:var(--ink);color:var(--card)}

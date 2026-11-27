@@ -8,10 +8,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
-<script src="../api.js?v=202611271520"></script>
+<script src="../api.js?v=202611271730"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
+  .placeTag{display:flex;align-items:center;gap:10px;margin:4px 0 14px;padding:10px 12px;border-radius:16px;background:var(--accent-soft,#e9f7f0);border:1px solid color-mix(in srgb,var(--accent,#1f9d68) 30%,transparent)}
+  .placeTag[hidden]{display:none}
+  .placeTag .pIc{font-size:20px}
+  .placeTag .pTx{flex:1;min-width:0;display:flex;flex-direction:column}
+  .placeTag b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .placeTag small{font-size:12.5px;color:var(--muted)}
+  .placeTag small a{color:var(--accent,#1f9d68);font-weight:600}
+  .placeTag button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:var(--card);color:var(--muted);cursor:pointer}
 </style>
 <style>#signin{display:none!important}</style>
 <meta charset="UTF-8">
@@ -262,7 +270,7 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
-<link rel="stylesheet" href="../theme.css?v=202611271520">
+<link rel="stylesheet" href="../theme.css?v=202611271730">
 </head>
 <body data-nav="calc" data-root="../">
 <div class="wrap">
@@ -274,6 +282,8 @@
   <div class="menuSheet" id="menuSheet" hidden>
     <a class="msRow" href="../"><span class="msIc" data-ic="home"></span>Home</a>
     <a class="msRow" href="../rentals/"><span class="msIc" data-ic="map"></span>Rental search</a>
+    <div class="msLbl">Colors</div>
+    <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will">💚 Will</button><button type="button" data-who="jenni">💜 Jenni</button></div>
     <div class="msLbl">Appearance</div>
     <div class="seg" id="themeSeg" role="group" aria-label="Light or dark"><button type="button" data-theme="light" title="Light"></button><button type="button" data-theme="dark" title="Dark"></button><button type="button" data-theme="auto" title="Match your device"></button></div>
   </div>
@@ -421,8 +431,12 @@
       <div class="barRow"><div class="bl"><span>Spoken for</span><b id="gUsed">—</b></div><div class="barTrack"><div class="barFill" id="gUsedBar" style="background:var(--down);width:0"></div></div></div>
     </div>
 
-    <div class="o5 card">
+    <div class="o5 card" id="checkCard">
       <div class="step"><span class="num">4</span><h2>Check a specific apartment</h2></div>
+      <div class="placeTag" id="placeTag" hidden>
+        <span class="pIc">🏠</span><span class="pTx"><b id="placeName"></b><small>Rent from Rental search · <a href="../rentals/" id="placeBack">Back to the search</a></small></span>
+        <button type="button" id="placeClear" aria-label="Clear this place">✕</button>
+      </div>
       <div class="field">
         <label for="rent">Monthly rent of the place</label>
         <div class="money"><span class="pre">$</span><input id="rent" type="number" inputmode="decimal" min="0" placeholder="1500"></div>
@@ -918,7 +932,25 @@ function renderOverview(r){
   const top = Math.max(net, used);
   $("gNetBar").style.width = (net / top * 100) + "%"; $("gUsedBar").style.width = (used / top * 100) + "%";
 }
-{ const _calc = calc; calc = function(){ _calc(); try { renderOverview(compute(s)); } catch(e){} }; }
+{ const _calc = calc; calc = function(){ _calc(); try { renderOverview(compute(s)); } catch(e){} try { showPlace(); } catch(e){} }; }
+/* A place's rent sent over from Rental search (…/calculator/?rent=1545&place=…&commute=26) */
+function showPlace(){
+  const has = !!(s.place && num(s.rent));
+  $("placeTag").hidden = !has;
+  if(has) $("placeName").textContent = s.place + " · " + fmt(num(s.rent)) + "/mo";
+}
+const FROM_SEARCH = (function(){
+  try {
+    const q = new URLSearchParams(location.search), rent = num(q.get("rent"));
+    if(!rent) return null;
+    s.rent = String(Math.round(rent));
+    s.place = String(q.get("place") || "A place from the search").slice(0, 140);
+    s.commute = q.get("commute") ? String(Math.round(num(q.get("commute"))) || "") : "";
+    persist();
+    history.replaceState(null, "", location.pathname);
+    return s.place;
+  } catch(e){ return null; }
+})();
 
 /* ---- Saved budgets ---- */
 /* In the Google Apps Script web app, saves go to the Google account (rcList/rcPut/rcDelete in Code.gs). */
@@ -1050,7 +1082,7 @@ $("saveName").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preven
 let toastTimer;
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200); }
 
-function bind(id, key){ const el=$(id); el.value = s[key]; el.oninput = e => { s[key] = e.target.value; calc(); }; }
+function bind(id, key){ const el=$(id); el.value = s[key]; el.oninput = e => { s[key] = e.target.value; if(key === "rent") s.place = ""; calc(); }; }
 function bindAll(){
   ["gross","net","gross2","net2","save","saveDollars","rent","parking","petRent","fees","commute","splitPct","deposit","appFees","petDeposit","moving","cash"].forEach(k => bind(k, k));
   bind("sGuide","guide"); bind("sMult","mult");
@@ -1066,10 +1098,19 @@ $("add").onclick = () => {
   const rows = $("bills").querySelectorAll(".bill"); rows[rows.length-1].querySelector(".name").focus();
 };
 $("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); window.scrollTo({top:0,behavior:"smooth"}); };
+$("placeClear").onclick = () => { s.place = ""; s.rent = ""; s.commute = ""; bindAll(); calc(); };
 [bindAll, renderBills, calc, loadSaves, loadAccount].forEach(step => {
   try { const r = step(); if(r && r.catch) r.catch(e => window.rcShowError && rcShowError(step.name + ": " + (e && e.message || e))); }
   catch(e){ window.rcShowError && rcShowError(step.name + ": " + (e && e.message || e)); }
 });
+if(FROM_SEARCH){
+  setTimeout(() => {
+    toast("Checking " + FROM_SEARCH + "’s rent");
+    const c = $("checkCard"); if(!c) return;
+    const a = document.querySelector(".answer"), st = a && getComputedStyle(a).position === "sticky" ? a.offsetHeight : 0;
+    window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - st - 16, behavior: "smooth" });
+  }, 350);
+}
 </script>
 <!-- "This app was updated" banner -->
 <style>
@@ -1088,7 +1129,7 @@ $("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); wind
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271520', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611271730', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1102,6 +1143,6 @@ $("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); wind
 })();
 </script>
 
-<script src="../theme.js?v=202611271520"></script>
+<script src="../theme.js?v=202611271730"></script>
 </body>
 </html>

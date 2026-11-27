@@ -19,6 +19,7 @@ var XP = (function(){
     map: SV('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>'),
     cmp: SV('<path d="M7 4 3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8"/>'),
     chev: SV('<path d="m6 9 6 6 6-6"/>'),
+    calc: SV('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/>'),
     minus: SV('<path d="M6 12h12"/>'), plus: SV('<path d="M12 6v12M6 12h12"/>')
   };
   X.IC = IC;
@@ -159,7 +160,8 @@ var XP = (function(){
       '<div class="pkTx">' + topLine(r) +
       '<div class="t">' + esc(r.address) + '</div>' +
       '<div class="s">' + esc(r.type || 'Rental') + ' · Marietta ' + esc(r.zip || '') + '</div>' + metaLine(r) +
-      '<div class="pr"><span><b>' + priceShort(r.rent) + '</b><small> / month</small></span>' + heartBtn(r) + '</div></div>' +
+      '<div class="pr"><span><b>' + priceShort(r.rent) + '</b><small> / month</small></span><span class="prBtns">' +
+      (r.rent ? '<a class="bud" href="' + esc(budgetUrl(r)) + '" title="Check this rent in the calculator">' + IC.calc + 'Budget</a>' : '') + heartBtn(r) + '</span></div></div>' +
       '<button type="button" class="pkX" aria-label="Close">' + IC.x + '</button></div>';
     p.hidden = false; document.body.classList.add('picking');
     watchPhotos();
@@ -183,6 +185,13 @@ var XP = (function(){
       (r.sqft ? '<span>' + IC.area + Number(r.sqft).toLocaleString() + ' ft²</span>' : '') + '</div>' +
       (d != null ? '<div class="m dr"><span>' + IC.car + d + ' min to the office at 8 AM</span></div>' : '');
   }
+  // Opens the rent calculator with this place's rent (and commute gas) filled in.
+  function budgetUrl(r){
+    var c = typeof commuteCost === 'function' ? commuteCost(r) : null;
+    return '../calculator/?rent=' + encodeURIComponent(r.rent || '') + '&place=' + encodeURIComponent(r.address || '') +
+      (c != null ? '&commute=' + Math.round(c) : '') + (r.linkUrl ? '&link=' + encodeURIComponent(r.linkUrl) : '');
+  }
+  X.budgetUrl = budgetUrl;
   function heartBtn(r){
     var f = me(), on = !!r[f];
     return '<button type="button" class="hrt ' + f + (on ? ' on' : '') + '" data-f="' + f + '" title="' + (on ? 'Unlike' : 'Like') + '" aria-pressed="' + on + '">' + IC.heart + '</button>';
@@ -203,6 +212,7 @@ var XP = (function(){
         '<button type="button" data-f="jenni" class="lk j' + (r.jenni ? ' on' : '') + '">💜 ' + (r.jenni ? 'Liked' : 'Like') + '</button>' +
         '<button type="button" data-f="pass" class="lk p' + (r.pass ? ' on' : '') + '">✕ ' + (r.pass ? 'Passed' : 'Pass') + '</button>' +
         (r.linkUrl ? '<a class="ca dark" data-pv="' + r.row + '" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener">' + IC.ext + esc(r.linkLabel || 'Listing') + '</a>' : '') +
+        (r.rent ? '<a class="ca bud2" href="' + esc(budgetUrl(r)) + '">' + IC.calc + 'Check our budget</a>' : '') +
         '<button type="button" class="ca" data-act="onmap">' + IC.map + 'Show on map</button>' +
         '<a class="ca" href="' + esc(gmapsUrl(r)) + '" target="_blank" rel="noopener">' + IC.pin + 'Google Maps</a>' +
         '<button type="button" class="ca' + (inCompare(r) ? ' on' : '') + '" data-act="compare">' + IC.cmp + (inCompare(r) ? 'Comparing' : 'Compare') + '</button>' +

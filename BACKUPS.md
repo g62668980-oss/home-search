@@ -14,3 +14,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-11-27-live-launch | Nov 27, 2026 | Hub launched; both apps connected | Rentals v3, Calculator v4 |
 | backup/2026-11-27-1307-before-ui-overhaul | Nov 27, 2026 | Old look, just before the new card-style redesign | Rentals v3, Calculator v4 |
 | backup/2026-11-27-1330-before-map-redesign | Nov 27, 2026 | Card-style look, before the map-first rental search (price pins, results sheet, filter screen) | Rentals v3, Calculator v4 |
+| backup/2026-11-27-1725-before-jenni-fix-rent-handoff | Nov 27, 2026 | Map-first rental search, before the Colors switch fix and the rent → calculator button | Rentals v3, Calculator v4 |
