@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
-<script src="../api.js?v=202611271510"></script>
+<script src="../api.js?v=202611271520"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -262,7 +262,7 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
-<link rel="stylesheet" href="../theme.css?v=202611271510">
+<link rel="stylesheet" href="../theme.css?v=202611271520">
 </head>
 <body data-nav="calc" data-root="../">
 <div class="wrap">
@@ -1088,7 +1088,7 @@ $("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); wind
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271510', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611271520', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1102,6 +1102,6 @@ $("reset").onclick = () => { s = fresh(); bindAll(); renderBills(); calc(); wind
 })();
 </script>
 
-<script src="../theme.js?v=202611271510"></script>
+<script src="../theme.js?v=202611271520"></script>
 </body>
 </html>
