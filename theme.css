@@ -1,0 +1,199 @@
+/* Our Home Search – shared look (loaded last on every page).
+   Soft grey background, white rounded cards, small icon chips, a floating pill bar at the bottom.
+   Light and dark, with the 💚 / 💜 colour switch. */
+
+:root{
+  --bg:#f3f3f6; --card:#ffffff; --ink:#111114; --muted:#85858f; --line:#ebebf0; --chip:#f5f5f8;
+  --accent:#1f9d68; --accent-soft:#e5f6ee; --on-accent:#ffffff;
+  --up:#1fa35c; --down:#e5484d; --brand:#7479e8; --brand-soft:#eceefd;
+  --shadow:rgba(16,16,24,.06); --shadow2:rgba(16,16,24,.04);
+  --input:#f5f5f8; --input-line:#e6e6ec;
+  --r-card:22px; --r-chip:14px;
+  color-scheme:light;
+}
+:root.dark,:root[data-theme="dark"]{
+  --bg:#0c0c0e; --card:#17171a; --ink:#f5f5f7; --muted:#9b9ba5; --line:#26262b; --chip:#202024;
+  --accent:#3fcf8e; --accent-soft:#132a1f; --on-accent:#06170f;
+  --up:#3fcf8e; --down:#ff6b6f; --brand:#8f93f2; --brand-soft:#1d1e33;
+  --shadow:rgba(0,0,0,.35); --shadow2:rgba(0,0,0,.2);
+  --input:#1f1f23; --input-line:#2e2e34;
+  color-scheme:dark;
+}
+:root.jenni{ --accent:#8b5cf6; --accent-soft:#f1ebfe; --on-accent:#ffffff; }
+:root.dark.jenni,:root.jenni[data-theme="dark"]{ --accent:#a78bfa; --accent-soft:#231b38; --on-accent:#140b26; }
+
+body{background:var(--bg)!important;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.005em}
+.wrap{padding-bottom:120px!important}
+
+/* ---------- cards ---------- */
+.card,.item,.mcard,.ov .stat,a.app,.answer,details.o8,details.o9{
+  background:var(--card)!important;border:1px solid transparent!important;border-radius:var(--r-card)!important;
+  box-shadow:0 1px 2px var(--shadow2),0 8px 24px var(--shadow)!important}
+:root.dark .card,:root.dark .item,:root.dark .ov .stat,:root.dark a.app,:root.dark .answer,
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .answer,:root[data-theme="dark"] details.o8,:root[data-theme="dark"] details.o9{
+  border-color:var(--line)!important;box-shadow:none!important}
+
+/* ---------- header ---------- */
+.appHead{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+.appHead .menuChip{flex:none}
+.appHead .hello{flex:1;min-width:0}
+.appHead .hello small{display:block;color:var(--muted);font-size:13px;font-weight:500;line-height:1.2}
+.appHead .hello h1{margin:2px 0 0!important;font-size:21px!important;font-weight:650;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:var(--r-chip);background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer;flex:none;box-shadow:0 1px 2px var(--shadow2)}
+.chip svg{width:20px;height:20px}
+.chip:active{transform:scale(.94)}
+.headTools{display:flex;align-items:center;gap:8px;flex:none}
+.hubBack{display:none!important}
+.sub{color:var(--muted)!important;font-size:14px!important;margin:-8px 0 16px!important}
+
+/* segmented switches (theme / layout) → one compact chip group */
+.seg:not(.split .seg):not(.bar .seg){display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line)!important;border-radius:var(--r-chip)!important;background:var(--card)!important;box-shadow:0 1px 2px var(--shadow2)}
+#themeSeg button,#layoutSeg button{width:36px;height:34px;padding:0!important;justify-content:center;border-radius:11px!important;color:var(--muted);background:transparent;border:0!important;box-shadow:none!important;flex:1}
+#themeSeg button .lbl,#layoutSeg button .lbl{display:none!important}
+#themeSeg button.on,#layoutSeg button.on{background:var(--ink)!important;color:var(--card)!important}
+#themeSeg button svg,#layoutSeg button svg{width:18px;height:18px}
+.iconbtn{height:42px;border-radius:var(--r-chip)!important;background:var(--card)!important;border:1px solid var(--line)!important}
+
+/* the 💜 Jenni / 💚 Will switch */
+.jenniBtn{height:42px;padding:0 16px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)!important;font-weight:650!important;font-size:14px!important;box-shadow:0 1px 2px var(--shadow2)}
+
+/* ---------- overview stat cards ---------- */
+.secTitle{font-size:17px;font-weight:650;letter-spacing:-.01em;margin:6px 2px 10px}
+.ov{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(158px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;margin:0 -2px 6px;scrollbar-width:none}
+.ov::-webkit-scrollbar{display:none}
+.ov .stat{scroll-snap-align:start;padding:14px!important;min-width:0}
+.stat .sh{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;font-weight:500;margin-bottom:12px}
+.stat .ic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:var(--card);flex:none}
+.stat .ic svg{width:16px;height:16px}
+.stat .v{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.stat .d{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+.stat .d .up,.stat .d .dn,.stat .d .nt{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.stat .d .up{color:var(--up)} .stat .d .dn{color:var(--down)} .stat .d .nt{color:var(--ink)}
+.dotUp,.dotDn{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;line-height:1}
+.dotUp{background:var(--up)} .dotDn{background:var(--down)}
+@media (min-width:900px){ .ov{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible} }
+
+/* ---------- gauge ---------- */
+.gaugeCard{padding:18px!important}
+.gaugeHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.gaugeHead b{font-size:16px;font-weight:650}
+.gaugeHead span{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:5px 10px}
+.gauge{position:relative;width:min(260px,100%);margin:6px auto 0}
+.gauge svg{width:100%;display:block}
+.gauge .gv{position:absolute;left:0;right:0;bottom:6%;text-align:center}
+.gauge .gv small{display:block;color:var(--muted);font-size:13px;font-weight:500}
+.gauge .gv b{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.gRows{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:12px;padding-top:12px;text-align:center}
+.gRows div+div{border-left:1px solid var(--line)}
+.gRows small{display:block;color:var(--muted);font-size:12px}
+.gRows b{font-size:14px;font-weight:650}
+.barRow{margin-top:14px}
+.barRow .bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.barRow .bl b{font-weight:650}
+.barTrack{height:12px;border-radius:999px;background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px);overflow:hidden}
+.barFill{height:100%;border-radius:999px;transition:width .4s ease}
+
+/* ---------- floating bottom bar ---------- */
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:2100;display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px;
+  background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.bnav a,.bnav button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;min-width:52px;padding:0;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);
+  text-decoration:none;font:inherit;font-size:15px;font-weight:650;cursor:pointer;box-shadow:0 4px 14px var(--shadow);transition:background .2s,color .2s,padding .2s;-webkit-tap-highlight-color:transparent}
+.bnav svg{width:21px;height:21px;flex:none}
+.bnav .lbl{display:none;white-space:nowrap}
+.bnav .on{background:var(--ink);color:var(--card);border-color:var(--ink);padding:0 20px 0 16px}
+.bnav .on .lbl{display:inline}
+.bnav .on .lbl::after{content:"•";margin-left:8px;opacity:.8}
+.bnav a:active,.bnav button:active{transform:scale(.94)}
+@media (max-width:380px){ .bnav{gap:5px} .bnav a,.bnav button{height:48px;min-width:48px} .bnav .on{padding:0 14px 0 12px} }
+
+/* things that sat at the bottom move up above the bar */
+#toTop{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+#cmpBar{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+#toast,.toast{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+
+/* ---------- buttons & inputs ---------- */
+.primary,button.primary,a.primary{background:var(--ink)!important;color:var(--card)!important;border-radius:999px!important;font-weight:650}
+input[type=text],input[type=number],input[type=search],select,textarea{border-radius:12px}
+:root .money input,:root .field input{background:var(--input)!important;border-color:var(--input-line)!important}
+
+/* ---------- update banner sits above everything ---------- */
+#updBanner{z-index:6000}
+
+/* ======================= Rental search ======================= */
+body[data-nav="rentals"] .head,body[data-nav="rentals"] .tabs{display:none!important}
+body[data-nav="rentals"] #map{border-radius:var(--r-card)!important;border:0!important;box-shadow:0 1px 2px var(--shadow2),0 8px 24px var(--shadow)}
+body[data-nav="rentals"] .legend{font-size:12px!important}
+/* list cards */
+body[data-nav="rentals"] .list{gap:12px!important}
+body[data-nav="rentals"] .item{padding:16px!important;gap:12px!important;border-left-width:1px!important}
+body[data-nav="rentals"] .item.will{box-shadow:inset 5px 0 0 var(--will),0 8px 24px var(--shadow)!important}
+body[data-nav="rentals"] .item.jenni{box-shadow:inset 5px 0 0 var(--jenni),0 8px 24px var(--shadow)!important}
+body[data-nav="rentals"] .item.both{box-shadow:inset 5px 0 0 var(--jenni),inset 10px 0 0 var(--will),0 8px 24px var(--shadow)!important}
+body[data-nav="rentals"] .item.hot{box-shadow:0 0 0 3px #ffd23f!important}
+body[data-nav="rentals"] .item.hl{outline:2px solid var(--ink)!important;outline-offset:2px}
+body[data-nav="rentals"] .item.fresh{box-shadow:inset 0 0 0 2px #ffd23f,0 8px 24px var(--shadow)!important}
+body[data-nav="rentals"] .addr{font-size:17px;font-weight:650;letter-spacing:-.01em}
+body[data-nav="rentals"] .meta b{font-weight:700;color:var(--ink)}
+body[data-nav="rentals"] .tag{border-radius:8px!important;padding:3px 8px!important;font-weight:600!important}
+/* card buttons: round chips; the listing link is the dark pill */
+body[data-nav="rentals"] .acts button{border-radius:14px!important;border:1px solid var(--line)!important;background:var(--chip)!important}
+body[data-nav="rentals"] .acts button[data-f=will].on{background:var(--will-soft)!important;border:2px solid var(--will)!important}
+body[data-nav="rentals"] .acts button[data-f=jenni].on{background:var(--jenni-soft)!important;border:2px solid var(--jenni)!important}
+body[data-nav="rentals"] .acts button[data-f=pass].on{background:var(--muted)!important;color:var(--card)!important}
+body[data-nav="rentals"] .acts a{border-radius:14px!important}
+body[data-nav="rentals"] .acts a.lnk{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
+body[data-nav="rentals"] .acts a.gm{background:var(--chip)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+body[data-nav="rentals"] .acts2 button{border-radius:999px!important;background:var(--chip)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+body[data-nav="rentals"] .acts2 button.on{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+body[data-nav="rentals"] .stchips button.on{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
+/* search row, filters */
+body[data-nav="rentals"] .qBox input,body[data-nav="rentals"] .likeSel{background-color:var(--card)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px var(--shadow2)}
+body[data-nav="rentals"] .likeChips button{background:var(--card)!important;border:1px solid var(--line)!important}
+body[data-nav="rentals"] .likeChips button.on{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+body[data-nav="rentals"] #refreshBtn,body[data-nav="rentals"] .listBar #mapToggle{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px var(--shadow2)}
+body[data-nav="rentals"].mapHidden .listBar #mapToggle{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+body[data-nav="rentals"] .filterToggle{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r-chip)!important;box-shadow:0 1px 2px var(--shadow2)}
+body[data-nav="rentals"] .tgl input:checked + span{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--card)!important}
+body[data-nav="rentals"] .rangeRow input[type=range]{accent-color:var(--ink)}
+body[data-nav="rentals"] .since{border-radius:16px!important}
+body[data-nav="rentals"].mobile .mapcol{background:var(--bg)!important;box-shadow:0 10px 14px -12px var(--shadow)!important}
+body[data-nav="rentals"] #cmpBar{border-color:var(--ink)!important}
+body[data-nav="rentals"] #cmpBar button{color:var(--ink)!important}
+body[data-nav="rentals"] #cmpBar #cmpOpen b{background:var(--ink)!important;color:var(--card)!important}
+body[data-nav="rentals"] .cmpBox{border-radius:24px!important}
+body[data-nav="rentals"] .mcNum,body[data-nav="rentals"] .lnkbtn{background:var(--ink)!important;color:var(--card)!important}
+body[data-nav="rentals"] #toTop{background:var(--ink)!important;color:var(--card)!important}
+body[data-nav="rentals"] .mcCell.best,body[data-nav="rentals"] .cmpScroll td.best{background:var(--accent-soft)!important;color:var(--accent)!important}
+
+/* ---------- ☰ menu ---------- */
+.appHead{position:relative}
+.menuSheet{position:absolute;z-index:2600;margin-top:-8px;width:min(300px,calc(100vw - 28px));padding:8px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 48px var(--shadow),0 2px 6px var(--shadow2)}
+.menuSheet[hidden]{display:none}
+.msRow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.msRow:hover{background:var(--chip)}
+.msIc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--chip)}
+.msIc svg{width:18px;height:18px}
+.msLbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 10px 6px}
+.menuSheet .seg{display:flex!important;margin:0 6px 6px;box-shadow:none!important;background:var(--chip)!important}
+.menuSheet .seg button{flex:1;width:auto!important;gap:6px}
+.menuSheet .seg button .lbl{display:inline!important;font-size:13px;font-weight:600}
+.menuSheet .iconbtn{width:calc(100% - 12px);margin:0 6px 6px;justify-content:flex-start}
+
+/* ======================= Rent calculator ======================= */
+body[data-nav="calc"] .topbar{display:none!important}
+body[data-nav="calc"] .answer{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+body[data-nav="calc"] .answer .lbl,body[data-nav="calc"] .answer p{color:color-mix(in srgb,var(--card) 72%,transparent)!important}
+body[data-nav="calc"] .answer .big{color:var(--card)!important;letter-spacing:-.03em}
+body[data-nav="calc"] .num{background:var(--chip)!important;color:var(--ink)!important;border:1px solid var(--line);font-size:13px}
+body[data-nav="calc"] .step h2{font-size:17px;font-weight:650;letter-spacing:-.01em}
+body[data-nav="calc"] .modeSwitch button.on,body[data-nav="calc"] .tog button.on,body[data-nav="calc"] #chartToggle button.on,body[data-nav="calc"] #saveMode button.on,body[data-nav="calc"] #whoMode button.on{background:var(--ink)!important;color:var(--card)!important}
+body[data-nav="calc"] .calc,body[data-nav="calc"] .fact,body[data-nav="calc"] .sv{background:var(--chip)!important;border-radius:14px!important}
+body[data-nav="calc"] .person{border-color:var(--line)!important;border-radius:16px!important}
+body[data-nav="calc"] .btn{border-color:var(--line)!important;color:var(--ink)!important;border-radius:14px!important;background:var(--chip)!important;border-style:solid!important}
+body[data-nav="calc"] .verdict{border-radius:16px!important}
+body[data-nav="calc"] details.o8,body[data-nav="calc"] details.o9{margin-bottom:14px}
+body[data-nav="calc"] .menuSheet .iconbtn{display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--ink);font-weight:600}
+body[data-nav="calc"] .ov{margin-bottom:10px}
+@media (min-width:960px){ body[data-nav="calc"] .wrap{max-width:1160px} }
+[hidden]{display:none!important}
+body[data-nav="calc"] #gaugeCard{order:1}
