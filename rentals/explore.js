@@ -574,8 +574,8 @@ var XP = (function(){
     $('cxJenni').addEventListener('click', function(){ act('jenni'); });
     $('cxUndo').addEventListener('click', undo);
     $('cxMap').addEventListener('click', function(){ toMap(D.list[deckIdx()]); });
-    $('cxPrev').addEventListener('click', function(){ fly('right', function(){ step(-1); }); });
-    $('cxNext').addEventListener('click', function(){ fly('left', function(){ step(1); }); });
+    $('cxPrev').addEventListener('click', function(){ fly('left', function(){ step(-1); }); });
+    $('cxNext').addEventListener('click', function(){ fly('right', function(){ step(1); }); });
     $('deck').addEventListener('click', function(e){
       var b = e.target.closest('[data-cx]'); if (!b) return;
       if (b.dataset.cx === 'map') toMap(D.list[deckIdx()]);
@@ -587,7 +587,7 @@ var XP = (function(){
       if (e.key === 'ArrowRight') $('cxNext').click();
       else if (e.key === 'ArrowLeft') $('cxPrev').click();
     });
-    // swipe: drag the top card sideways; let go past the line to move to the next (left) or previous (right) place
+    // swipe: drag the top card sideways; let go past the line to move to the next (right) or previous (left) place
     var g = null;
     $('deck').addEventListener('pointerdown', function(e){
       var c = e.target.closest('.tc.top'); if (!c || e.target.closest('a,button') || e.button > 0) return;
@@ -600,8 +600,8 @@ var XP = (function(){
       if (g.axis !== 'x') return;
       e.preventDefault();
       g.c.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 22) + 'deg)';
-      // the card underneath shows where you're heading: next place to the left, previous to the right
-      var dir = dx < 0 ? 1 : -1, n = D.list.length;
+      // the card underneath shows where you're heading: next place to the right, previous to the left
+      var dir = dx > 0 ? 1 : -1, n = D.list.length;
       if (n > 1 && dir !== g.dirShown) {
         g.dirShown = dir;
         var u = $('deck').querySelector('.tc.under'), r = D.list[(deckIdx() + dir + n) % n];
@@ -614,7 +614,7 @@ var XP = (function(){
       var s0 = g; g = null;
       if (s0.axis !== 'x') return;
       var dx = e.clientX - s0.x, v = Math.abs(dx) / Math.max(1, Date.now() - s0.t);
-      if ((Math.abs(dx) > 90 || v > .55) && D.list.length > 1) fly(dx < 0 ? 'left' : 'right', function(){ step(dx < 0 ? 1 : -1); });
+      if ((Math.abs(dx) > 90 || v > .55) && D.list.length > 1) fly(dx < 0 ? 'left' : 'right', function(){ step(dx > 0 ? 1 : -1); });
       else { s0.c.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; s0.c.style.transform = ''; var u = $('deck').querySelector('.tc.under'); if (u) u.style.transform = ''; }
     }
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
