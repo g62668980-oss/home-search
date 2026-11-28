@@ -520,7 +520,8 @@ var XP = (function(){
     }
     var sc = keepScroll && $('deck').querySelector('.tc.top .tcBody'), y = sc ? sc.scrollTop : 0;
     var nx = n > 1 ? D.list[(i + 1) % n] : null;
-    $('deck').innerHTML = (nx ? cardHtml(nx, 'under') : '') + cardHtml(r, 'top');
+    $('deck').innerHTML = cardHtml(r, 'top' + (D.enter ? ' enter' : ''));
+    D.enter = false;
     if (y) $('deck').querySelector('.tc.top .tcBody').scrollTop = y;
     watchPhotos();
     // ask for the listing photo of this card and the next one right away
@@ -532,13 +533,47 @@ var XP = (function(){
     var n = D.list.length; if (n < 2) return;
     var i = (deckIdx() + dir + n) % n; D.row = D.list[i].row; renderDeck();
   }
+  /* Carousel slide: swiping right brings the next card in from the left, swiping left brings the
+     previous card in from the right. Both cards move together, so the direction is easy to see. */
+  var GAP = 22, EASE = 'transform .34s cubic-bezier(.22,.8,.26,1), opacity .34s';
+  function deckW(){ return $('deck').offsetWidth || 360; }
+  function incoming(dir){
+    var n = D.list.length, r = D.list[(deckIdx() + dir + n) % n];
+    var old = $('deck').querySelector('.tc.inc'); if (old) old.remove();
+    var tmp = document.createElement('div'); tmp.innerHTML = cardHtml(r, 'inc'); var el = tmp.firstChild;
+    el.dataset.dir = dir; $('deck').appendChild(el); return el;
+  }
+  function place(top, inc, dx, dir){
+    var W = deckW(), base = dir === 1 ? -(W + GAP) : (W + GAP), p = Math.min(1, Math.abs(dx) / W);
+    top.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 70) + 'deg) scale(' + (1 - p * .06) + ')';
+    top.style.opacity = String(1 - p * .35);
+    if (inc) { inc.style.transform = 'translateX(' + (base + dx) + 'px) scale(' + (.94 + p * .06) + ')'; inc.style.opacity = String(.55 + p * .45); }
+  }
+  var sliding = false;
+  function slide(dir, top, inc){   // finish the move to the next (1) or previous (-1) card
+    var n = D.list.length; if (n < 2 || sliding) return;
+    top = top || $('deck').querySelector('.tc.top'); if (!top) return;
+    inc = inc || incoming(dir);
+    sliding = true;
+    if (!inc.style.transform) { place(top, inc, 0, dir); void inc.offsetWidth; }
+    var W = deckW();
+    [top, inc].forEach(function(el){ el.style.transition = EASE; });
+    top.style.transform = 'translateX(' + (dir === 1 ? W + GAP : -(W + GAP)) + 'px) rotate(' + (dir === 1 ? 4 : -4) + 'deg) scale(.94)';
+    top.style.opacity = '.4';
+    inc.style.transform = 'none'; inc.style.opacity = '1';
+    setTimeout(function(){ sliding = false; step(dir); }, 340);
+  }
+  function settle(top, inc){   // not far enough: both cards spring back
+    [top, inc].forEach(function(el){ if (el) el.style.transition = EASE; });
+    top.style.transform = ''; top.style.opacity = '';
+    if (inc) { var W = deckW(), d = Number(inc.dataset.dir); inc.style.transform = 'translateX(' + (d === 1 ? -(W + GAP) : W + GAP) + 'px) scale(.94)'; inc.style.opacity = '.55'; setTimeout(function(){ inc.remove(); }, 340); }
+  }
   function fly(dir, then){
     var c = $('deck').querySelector('.tc.top'); if (!c) { then(); return; }
     var w = Math.max(window.innerWidth, 600);
     c.style.transition = 'transform .28s ease-in, opacity .28s';
     c.style.transform = dir === 'up' ? 'translateY(-120%) scale(.9)' : 'translateX(' + (dir === 'left' ? -w : w) + 'px) rotate(' + (dir === 'left' ? -18 : 18) + 'deg)';
     c.style.opacity = '0';
-    var u = $('deck').querySelector('.tc.under'); if (u) u.classList.add('rise');
     setTimeout(then, 260);
   }
   function act(f){
@@ -548,7 +583,7 @@ var XP = (function(){
     var n = D.list.length, i = deckIdx(), nextRow = n > 1 ? D.list[(i + 1) % n].row : null;
     fly(f === 'pass' ? 'left' : 'up', function(){
       var old = r[f];
-      D.out[r.row] = 1; D.row = nextRow; D.last = { row: r.row, f: f, old: old };
+      D.out[r.row] = 1; D.row = nextRow; D.last = { row: r.row, f: f, old: old }; D.enter = true;
       var label = f === 'pass' ? '✕ Passed' : (f === 'jenni' ? '💜 Liked' : '💚 Liked');
       if (r[f] !== true) change(r, f, true, label); else render();
       toast(label, undo);
@@ -574,8 +609,8 @@ var XP = (function(){
     $('cxJenni').addEventListener('click', function(){ act('jenni'); });
     $('cxUndo').addEventListener('click', undo);
     $('cxMap').addEventListener('click', function(){ toMap(D.list[deckIdx()]); });
-    $('cxPrev').addEventListener('click', function(){ fly('left', function(){ step(-1); }); });
-    $('cxNext').addEventListener('click', function(){ fly('right', function(){ step(1); }); });
+    $('cxPrev').addEventListener('click', function(){ slide(-1); });
+    $('cxNext').addEventListener('click', function(){ slide(1); });
     $('deck').addEventListener('click', function(e){
       var b = e.target.closest('[data-cx]'); if (!b) return;
       if (b.dataset.cx === 'map') toMap(D.list[deckIdx()]);
@@ -590,32 +625,27 @@ var XP = (function(){
     // swipe: drag the top card sideways; let go past the line to move to the next (right) or previous (left) place
     var g = null;
     $('deck').addEventListener('pointerdown', function(e){
-      var c = e.target.closest('.tc.top'); if (!c || e.target.closest('a,button') || e.button > 0) return;
-      g = { x: e.clientX, y: e.clientY, t: Date.now(), c: c, axis: null, under: null, dirShown: 0 };
+      var c = e.target.closest('.tc.top'); if (!c || sliding || e.target.closest('a,button') || e.button > 0) return;
+      g = { x: e.clientX, y: e.clientY, t: Date.now(), c: c, axis: null, inc: null, dir: 0, lastX: e.clientX, lastT: Date.now(), vx: 0 };
     });
     window.addEventListener('pointermove', function(e){
       if (!g) return;
-      var dx = e.clientX - g.x, dy = e.clientY - g.y;
+      var dx = e.clientX - g.x, dy = e.clientY - g.y, now = Date.now();
       if (!g.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (g.axis === 'x') { g.c.setPointerCapture && g.c.setPointerCapture(e.pointerId); g.c.style.transition = 'none'; } }
       if (g.axis !== 'x') return;
       e.preventDefault();
-      g.c.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 22) + 'deg)';
-      // the card underneath shows where you're heading: next place to the right, previous to the left
-      var dir = dx > 0 ? 1 : -1, n = D.list.length;
-      if (n > 1 && dir !== g.dirShown) {
-        g.dirShown = dir;
-        var u = $('deck').querySelector('.tc.under'), r = D.list[(deckIdx() + dir + n) % n];
-        if (u && r && Number(u.dataset.row) !== r.row) { var tmp = document.createElement('div'); tmp.innerHTML = cardHtml(r, 'under'); u.replaceWith(tmp.firstChild); }
-      }
-      var u2 = $('deck').querySelector('.tc.under'); if (u2) u2.style.transform = 'scale(' + Math.min(1, .94 + Math.abs(dx) / 2500) + ') translateY(' + Math.max(0, 14 - Math.abs(dx) / 12) + 'px)';
+      if (now > g.lastT) { g.vx = .7 * g.vx + .3 * ((e.clientX - g.lastX) / (now - g.lastT)); g.lastX = e.clientX; g.lastT = now; }
+      var dir = dx > 0 ? 1 : -1;
+      if (D.list.length > 1 && dir !== g.dir) { g.dir = dir; g.inc = incoming(dir); g.inc.style.transition = 'none'; }
+      place(g.c, g.inc, dx, dir);
     }, { passive: false });
     function end(e){
       if (!g) return;
       var s0 = g; g = null;
       if (s0.axis !== 'x') return;
-      var dx = e.clientX - s0.x, v = Math.abs(dx) / Math.max(1, Date.now() - s0.t);
-      if ((Math.abs(dx) > 90 || v > .55) && D.list.length > 1) fly(dx < 0 ? 'left' : 'right', function(){ step(dx > 0 ? 1 : -1); });
-      else { s0.c.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; s0.c.style.transform = ''; var u = $('deck').querySelector('.tc.under'); if (u) u.style.transform = ''; }
+      var dx = e.clientX - s0.x, flick = Math.abs(s0.vx) > .45 && (s0.vx > 0) === (dx > 0);
+      if ((Math.abs(dx) > deckW() * .28 || flick) && D.list.length > 1 && s0.inc) slide(dx > 0 ? 1 : -1, s0.c, s0.inc);
+      else settle(s0.c, s0.inc);
     }
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     renderDeck();

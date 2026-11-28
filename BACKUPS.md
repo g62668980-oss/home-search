@@ -19,3 +19,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-11-27-1940-before-gauge-colors | Nov 27, 2026 | Before the Budget health gauge and bars followed the Will/Jenni colors | Rentals v3, Calculator v4 |
 | backup/2026-11-27-2340-before-card-mode | Nov 27, 2026 | Before the swipe card mode in Rental search | Rentals v3, Calculator v4 |
 | backup/2026-11-28-0857-before-swipe-direction | Nov 28, 2026 | Before swiping right = next card, left = previous | Rentals v3, Calculator v4 |
+| backup/2026-11-28-0901-before-smoother-swipe | Nov 28, 2026 | Before the carousel-style card slide | Rentals v3, Calculator v4 |

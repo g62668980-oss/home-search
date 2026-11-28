@@ -349,3 +349,11 @@ body.desktop .deckNav.prev{left:-62px} body.desktop .deckNav.next{right:-62px}
 @media (max-height:700px){ .rb{width:56px;height:56px} .rb.sm{width:42px;height:42px} .tcPh{flex-basis:46%} .tcPrice b{font-size:27px} }
 body.mobile.carding #toast{bottom:calc(176px + env(safe-area-inset-bottom))!important;z-index:4000}
 body.carding #toast{white-space:nowrap;min-width:200px}
+/* carousel slide between cards */
+.tc.inc{z-index:3;pointer-events:none}
+.deck::before,.deck::after{content:"";position:absolute;left:14px;right:14px;bottom:-8px;height:30px;border-radius:0 0 24px 24px;background:var(--card);opacity:.55;box-shadow:0 6px 16px var(--shadow)}
+.deck::after{left:28px;right:28px;bottom:-15px;opacity:.3}
+:root.dark .deck::before,:root.dark .deck::after{border:1px solid var(--line);border-top:0}
+.deck:has(.tcEmpty)::before,.deck:has(.tcEmpty)::after{display:none}
+.tc.enter{animation:tcEnter .32s cubic-bezier(.22,.8,.26,1)}
+@keyframes tcEnter{from{transform:scale(.92) translateY(14px);opacity:.3}to{transform:none;opacity:1}}
