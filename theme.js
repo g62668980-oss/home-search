@@ -16,10 +16,10 @@
 
   // Bottom bar. data-nav on <body> says which page this is; items with data-tab drive the page's own tabs.
   var page = document.body.getAttribute('data-nav') || 'home', root = document.body.getAttribute('data-root') || '';
-  var items = [{ k:'home', label:'Home', icon:I.home, href: root || './' }];
+  // The bottom bar only switches between screens of the app you're in. Other apps and Home are in the ☰ menu.
+  var items = [];
   if (page === 'rentals') items.push({ k:'cards', label:'Cards', icon:I.cards, tab:'cards' }, { k:'browse', label:'Map', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
-  else items.push({ k:'rentals', label:'Rentals', icon:I.map, href: root + 'rentals/' });
-  items.push({ k:'calc', label:'Calculator', icon:I.calc, href: root + 'calculator/' });
+  if (items.length < 2) return;   // one-screen pages (home, calculator) don't need a bar
   var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length > 5 ? ' many' : ''); nav.setAttribute('aria-label', 'Main');
   nav.innerHTML = items.map(function(it){
     var tag = it.tab ? 'button type="button" data-tab-go="' + it.tab + '"' : 'a href="' + it.href + '"';
