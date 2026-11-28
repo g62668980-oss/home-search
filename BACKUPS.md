@@ -16,3 +16,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-11-27-1330-before-map-redesign | Nov 27, 2026 | Card-style look, before the map-first rental search (price pins, results sheet, filter screen) | Rentals v3, Calculator v4 |
 | backup/2026-11-27-1725-before-jenni-fix-rent-handoff | Nov 27, 2026 | Map-first rental search, before the Colors switch fix and the rent → calculator button | Rentals v3, Calculator v4 |
 | backup/2026-11-27-1742-before-will-green | Nov 27, 2026 | Before Will mode turned the buttons green (they were black) | Rentals v3, Calculator v4 |
+| backup/2026-11-27-1940-before-gauge-colors | Nov 27, 2026 | Before the Budget health gauge and bars followed the Will/Jenni colors | Rentals v3, Calculator v4 |

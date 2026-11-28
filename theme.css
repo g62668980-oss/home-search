@@ -19,6 +19,10 @@
   --input:#1f1f23; --input-line:#2e2e34;
   color-scheme:dark;
 }
+:root{ --tone1:#5fcf96; --tone2:#1f9d68; --tone3:#0b5a3a; }
+:root.dark,:root[data-theme="dark"]{ --tone1:#9ff0c6; --tone2:#3fcf8e; --tone3:#1b8556; }
+:root.jenni{ --tone1:#b9a0fb; --tone2:#8b5cf6; --tone3:#4c22b0; }
+:root.dark.jenni,:root.jenni[data-theme="dark"]{ --tone1:#d6c8fe; --tone2:#a78bfa; --tone3:#6d43e0; }
 :root.jenni{ --accent:#8b5cf6; --accent-soft:#f1ebfe; --on-accent:#ffffff; }
 :root.dark.jenni,:root.jenni[data-theme="dark"]{ --accent:#a78bfa; --accent-soft:#231b38; --on-accent:#140b26; }
 

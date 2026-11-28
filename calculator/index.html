@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
-<script src="../api.js?v=202611271745"></script>
+<script src="../api.js?v=202611271945"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -270,7 +270,7 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
-<link rel="stylesheet" href="../theme.css?v=202611271745">
+<link rel="stylesheet" href="../theme.css?v=202611271945">
 </head>
 <body data-nav="calc" data-root="../">
 <div class="wrap">
@@ -427,8 +427,8 @@
         <div><small>Bills</small><b id="gBills">—</b></div>
         <div><small>Savings</small><b id="gSave">—</b></div>
       </div>
-      <div class="barRow"><div class="bl"><span>Take-home</span><b id="gNet">—</b></div><div class="barTrack"><div class="barFill" id="gNetBar" style="background:var(--up);width:0"></div></div></div>
-      <div class="barRow"><div class="bl"><span>Spoken for</span><b id="gUsed">—</b></div><div class="barTrack"><div class="barFill" id="gUsedBar" style="background:var(--down);width:0"></div></div></div>
+      <div class="barRow"><div class="bl"><span>Take-home</span><b id="gNet">—</b></div><div class="barTrack"><div class="barFill" id="gNetBar" style="background:var(--tone1);width:0"></div></div></div>
+      <div class="barRow"><div class="bl"><span>Spoken for</span><b id="gUsed">—</b></div><div class="barTrack"><div class="barFill" id="gUsedBar" style="background:var(--tone3);width:0"></div></div></div>
     </div>
 
     <div class="o5 card" id="checkCard">
@@ -924,8 +924,8 @@ function renderOverview(r){
   const share = Math.max(0, rent / net), used = rent + r.bills + r.saving;
   $("gVal").textContent = Math.round(share * 100) + "%";
   $("gLabel").textContent = share <= .3 ? "Good · rent share" : share <= .4 ? "Okay · rent share" : "Tight · rent share";
-  const col = share <= .3 ? "var(--up)" : share <= .4 ? "#f5a524" : "var(--down)";
-  const arc = $("gArc"); arc.setAttribute("stroke", share <= .3 ? "var(--brand)" : col);
+  // shades of the 💚/💜 color: light = good, middle = okay, deep = tight
+  const arc = $("gArc"); arc.setAttribute("stroke", share <= .3 ? "var(--tone1)" : share <= .4 ? "var(--tone2)" : "var(--tone3)");
   arc.setAttribute("stroke-dasharray", Math.min(100, share / .5 * 100).toFixed(1) + " 100");
   $("gRent").textContent = fmt(rent); $("gBills").textContent = fmt(r.bills); $("gSave").textContent = fmt(r.saving);
   $("gNet").textContent = fmt(net); $("gUsed").textContent = fmt(used);
@@ -1129,7 +1129,7 @@ if(FROM_SEARCH){
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271745', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611271945', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1143,6 +1143,6 @@ if(FROM_SEARCH){
 })();
 </script>
 
-<script src="../theme.js?v=202611271745"></script>
+<script src="../theme.js?v=202611271945"></script>
 </body>
 </html>
