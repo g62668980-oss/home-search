@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'rentals'; window.APP_FNS = ["getListings", "setField", "setFlag", "addListing", "getDriveTimes", "getPreview", "saveSettings", "checkEmailNow"];</script>
-<script src="../api.js?v=202611271945"></script>
+<script src="../api.js?v=202611272350"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -433,8 +433,8 @@
     var j = null; try { j = localStorage.getItem('jenni_v1'); } catch (e) {}
     document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
-<link rel="stylesheet" href="../theme.css?v=202611271945">
-<link rel="stylesheet" href="explore.css?v=202611271945">
+<link rel="stylesheet" href="../theme.css?v=202611272350">
+<link rel="stylesheet" href="explore.css?v=202611272350">
 </head>
 <body data-nav="rentals" data-root="../">
 <div class="wrap">
@@ -462,10 +462,34 @@
   <div class="head" hidden></div>
 
   <div class="tabs">
+    <button data-tab="cards">Cards</button>
     <button data-tab="browse" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="full">Map &amp; list</span><span class="short">Map</span></button>
     <button data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="full">New search</span><span class="short">Search</span></button>
     <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="full">Add a property</span><span class="short">Add</span></button>
   </div>
+
+  <!-- CARDS: swipe through the places one at a time -->
+  <section id="tab-cards" class="hidden">
+  <div class="cx" id="cx">
+    <div class="cxTop">
+      <button type="button" class="xIc" id="cxMenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+      <div class="cxTitle"><b>Discover</b><small id="cxCount">Loading…</small></div>
+      <button type="button" class="xIc xFilter" id="cxFilter" aria-label="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v10M18 18v2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18" cy="16" r="2"/></svg><b id="cxBadge" hidden></b></button>
+    </div>
+    <div class="deckWrap">
+      <button type="button" class="deckNav prev" id="cxPrev" aria-label="Previous place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="deck" id="deck"></div>
+      <button type="button" class="deckNav next" id="cxNext" aria-label="Next place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="cxBtns" id="cxBtns">
+      <button type="button" class="rb sm" id="cxUndo" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button type="button" class="rb pass" id="cxPass" title="Pass" aria-label="Pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button type="button" class="rb will" id="cxWill" title="💚 Like" aria-label="Green like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.8c0 5.8-7.5 10.4-7.5 10.4z"/></svg></button>
+      <button type="button" class="rb jenni" id="cxJenni" title="💜 Like" aria-label="Purple like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.8c0 5.8-7.5 10.4-7.5 10.4z"/></svg></button>
+      <button type="button" class="rb sm" id="cxMap" title="Show on the map" aria-label="Show on the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
+    </div>
+  </div>
+  </section>
 
   <!-- BROWSE: full-screen map with a results sheet on top -->
   <section id="tab-browse">
@@ -635,7 +659,7 @@
 <div id="cmpBar"><button type="button" id="cmpOpen">⇄ Compare <b id="cmpCount">0</b></button><button type="button" id="cmpClear" aria-label="Clear compare list">✕</button></div>
 <div id="cmp" role="dialog" aria-label="Compare places"><div class="cmpBox"><div class="cmpHead"><b>Compare</b><span class="muted">Best in each row is highlighted</span><button type="button" id="cmpClose" aria-label="Close">✕</button></div><div class="cmpScroll" id="cmpBody"></div></div></div>
 <button id="toTop" type="button" aria-label="Scroll to top">↑ Top</button>
-<script src="explore.js?v=202611271945"></script>
+<script src="explore.js?v=202611272350"></script>
 <script>
 var HAS_SERVER = typeof google !== 'undefined' && google.script && google.script.run;
 var rows = [], markers = {}, map, layer, busy = 0, firstFit = true, lastJson = null;
@@ -1192,11 +1216,17 @@ $('fDrive').addEventListener('input', function(){ driveLabel(); render(); });
 document.querySelectorAll('.tabs button').forEach(function(b){
   b.addEventListener('click', function(){
     document.querySelectorAll('.tabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
-    ['browse','search','add'].forEach(function(t){ $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab); });
+    ['cards','browse','search','add'].forEach(function(t){ $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab); });
+    try { localStorage.setItem('rentTab_v1', b.dataset.tab); } catch (e) {}
     updateTopBtn();
     if (b.dataset.tab === 'browse') setTimeout(function(){ map.invalidateSize(); }, 50);
   });
 });
+
+(function(){
+  var t = 'cards'; try { t = localStorage.getItem('rentTab_v1') || 'cards'; } catch (e) {}
+  var b = document.querySelector('.tabs button[data-tab="' + t + '"]'); if (b && t !== 'browse') b.click();
+})();
 
 /* ---------- search links ---------- */
 var STATES = {AL:'alabama',AK:'alaska',AZ:'arizona',AR:'arkansas',CA:'california',CO:'colorado',CT:'connecticut',DE:'delaware',DC:'district-of-columbia',FL:'florida',GA:'georgia',HI:'hawaii',ID:'idaho',IL:'illinois',IN:'indiana',IA:'iowa',KS:'kansas',KY:'kentucky',LA:'louisiana',ME:'maine',MD:'maryland',MA:'massachusetts',MI:'michigan',MN:'minnesota',MS:'mississippi',MO:'missouri',MT:'montana',NE:'nebraska',NV:'nevada',NH:'new-hampshire',NJ:'new-jersey',NM:'new-mexico',NY:'new-york',NC:'north-carolina',ND:'north-dakota',OH:'ohio',OK:'oklahoma',OR:'oregon',PA:'pennsylvania',RI:'rhode-island',SC:'south-carolina',SD:'south-dakota',TN:'tennessee',TX:'texas',UT:'utah',VT:'vermont',VA:'virginia',WA:'washington',WV:'west-virginia',WI:'wisconsin',WY:'wyoming'};
@@ -1629,7 +1659,7 @@ window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); })
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202611271945', VERSION_URL = '../version.json';
+  var MY_VERSION = '202611272350', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1643,6 +1673,6 @@ window.addEventListener('focus', function(){ if (HAS_SERVER && !busy) load(); })
 })();
 </script>
 
-<script src="../theme.js?v=202611271945"></script>
+<script src="../theme.js?v=202611272350"></script>
 </body>
 </html>

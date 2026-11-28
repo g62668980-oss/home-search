@@ -5,6 +5,7 @@
     map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>',
     search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3" width="12" height="16" rx="2.5" transform="rotate(8 13 11)"/><rect x="4" y="5" width="12" height="16" rx="2.5"/></svg>',
     calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>'
   };
   window.HS_ICONS = I;
@@ -16,10 +17,10 @@
   // Bottom bar. data-nav on <body> says which page this is; items with data-tab drive the page's own tabs.
   var page = document.body.getAttribute('data-nav') || 'home', root = document.body.getAttribute('data-root') || '';
   var items = [{ k:'home', label:'Home', icon:I.home, href: root || './' }];
-  if (page === 'rentals') items.push({ k:'browse', label:'Places', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
+  if (page === 'rentals') items.push({ k:'cards', label:'Cards', icon:I.cards, tab:'cards' }, { k:'browse', label:'Map', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
   else items.push({ k:'rentals', label:'Rentals', icon:I.map, href: root + 'rentals/' });
   items.push({ k:'calc', label:'Calculator', icon:I.calc, href: root + 'calculator/' });
-  var nav = document.createElement('nav'); nav.className = 'bnav'; nav.setAttribute('aria-label', 'Main');
+  var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length > 5 ? ' many' : ''); nav.setAttribute('aria-label', 'Main');
   nav.innerHTML = items.map(function(it){
     var tag = it.tab ? 'button type="button" data-tab-go="' + it.tab + '"' : 'a href="' + it.href + '"';
     return '<' + tag + ' data-k="' + it.k + '" aria-label="' + it.label + '">' + it.icon + '<span class="lbl">' + it.label + '</span></' + (it.tab ? 'button' : 'a') + '>';

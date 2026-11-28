@@ -77,7 +77,7 @@ var XP = (function(){
         pvAsked[r.linkUrl] = 1; pvQ.push(r); pvPump();
       });
     }, { root: null, rootMargin: '200px' });
-    document.querySelectorAll('#list [data-ph], #pick [data-ph]').forEach(function(el){ io.observe(el); });
+    document.querySelectorAll('#list [data-ph], #pick [data-ph], #deck [data-ph]').forEach(function(el){ io.observe(el); });
   }
 
   /* ---------- price pins + clusters ---------- */
@@ -111,7 +111,7 @@ var XP = (function(){
       all.push(m); markers[r.row] = m; pts.push([r.lat, r.lng]);
     });
     if (layer.addLayers) layer.addLayers(all); else all.forEach(function(m){ m.addTo(layer); });
-    if (firstFit && pts.length) { X.fit(pts); firstFit = false; }
+    if (firstFit && pts.length && $('map').offsetWidth) { X.fit(pts); firstFit = false; }
   };
   X.fit = function(pts){
     pts = pts || X.list.filter(function(r){ return r.lat != null && r.lat !== ''; }).map(function(r){ return [r.lat, r.lng]; });
@@ -231,6 +231,7 @@ var XP = (function(){
     $('peekBar').textContent = 'See ' + (list.length === 1 ? '1 result' : list.length + ' results');
     $('count').parentNode.dataset.peek = list.length === 1 ? 'See 1 place' : 'See all ' + list.length + ' places';
     renderOverview(list); showSinceBanner(); updateCompareBar(); syncLikeChips(); syncSort(); fxRefresh(); areaUi();
+    try { renderDeck(); } catch (e) { console.error(e); }
     if (!list.length) {
       var q = $('q').value.trim();
       $('list').innerHTML = '<div class="noMatch">' + (q ? 'No places match “' + esc(q) + '”.' : 'No places match these filters.') +
@@ -458,11 +459,167 @@ var XP = (function(){
     // search box: results sheet opens up while typing
     $('q').addEventListener('focus', function(){ if (mobile() && X.sheet === 'peek') setSheet('half'); });
     // Browse tab = full-screen map on phones
-    function browsing(){ document.body.classList.toggle('browsing', !$('tab-browse').classList.contains('hidden')); if (map) setTimeout(function(){ map.invalidateSize(); }, 60); }
+    function browsing(){
+      var onMap = !$('tab-browse').classList.contains('hidden');
+      document.body.classList.toggle('browsing', onMap);
+      document.body.classList.toggle('carding', !$('tab-cards').classList.contains('hidden'));
+      if (map && onMap) setTimeout(function(){ map.invalidateSize(); if (firstFit && X.list.length) { X.fit(); firstFit = false; } setSheet(X.sheet, true); }, 60);
+    }
     document.querySelectorAll('.tabs button').forEach(function(b){ b.addEventListener('click', function(){ setTimeout(browsing, 0); }); });
     browsing();
     if (mobile()) $('q').placeholder = 'Search places';
+    deckInit();
   };
+
+  /* ---------- card deck: swipe left/right to browse, hearts or ✕ take a card out ---------- */
+  var D = { row: null, out: {}, last: null, list: [] };
+  function deckList(){
+    var f = me();
+    return X.list.filter(function(r){ return !r.pass && !r.gone && !r[f] && !D.out[r.row]; });
+  }
+  function deckIdx(){ var i = D.list.findIndex(function(r){ return r.row === D.row; }); return i < 0 ? 0 : i; }
+  function cardHtml(r, cls){
+    if (!r) return '';
+    var d = rushMin(r), drop = r.prevRent && r.prevRent !== r.rent ? '<span class="' + (r.rent < r.prevRent ? 'drop' : 'rise') + '">' + (r.rent < r.prevRent ? '↓' : '↑') + priceShort(Math.abs(r.rent - r.prevRent)) + '</span>' : '';
+    var n = D.list.length, i = D.list.indexOf(r) + 1;
+    return '<div class="tc ' + (cls || '') + '" data-row="' + r.row + '">' +
+      '<div class="tcPh">' + photoHtml(r, 640, 480, '') + '<div class="tcGrad"></div>' +
+        '<span class="tcPos">' + i + ' / ' + n + '</span>' +
+        '<div class="tcOver">' + topLine(r) + '<div class="tcPrice"><b>' + priceShort(r.rent) + '</b><small>/ month</small>' + drop + '</div>' +
+        '<div class="tcAddr">' + esc(r.address) + '</div></div>' +
+        '<i class="stamp like">LIKE</i><i class="stamp nope">PASS</i></div>' +
+      '<div class="tcBody">' +
+        '<div class="s">' + esc(r.type || 'Rental') + ' · Marietta ' + esc(r.zip || '') + (r.garage === 'Yes' ? ' · Garage' : '') + (r.basement === 'Yes' ? ' · Basement' : '') + '</div>' +
+        metaLine(r) +
+        (officeText(r) ? '<div class="tcLine">🏢 ' + officeText(r) + '</div>' : '') +
+        allInHtml(r) +
+        (r.notes ? '<div class="tcNote' + (/CAUTION/.test(r.notes) ? ' warn' : '') + '">' + esc(r.notes) + '</div>' : '') +
+        '<div class="tcActs">' +
+          '<button type="button" class="ca" data-cx="map">' + IC.map + 'On the map</button>' +
+          (r.linkUrl ? '<a class="ca dark" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener">' + IC.ext + esc(r.linkLabel || 'Listing') + '</a>' : '') +
+          (r.rent ? '<a class="ca bud2" href="' + esc(budgetUrl(r)) + '">' + IC.calc + 'Check our budget</a>' : '') +
+          '<a class="ca" href="' + esc(gmapsUrl(r)) + '" target="_blank" rel="noopener">' + IC.pin + 'Google Maps</a>' +
+        '</div>' +
+      '</div></div>';
+  }
+  function renderDeck(keepScroll){
+    if (!$('deck')) return;
+    D.list = deckList();
+    var n = D.list.length, i = Math.min(deckIdx(), Math.max(0, n - 1)), r = D.list[i];
+    D.row = r ? r.row : null;
+    $('cxCount').textContent = n ? n + (n === 1 ? ' place to decide on' : ' places to decide on') : 'All caught up';
+    $('cxBadge').hidden = $('fxBadge').hidden; $('cxBadge').textContent = $('fxBadge').textContent;
+    ['cxPass', 'cxWill', 'cxJenni', 'cxMap'].forEach(function(id){ $(id).disabled = !r; });
+    $('cxPrev').disabled = $('cxNext').disabled = n < 2;
+    $('cxUndo').disabled = !D.last;
+    if (!r) {
+      $('deck').innerHTML = '<div class="tcEmpty"><div class="em">🎉</div><b>' + (rows.length ? 'That’s every place for now' : 'Loading places…') + '</b>' +
+        (rows.length ? '<p>You’ve gone through all ' + X.list.length + ' places that match your filters. New ones from the Zillow alerts will show up here.</p>' +
+        '<div class="tcActs"><button type="button" class="ca dark" data-cx="mapall">' + IC.map + 'See them on the map</button><button type="button" class="ca" data-cx="filters">Change filters</button></div>' : '') + '</div>';
+      return;
+    }
+    var sc = keepScroll && $('deck').querySelector('.tc.top .tcBody'), y = sc ? sc.scrollTop : 0;
+    var nx = n > 1 ? D.list[(i + 1) % n] : null;
+    $('deck').innerHTML = (nx ? cardHtml(nx, 'under') : '') + cardHtml(r, 'top');
+    if (y) $('deck').querySelector('.tc.top .tcBody').scrollTop = y;
+    watchPhotos();
+    // ask for the listing photo of this card and the next one right away
+    [r, nx].forEach(function(c){ if (c && c.linkUrl && !(c.linkUrl in PV) && !pvAsked[c.linkUrl] && typeof hasFn === 'function' && hasFn('getPreview')) { pvAsked[c.linkUrl] = 1; pvQ.unshift(c); } });
+    pvPump();
+  }
+  X.renderDeck = renderDeck;
+  function step(dir){   // dir 1 = next card, -1 = previous card
+    var n = D.list.length; if (n < 2) return;
+    var i = (deckIdx() + dir + n) % n; D.row = D.list[i].row; renderDeck();
+  }
+  function fly(dir, then){
+    var c = $('deck').querySelector('.tc.top'); if (!c) { then(); return; }
+    var w = Math.max(window.innerWidth, 600);
+    c.style.transition = 'transform .28s ease-in, opacity .28s';
+    c.style.transform = dir === 'up' ? 'translateY(-120%) scale(.9)' : 'translateX(' + (dir === 'left' ? -w : w) + 'px) rotate(' + (dir === 'left' ? -18 : 18) + 'deg)';
+    c.style.opacity = '0';
+    var u = $('deck').querySelector('.tc.under'); if (u) u.classList.add('rise');
+    setTimeout(then, 260);
+  }
+  function act(f){
+    var r = D.list[deckIdx()]; if (!r) return;
+    var c = $('deck').querySelector('.tc.top');
+    if (c) c.classList.add(f === 'pass' ? 'nope' : 'like');
+    var n = D.list.length, i = deckIdx(), nextRow = n > 1 ? D.list[(i + 1) % n].row : null;
+    fly(f === 'pass' ? 'left' : 'up', function(){
+      var old = r[f];
+      D.out[r.row] = 1; D.row = nextRow; D.last = { row: r.row, f: f, old: old };
+      var label = f === 'pass' ? '✕ Passed' : (f === 'jenni' ? '💜 Liked' : '💚 Liked');
+      if (r[f] !== true) change(r, f, true, label); else render();
+      toast(label, undo);
+    });
+  }
+  function undo(){
+    var L = D.last; if (!L) return;
+    var r = rowById(L.row); D.last = null;
+    delete D.out[L.row];
+    if (r) { if (r[L.f] !== L.old) { r[L.f] = L.old; saveField(r, L.f, L.old); } D.row = r.row; }
+    render();
+  }
+  function toMap(r){
+    var b = document.querySelector('.bnav [data-tab-go="browse"]');
+    if (b) b.click(); else document.querySelector('.tabs button[data-tab="browse"]').click();
+    if (r) setTimeout(function(){ if (map) map.invalidateSize(); X.pick(r.row, 'list'); }, 260);
+  }
+  function deckInit(){
+    $('cxMenu').addEventListener('click', function(e){ e.stopPropagation(); $('menuChip').click(); });
+    $('cxFilter').addEventListener('click', function(){ $('fxOpen').click(); });
+    $('cxPass').addEventListener('click', function(){ act('pass'); });
+    $('cxWill').addEventListener('click', function(){ act('will'); });
+    $('cxJenni').addEventListener('click', function(){ act('jenni'); });
+    $('cxUndo').addEventListener('click', undo);
+    $('cxMap').addEventListener('click', function(){ toMap(D.list[deckIdx()]); });
+    $('cxPrev').addEventListener('click', function(){ fly('right', function(){ step(-1); }); });
+    $('cxNext').addEventListener('click', function(){ fly('left', function(){ step(1); }); });
+    $('deck').addEventListener('click', function(e){
+      var b = e.target.closest('[data-cx]'); if (!b) return;
+      if (b.dataset.cx === 'map') toMap(D.list[deckIdx()]);
+      if (b.dataset.cx === 'mapall') toMap(null);
+      if (b.dataset.cx === 'filters') $('fxOpen').click();
+    });
+    document.addEventListener('keydown', function(e){
+      if ($('tab-cards').classList.contains('hidden') || !$('fx').hidden || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName)) return;
+      if (e.key === 'ArrowRight') $('cxNext').click();
+      else if (e.key === 'ArrowLeft') $('cxPrev').click();
+    });
+    // swipe: drag the top card sideways; let go past the line to move to the next (left) or previous (right) place
+    var g = null;
+    $('deck').addEventListener('pointerdown', function(e){
+      var c = e.target.closest('.tc.top'); if (!c || e.target.closest('a,button') || e.button > 0) return;
+      g = { x: e.clientX, y: e.clientY, t: Date.now(), c: c, axis: null, under: null, dirShown: 0 };
+    });
+    window.addEventListener('pointermove', function(e){
+      if (!g) return;
+      var dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (g.axis === 'x') { g.c.setPointerCapture && g.c.setPointerCapture(e.pointerId); g.c.style.transition = 'none'; } }
+      if (g.axis !== 'x') return;
+      e.preventDefault();
+      g.c.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 22) + 'deg)';
+      // the card underneath shows where you're heading: next place to the left, previous to the right
+      var dir = dx < 0 ? 1 : -1, n = D.list.length;
+      if (n > 1 && dir !== g.dirShown) {
+        g.dirShown = dir;
+        var u = $('deck').querySelector('.tc.under'), r = D.list[(deckIdx() + dir + n) % n];
+        if (u && r && Number(u.dataset.row) !== r.row) { var tmp = document.createElement('div'); tmp.innerHTML = cardHtml(r, 'under'); u.replaceWith(tmp.firstChild); }
+      }
+      var u2 = $('deck').querySelector('.tc.under'); if (u2) u2.style.transform = 'scale(' + Math.min(1, .94 + Math.abs(dx) / 2500) + ') translateY(' + Math.max(0, 14 - Math.abs(dx) / 12) + 'px)';
+    }, { passive: false });
+    function end(e){
+      if (!g) return;
+      var s0 = g; g = null;
+      if (s0.axis !== 'x') return;
+      var dx = e.clientX - s0.x, v = Math.abs(dx) / Math.max(1, Date.now() - s0.t);
+      if ((Math.abs(dx) > 90 || v > .55) && D.list.length > 1) fly(dx < 0 ? 'left' : 'right', function(){ step(dx < 0 ? 1 : -1); });
+      else { s0.c.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; s0.c.style.transform = ''; var u = $('deck').querySelector('.tc.under'); if (u) u.style.transform = ''; }
+    }
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    renderDeck();
+  }
   X.showItem = function(el){
     if (mobile() && X.sheet === 'peek') setSheet('half');
     var lc = $('listcol'), top = el.offsetTop - lc.offsetTop;

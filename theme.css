@@ -108,6 +108,8 @@ body{background:var(--bg)!important;color:var(--ink);font-family:Inter,system-ui
 .bnav .on .lbl{display:inline}
 .bnav .on .lbl::after{content:"•";margin-left:8px;opacity:.8}
 .bnav a:active,.bnav button:active{transform:scale(.94)}
+/* six buttons on the rentals page */
+.bnav.many{gap:5px} .bnav.many a,.bnav.many button{height:48px;min-width:48px} .bnav.many .on{padding:0 15px 0 13px} .bnav.many .on .lbl::after{display:none}
 @media (max-width:380px){ .bnav{gap:5px} .bnav a,.bnav button{height:48px;min-width:48px} .bnav .on{padding:0 14px 0 12px} }
 
 /* things that sat at the bottom move up above the bar */
