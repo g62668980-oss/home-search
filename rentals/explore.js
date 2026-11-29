@@ -635,6 +635,7 @@ var XP = (function(){
       if (g.axis !== 'x') return;
       e.preventDefault();
       if (now > g.lastT) { g.vx = .7 * g.vx + .3 * ((e.clientX - g.lastX) / (now - g.lastT)); g.lastX = e.clientX; g.lastT = now; }
+      g.dx = dx;
       var dir = dx > 0 ? 1 : -1;
       if (D.list.length > 1 && dir !== g.dir) { g.dir = dir; g.inc = incoming(dir); g.inc.style.transition = 'none'; }
       place(g.c, g.inc, dx, dir);
@@ -643,11 +644,17 @@ var XP = (function(){
       if (!g) return;
       var s0 = g; g = null;
       if (s0.axis !== 'x') return;
-      var dx = e.clientX - s0.x, flick = Math.abs(s0.vx) > .45 && (s0.vx > 0) === (dx > 0);
+      // Use the last real finger position: an interrupted touch (pointercancel) reports x = 0,
+      // which used to look like a big swipe left and sent the deck backwards.
+      var dx = e.type === 'pointercancel' ? (s0.dx || 0) : (e.clientX - s0.x);
+      if (e.type !== 'pointercancel' && Math.abs(dx - (s0.dx || 0)) > 60) dx = s0.dx || 0;
+      var flick = Math.abs(s0.vx) > .45 && (s0.vx > 0) === (dx > 0);
       if ((Math.abs(dx) > deckW() * .28 || flick) && D.list.length > 1 && s0.inc) slide(dx > 0 ? 1 : -1, s0.c, s0.inc);
       else settle(s0.c, s0.inc);
     }
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    // once a drag is clearly sideways, keep the phone from turning it into a scroll (which cancels the swipe)
+    $('deck').addEventListener('touchmove', function(e){ if (g && g.axis === 'x' && e.cancelable) e.preventDefault(); }, { passive: false });
     renderDeck();
   }
   X.showItem = function(el){

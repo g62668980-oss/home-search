@@ -357,3 +357,4 @@ body.carding #toast{white-space:nowrap;min-width:200px}
 .deck:has(.tcEmpty)::before,.deck:has(.tcEmpty)::after{display:none}
 .tc.enter{animation:tcEnter .32s cubic-bezier(.22,.8,.26,1)}
 @keyframes tcEnter{from{transform:scale(.92) translateY(14px);opacity:.3}to{transform:none;opacity:1}}
+.tcBody{touch-action:pan-y}
