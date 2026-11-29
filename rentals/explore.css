@@ -350,7 +350,10 @@ body.desktop .deckNav.prev{left:-62px} body.desktop .deckNav.next{right:-62px}
 body.mobile.carding #toast{bottom:calc(176px + env(safe-area-inset-bottom))!important;z-index:4000}
 body.carding #toast{white-space:nowrap;min-width:200px}
 /* carousel slide between cards */
-.tc.inc{z-index:3;pointer-events:none}
+.tc.inc{z-index:1;pointer-events:none;transform:scale(.93) translateY(16px);opacity:.6}
+.dirHint{position:absolute;top:10px;z-index:6;pointer-events:none;height:32px;padding:0 14px;border-radius:999px;display:flex;align-items:center;
+  background:var(--ink);color:var(--card);font-size:14px;font-weight:700;white-space:pre;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px var(--shadow)}
+.dirHint.r{right:14px;background:var(--accent);color:var(--on-accent)} .dirHint.l{left:14px}
 .deck::before,.deck::after{content:"";position:absolute;left:14px;right:14px;bottom:-8px;height:30px;border-radius:0 0 24px 24px;background:var(--card);opacity:.55;box-shadow:0 6px 16px var(--shadow)}
 .deck::after{left:28px;right:28px;bottom:-15px;opacity:.3}
 :root.dark .deck::before,:root.dark .deck::after{border:1px solid var(--line);border-top:0}

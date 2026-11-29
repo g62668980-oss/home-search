@@ -533,21 +533,30 @@ var XP = (function(){
     var n = D.list.length; if (n < 2) return;
     var i = (deckIdx() + dir + n) % n; D.row = D.list[i].row; renderDeck();
   }
-  /* Carousel slide: swiping right brings the next card in from the left, swiping left brings the
-     previous card in from the right. Both cards move together, so the direction is easy to see. */
-  var GAP = 22, EASE = 'transform .34s cubic-bezier(.22,.8,.26,1), opacity .34s';
+  /* Deck motion: the card you're on follows your finger and is thrown off that way; the card you're
+     heading to waits underneath and rises up. Right = next place (the number goes up), left = previous.
+     A small "Next ›" / "‹ Back" label shows which way you're going. */
+  var EASE = 'transform .32s cubic-bezier(.22,.8,.26,1), opacity .32s';
   function deckW(){ return $('deck').offsetWidth || 360; }
+  function hint(dir, p){
+    var h = $('dirHint'); if (!h) { h = document.createElement('div'); h.id = 'dirHint'; h.className = 'dirHint'; $('deck').parentNode.appendChild(h); }
+    if (!dir) { h.style.opacity = '0'; return; }
+    var n = D.list.length, i = (deckIdx() + dir + n) % n + 1;
+    h.textContent = dir === 1 ? 'Next  ' + i + ' / ' + n + '  ›' : '‹  Back  ' + i + ' / ' + n;
+    h.className = 'dirHint ' + (dir === 1 ? 'r' : 'l');
+    h.style.opacity = String(Math.min(1, p * 3));
+  }
   function incoming(dir){
     var n = D.list.length, r = D.list[(deckIdx() + dir + n) % n];
     var old = $('deck').querySelector('.tc.inc'); if (old) old.remove();
     var tmp = document.createElement('div'); tmp.innerHTML = cardHtml(r, 'inc'); var el = tmp.firstChild;
-    el.dataset.dir = dir; $('deck').appendChild(el); return el;
+    el.dataset.dir = dir; $('deck').insertBefore(el, $('deck').firstChild); return el;
   }
   function place(top, inc, dx, dir){
-    var W = deckW(), base = dir === 1 ? -(W + GAP) : (W + GAP), p = Math.min(1, Math.abs(dx) / W);
-    top.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 70) + 'deg) scale(' + (1 - p * .06) + ')';
-    top.style.opacity = String(1 - p * .35);
-    if (inc) { inc.style.transform = 'translateX(' + (base + dx) + 'px) scale(' + (.94 + p * .06) + ')'; inc.style.opacity = String(.55 + p * .45); }
+    var p = Math.min(1, Math.abs(dx) / deckW());
+    top.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 22) + 'deg)';
+    if (inc) { inc.style.transform = 'scale(' + (.93 + p * .07) + ') translateY(' + (16 - p * 16) + 'px)'; inc.style.opacity = String(.6 + p * .4); }
+    hint(dir, p);
   }
   var sliding = false;
   function slide(dir, top, inc){   // finish the move to the next (1) or previous (-1) card
@@ -555,18 +564,19 @@ var XP = (function(){
     top = top || $('deck').querySelector('.tc.top'); if (!top) return;
     inc = inc || incoming(dir);
     sliding = true;
-    if (!inc.style.transform) { place(top, inc, 0, dir); void inc.offsetWidth; }
-    var W = deckW();
+    if (!inc.style.transform) { place(top, inc, 0, dir); hint(dir, .4); void inc.offsetWidth; }
+    var W = Math.max(window.innerWidth, deckW() * 1.6);
     [top, inc].forEach(function(el){ el.style.transition = EASE; });
-    top.style.transform = 'translateX(' + (dir === 1 ? W + GAP : -(W + GAP)) + 'px) rotate(' + (dir === 1 ? 4 : -4) + 'deg) scale(.94)';
-    top.style.opacity = '.4';
+    top.style.transform = 'translateX(' + (dir === 1 ? W : -W) + 'px) rotate(' + (dir === 1 ? 16 : -16) + 'deg)';
+    top.style.opacity = '0';
     inc.style.transform = 'none'; inc.style.opacity = '1';
-    setTimeout(function(){ sliding = false; step(dir); }, 340);
+    setTimeout(function(){ sliding = false; hint(0); step(dir); }, 320);
   }
-  function settle(top, inc){   // not far enough: both cards spring back
+  function settle(top, inc){   // not far enough: the card springs back
     [top, inc].forEach(function(el){ if (el) el.style.transition = EASE; });
     top.style.transform = ''; top.style.opacity = '';
-    if (inc) { var W = deckW(), d = Number(inc.dataset.dir); inc.style.transform = 'translateX(' + (d === 1 ? -(W + GAP) : W + GAP) + 'px) scale(.94)'; inc.style.opacity = '.55'; setTimeout(function(){ inc.remove(); }, 340); }
+    hint(0);
+    if (inc) { inc.style.transform = 'scale(.93) translateY(16px)'; inc.style.opacity = '0'; setTimeout(function(){ inc.remove(); }, 320); }
   }
   function fly(dir, then){
     var c = $('deck').querySelector('.tc.top'); if (!c) { then(); return; }
