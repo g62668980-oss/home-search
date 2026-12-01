@@ -535,17 +535,10 @@ var XP = (function(){
   }
   /* Deck motion: the card you're on follows your finger and is thrown off that way; the card you're
      heading to waits underneath and rises up. Pushing the card left = next place (the number goes up), right = previous.
-     A small "Next ›" / "‹ Back" label shows which way you're going. */
+*/
   var EASE = 'transform .32s cubic-bezier(.22,.8,.26,1), opacity .32s';
   function deckW(){ return $('deck').offsetWidth || 360; }
-  function hint(dir, p){
-    var h = $('dirHint'); if (!h) { h = document.createElement('div'); h.id = 'dirHint'; h.className = 'dirHint'; $('deck').parentNode.appendChild(h); }
-    if (!dir) { h.style.opacity = '0'; return; }
-    var n = D.list.length, i = (deckIdx() + dir + n) % n + 1;
-    h.textContent = dir === 1 ? 'Next  ' + i + ' / ' + n + '  ›' : '‹  Back  ' + i + ' / ' + n;
-    h.className = 'dirHint ' + (dir === 1 ? 'r' : 'l');
-    h.style.opacity = String(Math.min(1, p * 3));
-  }
+  function hint(){}   // (the Next/Back label was removed)
   function incoming(dir){
     var n = D.list.length, r = D.list[(deckIdx() + dir + n) % n];
     var old = $('deck').querySelector('.tc.inc'); if (old) old.remove();
