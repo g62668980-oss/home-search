@@ -42,9 +42,10 @@ var XP = (function(){
     return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bboxSR=4326&imageSR=4326&size=' + w + ',' + h + '&format=jpg&f=image&bbox=' +
       (r.lng - dx) + ',' + (r.lat - dy) + ',' + (r.lng + dx) + ',' + (r.lat + dy);
   }
-  function photo(r, w, h){ return (r.linkUrl && PV[r.linkUrl]) || aerial(r, w, h); }
+  function realPhoto(r){ return r.photo || (r.linkUrl && PV[r.linkUrl]) || ''; }   // r.photo comes from the listing alert email
+  function photo(r, w, h){ return realPhoto(r) || aerial(r, w, h); }
   function photoHtml(r, w, h, tag){
-    var src = photo(r, w, h), isAerial = !(r.linkUrl && PV[r.linkUrl]);
+    var src = photo(r, w, h), isAerial = !realPhoto(r);
     return '<div class="ph' + (isAerial ? ' aerial' : '') + '" data-ph="' + r.row + '">' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" data-w="' + w + '" data-h="' + h + '" onerror="XP.phErr(this)">' : '<span class="noPh">' + IC.pin + '</span>') +
       (isAerial && src ? '<i class="phMk"></i>' : '') + (tag || '') + '</div>';
