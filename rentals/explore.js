@@ -534,7 +534,7 @@ var XP = (function(){
     var i = (deckIdx() + dir + n) % n; D.row = D.list[i].row; renderDeck();
   }
   /* Deck motion: the card you're on follows your finger and is thrown off that way; the card you're
-     heading to waits underneath and rises up. Right = next place (the number goes up), left = previous.
+     heading to waits underneath and rises up. Pushing the card left = next place (the number goes up), right = previous.
      A small "Next ›" / "‹ Back" label shows which way you're going. */
   var EASE = 'transform .32s cubic-bezier(.22,.8,.26,1), opacity .32s';
   function deckW(){ return $('deck').offsetWidth || 360; }
@@ -567,7 +567,7 @@ var XP = (function(){
     if (!inc.style.transform) { place(top, inc, 0, dir); hint(dir, .4); void inc.offsetWidth; }
     var W = Math.max(window.innerWidth, deckW() * 1.6);
     [top, inc].forEach(function(el){ el.style.transition = EASE; });
-    top.style.transform = 'translateX(' + (dir === 1 ? W : -W) + 'px) rotate(' + (dir === 1 ? 16 : -16) + 'deg)';
+    top.style.transform = 'translateX(' + (dir === 1 ? -W : W) + 'px) rotate(' + (dir === 1 ? -16 : 16) + 'deg)';
     top.style.opacity = '0';
     inc.style.transform = 'none'; inc.style.opacity = '1';
     setTimeout(function(){ sliding = false; hint(0); step(dir); }, 320);
@@ -646,7 +646,7 @@ var XP = (function(){
       e.preventDefault();
       if (now > g.lastT) { g.vx = .7 * g.vx + .3 * ((e.clientX - g.lastX) / (now - g.lastT)); g.lastX = e.clientX; g.lastT = now; }
       g.dx = dx;
-      var dir = dx > 0 ? 1 : -1;
+      var dir = dx < 0 ? 1 : -1;   // card pushed to the left = next place, to the right = previous
       if (D.list.length > 1 && dir !== g.dir) { g.dir = dir; g.inc = incoming(dir); g.inc.style.transition = 'none'; }
       place(g.c, g.inc, dx, dir);
     }, { passive: false });
@@ -659,7 +659,7 @@ var XP = (function(){
       var dx = e.type === 'pointercancel' ? (s0.dx || 0) : (e.clientX - s0.x);
       if (e.type !== 'pointercancel' && Math.abs(dx - (s0.dx || 0)) > 60) dx = s0.dx || 0;
       var flick = Math.abs(s0.vx) > .45 && (s0.vx > 0) === (dx > 0);
-      if ((Math.abs(dx) > deckW() * .28 || flick) && D.list.length > 1 && s0.inc) slide(dx > 0 ? 1 : -1, s0.c, s0.inc);
+      if ((Math.abs(dx) > deckW() * .28 || flick) && D.list.length > 1 && s0.inc) slide(dx < 0 ? 1 : -1, s0.c, s0.inc);
       else settle(s0.c, s0.inc);
     }
     window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);

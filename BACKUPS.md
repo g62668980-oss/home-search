@@ -23,3 +23,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-11-28-0907-before-bottom-bar-per-app | Nov 28, 2026 | Before the bottom bar showed only the current app's screens | Rentals v3, Calculator v4 |
 | backup/2026-11-29-1408-before-swipe-touch-fix | Nov 29, 2026 | Before the fix for phone swipes going backwards | Rentals v3, Calculator v4 |
 | backup/2026-11-29-1416-before-deck-reveal | Nov 29, 2026 | Before the deck-style swipe (card thrown off, next one revealed underneath) | Rentals v3, Calculator v4 |
+| backup/2026-11-30-2232-before-swipe-flip | Nov 30, 2026 | Before pushing the card left = next place | Rentals v3, Calculator v4 |
