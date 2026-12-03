@@ -359,3 +359,5 @@ body.carding #toast{white-space:nowrap;min-width:200px}
 .tc.enter{animation:tcEnter .32s cubic-bezier(.22,.8,.26,1)}
 @keyframes tcEnter{from{transform:scale(.92) translateY(14px);opacity:.3}to{transform:none;opacity:1}}
 .tcBody{touch-action:pan-y}
+
+.fxBody h4 .fxHint{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:6px}

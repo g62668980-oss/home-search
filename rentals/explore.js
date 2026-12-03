@@ -348,7 +348,10 @@ var XP = (function(){
     var drive = Number($('fDrive').value);
     $('fxBody').innerHTML =
       '<h4>Who likes it</h4>' + chips('fLiked', [{ v: '', t: 'Everything' }, { v: 'will', t: '💚 Green' }, { v: 'jenni', t: '💜 Purple' }, { v: 'both', t: '💚💜 Both' }, { v: 'any', t: 'Either' }, { v: 'tracker', t: 'On the tour tracker' }, { v: 'new', t: '🆕 New & updated' }], $('fLiked').value) +
-      '<h4>Property type</h4>' + chips('fType', [{ v: '', t: 'Any' }].concat(Object.keys(types).sort().map(function(t){ return { v: t, t: t }; })), $('fType').value) +
+      '<h4>Property type <small class="fxHint">pick as many as you like</small></h4>' + (function(){
+        var sel = $('fType').value ? $('fType').value.split(',') : [];
+        return chips('fType', [{ v: '', t: 'Any', on: !sel.length }].concat(Object.keys(types).sort().map(function(t){ return { v: t, t: t, on: sel.indexOf(t) >= 0 }; })), null, true);
+      })() +
       '<h4>Price range</h4><div class="fxPrice"><b id="fxPriceLbl"></b> <span>/ month</span></div>' +
       '<div class="range2" id="range2" data-lo="' + lo + '" data-hi="' + hi + '">' + '<div id="fxHist">' + histo(lo, hi, a, b) + '</div>' +
         '<div class="rTrack"><i id="rFill"></i></div>' +
@@ -385,6 +388,11 @@ var XP = (function(){
       if (g) {
         var id = g.dataset.fx;
         if (id === 'feat' || id === 'hide') { b.classList.toggle('on'); setVal(b.dataset.v, b.classList.contains('on')); }
+        else if (id === 'fType') {   // several types at once; "Any" clears them
+          if (!b.dataset.v) g.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', !x.dataset.v); });
+          else { b.classList.toggle('on'); var any = g.querySelector('button[data-v=""]'); any.classList.toggle('on', !g.querySelector('button.on:not([data-v=""])')); }
+          setVal('fType', [].map.call(g.querySelectorAll('button.on:not([data-v=""])'), function(x){ return x.dataset.v; }).join(','));
+        }
         else { g.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); }); setVal(id, b.dataset.v); }
       } else if (st) {
         var cur = Number($(st.dataset.step).value) || 0, nv = Math.max(0, Math.min(+st.dataset.max, cur + Number(b.dataset.d)));

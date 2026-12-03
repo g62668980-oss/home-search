@@ -26,3 +26,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-11-30-2232-before-swipe-flip | Nov 30, 2026 | Before pushing the card left = next place | Rentals v3, Calculator v4 |
 | backup/2026-11-30-2238-before-remove-swipe-labels | Nov 30, 2026 | Before the Next/Back swipe labels were removed | Rentals v3, Calculator v4 |
 | backup/2026-11-30-2250-before-email-photos | Nov 30, 2026 | Before listing photos from the Zillow alert emails | Rentals v3, Calculator v4 |
+| backup/2026-12-03-1322-before-multi-type-filter | Dec 3, 2026 | Before picking several property types at once | Rentals v4, Calculator v4 |
