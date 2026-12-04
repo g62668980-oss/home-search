@@ -378,3 +378,7 @@ body.carding #toast{white-space:nowrap;min-width:200px}
 .tcActs .ca svg{width:14px!important;height:14px!important;flex:none}
 @media (max-height:720px){ .tcPh{flex-basis:40%!important} .tcAddr{font-size:16px} .tcPrice b{font-size:26px} .tcNote{-webkit-line-clamp:1} }
 @media (min-height:760px){ .tcPh{flex-basis:56%!important} }
+/* no dead space: the photo takes whatever room is left, the details sit right under it */
+.tc .tcPh{flex:1 1 auto!important;min-height:150px}
+.tc .tcBody{flex:none!important}
+.tc .tcActs{margin-top:6px!important}

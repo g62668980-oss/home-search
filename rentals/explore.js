@@ -527,7 +527,7 @@ var XP = (function(){
         '</div>' +
         tcDrive(r) +
         (r.rent ? '<div class="tcLine">≈ <b>' + money(allIn(r)) + '/mo</b> all-in with utilities' + (commuteCost(r) != null ? ' & gas' : '') + '</div>' : '') +
-        (r.notes ? '<div class="tcNote' + (/CAUTION/.test(r.notes) ? ' warn' : '') + '">' + esc(r.notes) + '</div>' : '') +
+        (realNote(r) ? '<div class="tcNote' + (/CAUTION/.test(r.notes) ? ' warn' : '') + '">' + esc(r.notes) + '</div>' : '') +
         '<div class="tcActs">' +
           '<button type="button" class="ca" data-cx="map">' + IC.map + 'Map</button>' +
           (r.linkUrl ? '<a class="ca dark" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener">' + IC.ext + esc(r.linkLabel || 'Listing') + '</a>' : '') +
@@ -536,6 +536,8 @@ var XP = (function(){
         '</div>' +
       '</div></div>';
   }
+  // The automatic "Added from a Zillow email alert." note isn't worth the space on a card.
+  function realNote(r){ return r.notes && !/^Added from (an? |the )?[\w .]*(email alert|web app)\.?$/i.test(String(r.notes).trim()); }
   // One line for the commute: rush-hour minutes to the office, plus distance.
   function tcDrive(r){
     var d = driveOf(r); if (!d) return '';
