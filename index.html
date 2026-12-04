@@ -21,8 +21,8 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
   .wrap{max-width:1000px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 120px}
-  .apps{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-  @media (max-width:680px){ .apps{grid-template-columns:1fr} }
+  .apps{display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}
+  @media (max-width:900px){ .apps{grid-template-columns:1fr} }
   a.app{display:flex;align-items:center;gap:14px;padding:18px!important;color:inherit;text-decoration:none;transition:transform .12s}
   a.app:active{transform:scale(.98)}
   .app .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--chip);flex:none}
@@ -38,7 +38,7 @@
   .seg button svg{width:18px;height:18px}
 </style>
 <script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="theme.css?v=202612032355">
+<link rel="stylesheet" href="theme.css?v=202612040100">
 </head>
 <body data-nav="home" data-root="">
 <div class="wrap">
@@ -50,6 +50,7 @@
   <div class="menuSheet" id="menuSheet" hidden>
     <a class="msRow" href="rentals/"><span class="msIc" data-ic="map"></span>Rental search</a>
     <a class="msRow" href="calculator/"><span class="msIc" data-ic="calc"></span>Rent calculator</a>
+    <a class="msRow" href="spending/"><span class="msIc" data-ic="wallet"></span>Spending</a>
     <div class="msLbl">Colors</div>
     <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will">💚 Will</button><button type="button" data-who="jenni">💜 Jenni</button></div>
     <div class="msLbl">Appearance</div>
@@ -72,6 +73,7 @@
   <div class="apps">
     <a class="app" href="rentals/"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="tx"><h2>Rental search</h2><p>Map, list, 💚 and 💜 likes, notes, tours and drive times.</p></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
     <a class="app" href="calculator/"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg></span><span class="tx"><h2>Rent calculator</h2><p>How much rent fits the budget, with bills and savings.</p></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+    <a class="app" href="spending/"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9.5h18"/></svg></span><span class="tx"><h2>Spending</h2><p>Track spending by month and year, budgets, bills and net worth.</p></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
   </div>
 </div>
 <script>
@@ -108,7 +110,7 @@
     }).catch(function(){});
 })();
 </script>
-<script src="theme.js?v=202612032355"></script>
+<script src="theme.js?v=202612040100"></script>
 <!-- "This app was updated" banner -->
 <style>
   #updBanner{position:fixed;left:0;right:0;top:0;z-index:5000;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a73e8;color:#fff;font:600 15px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .25s ease}
@@ -126,7 +128,7 @@
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202612032355', VERSION_URL = 'version.json';
+  var MY_VERSION = '202612040100', VERSION_URL = 'version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };

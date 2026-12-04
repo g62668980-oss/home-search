@@ -1,0 +1,536 @@
+/* Spending – Rocket Money–style tracker. Talks to its own private Google backend (APP_CONFIG.spending),
+   which keeps everything behind a passcode. Nothing about your money is stored on this website. */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var API = (window.APP_CONFIG || {}).spending;
+  var S = { token: null, data: null, mode: 'month', y: 0, m: 0, tab: 'overview' };
+  var EMOJI = { Groceries:'🛒', Dining:'🍔', Shopping:'🛍️', Gas:'⛽', Transport:'🚗', Rent:'🏠', Utilities:'💡', 'Bills & phone':'📱', Subscriptions:'🔁',
+    Entertainment:'🎬', Travel:'✈️', Health:'🩺', 'Personal care':'💈', Home:'🛠️', Pets:'🐾', Kids:'🧸', 'Gifts & giving':'🎁', Fees:'🏦', Loans:'💳',
+    Insurance:'🛡️', Taxes:'🧾', Education:'🎓', Other:'•', Income:'💵', Transfers:'↔️' };
+  var NOT_SPENDING = { Income: 1, Transfers: 1 };
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var MONTHS_L = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function money(n, cents){ n = Number(n) || 0; var s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }); return (n < 0 ? '−$' : '$') + s; }
+  function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('show'); }, 2600); }
+  function me(){ return document.documentElement.classList.contains('jenni') ? 'jenni' : 'will'; }
+  function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function parse(s){ var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+
+  /* ---------- talking to the backend ---------- */
+  function call(fn, args){
+    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+      .then(function(r){ return r.json(); })
+      .catch(function(){ throw new Error('Could not reach your Google backend. Check your connection.'); })
+      .then(function(j){
+        if (j && j.ok) return j.result;
+        var msg = (j && j.error) || 'Something went wrong';
+        if (msg === 'LOCKED') { lock(); throw new Error('Please enter your passcode again.'); }
+        throw new Error(msg);
+      });
+  }
+  function authed(fn){ var a = [].slice.call(arguments, 1); return call(fn, [S.token].concat(a)); }
+
+  /* ---------- lock screen ---------- */
+  var firstTime = false;
+  function showLock(isFirst){
+    firstTime = isFirst;
+    document.body.classList.remove('unlocked');
+    $('app').hidden = true; $('loading').hidden = true; $('lockView').hidden = false;
+    $('lockTitle').textContent = isFirst ? 'Create a passcode' : 'Enter your passcode';
+    $('lockText').textContent = isFirst ? 'Pick a passcode (6+ characters) that you and Jenni will both use. Anyone without it sees nothing.' : 'Your spending is private. Enter the passcode you and Jenni share.';
+    $('pass2wrap').hidden = !isFirst; $('lockGo').textContent = isFirst ? 'Create passcode' : 'Unlock';
+    $('pass1').autocomplete = isFirst ? 'new-password' : 'current-password';
+    setTimeout(function(){ $('pass1').focus(); }, 50);
+  }
+  function lock(){ S.token = null; S.data = null; store('spend_token', null); showLock(false); }
+  $('lockForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var a = $('pass1').value, b = $('pass2').value;
+    $('lockErr').textContent = '';
+    if (firstTime && a !== b) { $('lockErr').textContent = 'Those don’t match.'; return; }
+    $('lockGo').disabled = true;
+    call(firstTime ? 'firstSetup' : 'login', [a]).then(function(r){
+      S.token = r.token; store('spend_token', r.token); $('pass1').value = $('pass2').value = '';
+      $('lockView').hidden = true; load();
+    }).catch(function(err){ $('lockErr').textContent = err.message; }).then(function(){ $('lockGo').disabled = false; });
+  });
+  $('lockNow').addEventListener('click', function(){ lock(); toast('Locked'); });
+
+  /* ---------- loading ---------- */
+  function load(){
+    $('loading').hidden = false;
+    return authed('getData').then(function(d){
+      S.data = d; $('loading').hidden = true; $('app').hidden = false; document.body.classList.add('unlocked');
+      buildCats(); render();
+    }).catch(function(err){ $('loading').hidden = true; if (S.token) toast(err.message); });
+  }
+  function tx(){   // rows → objects
+    return (S.data ? S.data.tx : []).map(function(r){
+      return { id: r[0], date: r[1], name: r[2], merchant: r[3], amount: r[4], category: r[5], account: r[6], source: r[7], who: r[8], note: r[9], pending: r[10], hidden: r[11] };
+    });
+  }
+
+  /* ---------- periods ---------- */
+  var now = new Date(); S.y = now.getFullYear(); S.m = now.getMonth();
+  function inPeriod(t, y, m, mode){ var p = t.date.split('-'); return +p[0] === y && (mode === 'year' || +p[1] - 1 === m); }
+  function periodLabel(){ return S.mode === 'year' ? String(S.y) : MONTHS_L[S.m] + ' ' + S.y; }
+  function prevOf(y, m, mode){ return mode === 'year' ? [y - 1, m] : (m ? [y, m - 1] : [y - 1, 11]); }
+  function totals(list){
+    var spent = 0, income = 0, byCat = {};
+    list.forEach(function(t){
+      if (t.hidden) return;
+      if (t.category === 'Income') { income -= t.amount; return; }
+      if (NOT_SPENDING[t.category]) return;
+      spent += t.amount; byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+    });
+    return { spent: spent, income: income, net: income - spent, byCat: byCat };
+  }
+  function step(dir){
+    if (S.mode === 'year') S.y += dir;
+    else { S.m += dir; if (S.m < 0) { S.m = 11; S.y--; } if (S.m > 11) { S.m = 0; S.y++; } }
+    render();
+  }
+  $('pPrev').onclick = function(){ step(-1); };
+  $('pNext').onclick = function(){ step(1); };
+  $('modeSeg').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    S.mode = b.dataset.m; [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); }); render();
+  });
+
+  /* ---------- overview ---------- */
+  function delta(cur, prev, upIsGood){
+    if (!prev) return '<span class="nt">—</span>';
+    var p = Math.round((cur - prev) / Math.abs(prev) * 100), up = p > 0;
+    var good = upIsGood ? up : !up;
+    return '<span class="' + (p === 0 ? 'nt' : good ? 'up' : 'dn') + '">' + (up ? '↑' : p < 0 ? '↓' : '') + Math.abs(p) + '%</span> <span class="nt">vs ' + (S.mode === 'year' ? 'last year' : 'last month') + '</span>';
+  }
+  function stat(icon, label, value, d){
+    return '<div class="stat"><div class="sh"><span class="ic">' + icon + '</span>' + label + '</div><div class="v">' + value + '</div><div class="d">' + (d || '') + '</div></div>';
+  }
+  var IC = {
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>',
+    inn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M15 17H7V9"/></svg>',
+    net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15l3-4 3 2 4-6"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+    bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18L12 4zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
+    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></svg>'
+  };
+  function renderOverview(){
+    var all = tx(), cur = all.filter(function(t){ return inPeriod(t, S.y, S.m, S.mode); });
+    var pv = prevOf(S.y, S.m, S.mode), prev = all.filter(function(t){ return inPeriod(t, pv[0], pv[1], S.mode); });
+    var T = totals(cur), P = totals(prev), bills = detectBills();
+    var billsMonth = bills.reduce(function(s, b){ return s + b.monthly; }, 0);
+    $('pLbl').textContent = periodLabel();
+    $('ov').innerHTML = stat(IC.out, 'Spent', money(T.spent), delta(T.spent, P.spent, false)) +
+      stat(IC.inn, 'Money in', money(T.income), delta(T.income, P.income, true)) +
+      stat(IC.net, 'Left over', money(T.net), '<span class="nt">' + (T.income ? Math.round(T.net / T.income * 100) + '% of what came in' : 'add income to see this') + '</span>') +
+      stat(IC.cal, 'Bills', money(S.mode === 'year' ? billsMonth * 12 : billsMonth), '<span class="nt">' + bills.length + ' repeating ' + (S.mode === 'year' ? '· per year' : '· per month') + '</span>');
+    // bars: the 12 months of the year (year view) or the last 12 months (month view)
+    var cols = [];
+    if (S.mode === 'year') for (var i = 0; i < 12; i++) cols.push({ y: S.y, m: i, on: false });
+    else for (var k = 11; k >= 0; k--) { var d = new Date(S.y, S.m - k, 1); cols.push({ y: d.getFullYear(), m: d.getMonth(), on: k === 0 }); }
+    cols.forEach(function(c){ c.v = totals(all.filter(function(t){ return inPeriod(t, c.y, c.m, 'month'); })).spent; });
+    $('chartTitle').firstChild.textContent = S.mode === 'year' ? 'Spending each month of ' + S.y : 'Last 12 months';
+    var mx = Math.max.apply(null, cols.map(function(c){ return c.v; }).concat([1])), nice = niceMax(mx);
+    var avg = cols.filter(function(c){ return c.v > 0; }), av = avg.length ? avg.reduce(function(s, c){ return s + c.v; }, 0) / avg.length : 0;
+    $('chartSub').textContent = av ? 'avg ' + money(av) + '/mo' : '';
+    $('bars').innerHTML = '<div class="grid" style="bottom:calc(26px + ' + (av / nice * 100).toFixed(1) + '% * (190 - 48) / 190)" hidden></div>' +
+      cols.map(function(c){
+        var h = c.v > 0 ? Math.max(2, c.v / nice * 100) : 0;
+        return '<div class="b' + (c.on ? ' on' : '') + '" data-y="' + c.y + '" data-m="' + c.m + '" data-v="' + c.v + '"><i style="height:' + h + '%"></i>' +
+          (c.on && c.v ? '<em style="bottom:calc(' + h + '% + 4px)">' + money(c.v) + '</em>' : '') + '<span>' + MONTHS[c.m].slice(0, S.mode === 'year' || window.innerWidth > 500 ? 3 : 1) + '</span></div>';
+      }).join('');
+    // categories
+    var cats = Object.keys(T.byCat).filter(function(c){ return T.byCat[c] > 0.5; }).sort(function(a, b){ return T.byCat[b] - T.byCat[a]; });
+    $('catSub').textContent = periodLabel();
+    $('cats').innerHTML = cats.length ? cats.map(function(c){
+      var v = T.byCat[c], p = T.spent > 0 ? v / T.spent * 100 : 0, top = T.byCat[cats[0]];
+      return '<div class="cat" data-cat="' + esc(c) + '"><span class="em">' + (EMOJI[c] || '•') + '</span><span class="nm">' + esc(c) + '<span class="pct">' + Math.round(p) + '%</span></span><span class="amt">' + money(v) + '</span>' +
+        '<span class="track"><i style="width:' + (v / top * 100).toFixed(1) + '%"></i></span></div>';
+    }).join('') : '<div class="empty"><b>No spending yet</b>for ' + esc(periodLabel()) + '</div>';
+    // coming up
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var soon = bills.filter(function(b){ return b.daysUntil >= 0 && b.daysUntil <= 14; }).sort(function(a, b){ return a.daysUntil - b.daysUntil; });
+    $('soon').innerHTML = soon.length ? soon.map(billRow).join('') : '<div class="empty" style="padding:14px">Nothing due in the next two weeks.</div>';
+    $('startCard').hidden = all.length > 0;
+  }
+  function niceMax(v){ var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+  // bar hover / tap
+  var tip = $('tip');
+  $('bars').addEventListener('mousemove', function(e){
+    var b = e.target.closest('.b'); if (!b) { tip.style.opacity = 0; return; }
+    tip.textContent = MONTHS_L[+b.dataset.m] + ' ' + b.dataset.y + ': ' + money(+b.dataset.v) + ' spent';
+    tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 40) + 'px'; tip.style.opacity = 1;
+  });
+  $('bars').addEventListener('mouseleave', function(){ tip.style.opacity = 0; });
+  $('bars').addEventListener('click', function(e){ var b = e.target.closest('.b'); if (!b) return; S.mode = 'month'; S.y = +b.dataset.y; S.m = +b.dataset.m; $('modeSeg').children[0].classList.add('on'); $('modeSeg').children[1].classList.remove('on'); render(); });
+  $('cats').addEventListener('click', function(e){
+    var c = e.target.closest('.cat'); if (!c) return;
+    $('fCat').value = c.dataset.cat; $('fPeriod').value = S.mode === 'year' ? 'year' : 'month'; go('activity');
+  });
+
+  /* ---------- activity ---------- */
+  function buildCats(){
+    var cats = S.data.categories;
+    $('fCat').innerHTML = '<option value="">All categories</option>' + cats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
+    $('tCat').innerHTML = cats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
+  }
+  function acctName(id){ var a = (S.data.accounts || []).find(function(x){ return x.id === id; }); return a ? a.name + (a.mask ? ' ••' + a.mask : '') : ''; }
+  function renderActivity(){
+    var q = $('q').value.trim().toLowerCase(), per = $('fPeriod').value, cat = $('fCat').value, who = $('fWho').value, showHid = $('fHidden').checked;
+    var cutoff = per === '3m' ? new Date(now.getFullYear(), now.getMonth() - 2, 1) : null;
+    var list = tx().filter(function(t){
+      if (!showHid && t.hidden) return false;
+      if (per === 'month' && !inPeriod(t, S.y, S.m, S.mode)) return false;
+      if (per === 'year' && !inPeriod(t, S.y, 0, 'year')) return false;
+      if (cutoff && parse(t.date) < cutoff) return false;
+      if (cat && t.category !== cat) return false;
+      if (who === 'shared' ? t.who : who && t.who !== who) return false;
+      if (q && (t.name + ' ' + t.merchant + ' ' + t.note + ' ' + t.category + ' ' + Math.abs(t.amount).toFixed(2)).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    $('fPeriod').options[0].text = periodLabel();
+    if (!list.length) { $('txList').innerHTML = '<div class="empty"><b>Nothing here</b>Try a different search or period, or add something with +.</div>'; return; }
+    var out = [], day = '', shown = list.slice(0, 400);
+    shown.forEach(function(t){
+      if (t.date !== day) {
+        day = t.date;
+        var dayTotal = list.filter(function(x){ return x.date === day && !x.hidden && !NOT_SPENDING[x.category]; }).reduce(function(s, x){ return s + x.amount; }, 0);
+        var d = parse(day);
+        out.push('<div class="day"><span>' + d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: d.getFullYear() !== now.getFullYear() ? 'numeric' : undefined }) + '</span><span>' + (dayTotal ? money(dayTotal, true) : '') + '</span></div>');
+      }
+      var inn = t.amount < 0;
+      out.push('<div class="tx' + (t.hidden ? ' hid' : '') + '" data-id="' + esc(t.id) + '"><span class="em">' + (EMOJI[t.category] || '•') + (t.who ? '<i class="who ' + t.who + '"></i>' : '') + '</span>' +
+        '<span class="tx1"><div class="nm">' + esc(t.merchant || t.name) + (t.pending ? '<span class="tag">Pending</span>' : '') + (t.source === 'manual' ? '<span class="tag">By hand</span>' : '') + '</div>' +
+        '<div class="tsub">' + esc(t.category) + (acctName(t.account) ? ' · ' + esc(acctName(t.account)) : '') + (t.note ? ' · ' + esc(t.note) : '') + '</div></span>' +
+        '<span class="amt' + (inn ? ' in' : '') + '">' + (inn ? '+' + money(-t.amount, true) : money(t.amount, true)) + '</span></div>');
+    });
+    if (list.length > shown.length) out.push('<div class="empty" style="padding:14px">Showing the newest 400. Search or pick a period to narrow it down.</div>');
+    $('txList').innerHTML = out.join('');
+  }
+  ['q', 'fPeriod', 'fCat', 'fWho', 'fHidden'].forEach(function(id){ $(id).addEventListener(id === 'q' ? 'input' : 'change', renderActivity); });
+  $('txList').addEventListener('click', function(e){ var r = e.target.closest('.tx'); if (r) openTx(r.dataset.id); });
+
+  /* ---------- add / edit ---------- */
+  var editing = null, dir = 'out';
+  function setDir(d){ dir = d; [].forEach.call($('dirSeg').children, function(b){ b.classList.toggle('on', b.dataset.d === d); }); }
+  $('dirSeg').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b || (editing && editing.source !== 'manual')) return; setDir(b.dataset.d); if (b.dataset.d === 'in' && !editing) $('tCat').value = 'Income'; });
+  function openTx(id){
+    var t = id ? tx().find(function(x){ return x.id === id; }) : null;
+    editing = t;
+    var manual = !t || t.source === 'manual';
+    $('txTitle').textContent = !t ? 'Add by hand' : manual ? 'Edit' : (t.merchant || t.name);
+    setDir(t && t.amount < 0 ? 'in' : 'out');
+    $('tAmt').value = t ? Math.abs(t.amount).toFixed(2) : ''; $('tAmt').disabled = !manual;
+    $('tName').value = t ? (t.merchant || t.name) : ''; $('tName').disabled = !manual;
+    $('tCat').value = t ? t.category : 'Other';
+    $('tDate').value = t ? t.date : ymd(new Date()); $('tDate').disabled = !manual;
+    $('tWho').value = t ? t.who : ''; $('tNote').value = t ? t.note : '';
+    $('tHide').checked = !!(t && t.hidden); $('hideWrap').hidden = !t;
+    $('rememberWrap').hidden = !t || manual; $('rememberTxt').textContent = 'Always use this category for ' + (t ? (t.merchant || t.name) : 'this merchant');
+    $('tDelete').hidden = !t || !manual; $('tBankNote').hidden = manual;
+    $('txModal').hidden = false;
+    if (!t) setTimeout(function(){ $('tAmt').focus(); }, 60);
+  }
+  document.addEventListener('click', function(e){
+    if (e.target.closest('[data-add]')) openTx(null);
+    var g = e.target.closest('[data-go]'); if (g) go(g.dataset.go);
+    if (e.target.closest('[data-close]') || e.target.classList.contains('modal')) { $('txModal').hidden = true; $('acModal').hidden = true; }
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { $('txModal').hidden = true; $('acModal').hidden = true; } });
+  $('txForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var amt = Math.abs(parseFloat(String($('tAmt').value).replace(/[$,\s]/g, '')) || 0) * (dir === 'in' ? -1 : 1);
+    var fields = { category: $('tCat').value, who: $('tWho').value, note: $('tNote').value.trim() };
+    if (!editing) {
+      if (!amt) { toast('Enter an amount'); return; }
+      if (!$('tName').value.trim()) { toast('Say what it was'); return; }
+      var t = { date: $('tDate').value, name: $('tName').value.trim(), amount: amt, category: fields.category, who: fields.who, note: fields.note };
+      $('tSave').disabled = true;
+      authed('addTransaction', t).then(function(r){
+        S.data.tx.push([r.id, t.date, t.name, t.name, t.amount, t.category, '', 'manual', t.who, t.note, false, false]);
+        $('txModal').hidden = true; render(); toast('Added');
+      }).catch(function(err){ toast(err.message); }).then(function(){ $('tSave').disabled = false; });
+      return;
+    }
+    fields.hidden = $('tHide').checked;
+    if (editing.source === 'manual') { fields.name = $('tName').value.trim(); fields.amount = amt; fields.date = $('tDate').value; }
+    var remember = !$('rememberWrap').hidden && $('tRemember').checked && fields.category !== editing.category;
+    var row = S.data.tx.find(function(r){ return r[0] === editing.id; });
+    $('tSave').disabled = true;
+    authed('updateTransaction', editing.id, fields, remember).then(function(res){
+      if (row) { row[5] = fields.category; row[8] = fields.who; row[9] = fields.note; row[11] = fields.hidden; if ('name' in fields) { row[2] = row[3] = fields.name; row[4] = fields.amount; row[1] = fields.date; } }
+      if (remember) { var key = String(editing.merchant || '').toLowerCase(); S.data.tx.forEach(function(r){ if (r[7] !== 'manual' && String(r[3]).toLowerCase() === key) r[5] = fields.category; }); }
+      $('txModal').hidden = true; render(); toast(res.alsoChanged ? 'Saved · updated ' + res.alsoChanged + ' more' : 'Saved');
+    }).catch(function(err){ toast(err.message); }).then(function(){ $('tSave').disabled = false; });
+  });
+  $('tDelete').addEventListener('click', function(){
+    if (!editing || !confirm('Delete this transaction? This can’t be undone.')) return;
+    authed('deleteTransaction', editing.id).then(function(){
+      S.data.tx = S.data.tx.filter(function(r){ return r[0] !== editing.id; }); $('txModal').hidden = true; render(); toast('Deleted');
+    }).catch(function(err){ toast(err.message); });
+  });
+
+  /* ---------- budgets ---------- */
+  var DEFAULT_BUDGET_CATS = ['Groceries', 'Dining', 'Shopping', 'Gas', 'Entertainment', 'Subscriptions', 'Personal care', 'Home'];
+  function avgByCat(months){
+    var out = {}, all = tx();
+    for (var k = 1; k <= months; k++) {
+      var d = new Date(now.getFullYear(), now.getMonth() - k, 1), T = totals(all.filter(function(t){ return inPeriod(t, d.getFullYear(), d.getMonth(), 'month'); }));
+      Object.keys(T.byCat).forEach(function(c){ out[c] = (out[c] || 0) + T.byCat[c] / months; });
+    }
+    return out;
+  }
+  function renderBudgets(){
+    var my = S.mode === 'year' ? [now.getFullYear(), now.getMonth()] : [S.y, S.m];
+    $('bLbl').textContent = MONTHS_L[my[1]] + ' ' + my[0];
+    var T = totals(tx().filter(function(t){ return inPeriod(t, my[0], my[1], 'month'); }));
+    var bud = S.data.budgets || [];
+    var d = new Date(), isNow = my[0] === d.getFullYear() && my[1] === d.getMonth();
+    var daysIn = new Date(my[0], my[1] + 1, 0).getDate(), dayNow = isNow ? d.getDate() : daysIn;
+    if (!bud.length) {
+      $('bTotal').innerHTML = '<h3>No budgets yet</h3><p class="muted" style="margin:0 0 12px">Set a monthly limit for the categories you care about, like groceries or dining out.</p><button class="btn primary" id="bStart">Set up budgets</button>';
+      $('bList').hidden = true; $('bStart').onclick = openBudgetEditor; return;
+    }
+    $('bList').hidden = false;
+    var lim = bud.reduce(function(s, b){ return s + b.limit; }, 0), sp = bud.reduce(function(s, b){ return s + Math.max(0, T.byCat[b.category] || 0); }, 0);
+    var pct = lim ? sp / lim : 0, pace = dayNow / daysIn;
+    $('bTotal').innerHTML = '<div class="row" style="align-items:baseline"><span class="big">' + money(lim - sp) + '</span><span class="muted">' + (lim - sp >= 0 ? 'left of ' : 'over ') + money(lim) + '</span></div>' +
+      '<div class="bud ' + (pct > 1 ? 'over' : pct > pace + .1 ? 'near' : '') + '" style="border:0;padding:6px 0 0"><div class="track"><i style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="note">' + money(sp) + ' spent in budgeted categories' + (isNow ? ' · ' + (daysIn - dayNow) + ' days left in the month' : '') + '</div></div>';
+    var rows = bud.slice().sort(function(a, b){ return (T.byCat[b.category] || 0) / b.limit - (T.byCat[a.category] || 0) / a.limit; }).map(function(b){
+      var s = Math.max(0, T.byCat[b.category] || 0), p = s / b.limit, cls = p > 1 ? 'over' : (p > pace + .1 || p >= .9) ? 'near' : '';
+      return '<div class="bud ' + cls + '"><div class="top"><span>' + (EMOJI[b.category] || '') + '</span><b>' + esc(b.category) + '</b><span class="r"><strong>' + money(s) + '</strong> of ' + money(b.limit) + '</span></div>' +
+        '<div class="track"><i style="width:' + Math.min(100, p * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="note">' + (p > 1 ? 'Over by ' + money(s - b.limit) : money(b.limit - s) + ' left') + (cls === 'near' && p <= 1 ? ' · spending faster than the month' : '') + '</div></div>';
+    });
+    var extra = Object.keys(T.byCat).filter(function(c){ return T.byCat[c] > 0.5 && !bud.some(function(b){ return b.category === c; }); }).sort(function(a, b){ return T.byCat[b] - T.byCat[a]; });
+    $('bList').innerHTML = '<h3>By category</h3>' + rows.join('') +
+      (extra.length ? '<h3 style="margin-top:18px">No budget set<small>this month</small></h3>' + extra.map(function(c){ return '<div class="bud"><div class="top"><span>' + (EMOJI[c] || '') + '</span><b>' + esc(c) + '</b><span class="r"><strong>' + money(T.byCat[c]) + '</strong></span></div></div>'; }).join('') : '');
+  }
+  function openBudgetEditor(){
+    var cur = {}; (S.data.budgets || []).forEach(function(b){ cur[b.category] = b.limit; });
+    var list = S.data.categories.filter(function(c){ return !NOT_SPENDING[c]; });
+    $('bInputs').innerHTML = list.map(function(c){ return '<label for="bi_' + c.replace(/\W/g, '') + '">' + (EMOJI[c] || '') + ' ' + esc(c) + '</label><input id="bi_' + c.replace(/\W/g, '') + '" data-cat="' + esc(c) + '" inputmode="numeric" placeholder="—" value="' + (cur[c] || '') + '">'; }).join('');
+    $('bEditor').hidden = false; $('bEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('bEdit').onclick = openBudgetEditor;
+  $('bAvg').onclick = function(){
+    var avg = avgByCat(3);
+    [].forEach.call($('bInputs').querySelectorAll('input'), function(i){ var v = avg[i.dataset.cat]; if (v > 5 && !i.value) i.value = Math.ceil(v / 10) * 10; });
+    toast('Filled in from the last 3 months');
+  };
+  $('bSave').onclick = function(){
+    var list = [].map.call($('bInputs').querySelectorAll('input'), function(i){ return { category: i.dataset.cat, limit: parseFloat(String(i.value).replace(/[$,]/g, '')) || 0 }; }).filter(function(b){ return b.limit > 0; });
+    authed('saveBudgets', list).then(function(){ S.data.budgets = list; $('bEditor').hidden = true; render(); toast('Budgets saved'); }).catch(function(err){ toast(err.message); });
+  };
+
+  /* ---------- bills (repeating charges) ---------- */
+  function mkey(s){ return String(s || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '); }
+  function detectBills(){
+    var dismissed = JSON.parse(store('bills_hidden_v1') || '{}');
+    var groups = {}, since = new Date(now.getFullYear() - 1, now.getMonth() - 1, 1);
+    tx().forEach(function(t){
+      if (t.hidden || t.amount <= 0 || NOT_SPENDING[t.category] || t.pending) return;
+      if (parse(t.date) < since) return;
+      var k = mkey(t.merchant || t.name); if (!k) return;
+      (groups[k] = groups[k] || []).push(t);
+    });
+    var out = [], today = new Date(); today.setHours(0, 0, 0, 0);
+    Object.keys(groups).forEach(function(k){
+      if (dismissed[k]) return;
+      var g = groups[k].sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+      // one charge per period: merge charges within 3 days
+      var pts = []; g.forEach(function(t){ var d = parse(t.date); if (pts.length && (d - pts[pts.length - 1].d) / 864e5 < 4) pts[pts.length - 1].a += t.amount; else pts.push({ d: d, a: t.amount, t: t }); });
+      if (pts.length < 2) return;
+      var gaps = []; for (var i = 1; i < pts.length; i++) gaps.push((pts[i].d - pts[i - 1].d) / 864e5);
+      gaps.sort(function(a, b){ return a - b; });
+      var gap = gaps[Math.floor(gaps.length / 2)];
+      var kind = gap >= 6 && gap <= 8 ? ['Weekly', 7, 4.33] : gap >= 13 && gap <= 16 ? ['Every 2 weeks', 14, 2.17] : gap >= 26 && gap <= 35 ? ['Monthly', 30.4, 1] : gap >= 85 && gap <= 97 ? ['Every 3 months', 91, 1 / 3] : gap >= 350 && gap <= 380 ? ['Yearly', 365, 1 / 12] : null;
+      if (!kind) return;
+      var need = kind[1] >= 300 ? 2 : kind[1] >= 80 ? 2 : 3;
+      if (pts.length < need) return;
+      var amts = pts.map(function(p){ return p.a; }).sort(function(a, b){ return a - b; }), med = amts[Math.floor(amts.length / 2)];
+      var steady = pts.slice(-4).every(function(p){ return Math.abs(p.a - med) <= Math.max(3, med * .25); });
+      var last = pts[pts.length - 1];
+      if (!steady && last.t.category !== 'Subscriptions') return;
+      var lateBy = (today - last.d) / 864e5 - kind[1];
+      if (lateBy > Math.max(10, kind[1] * .5)) return;   // stopped
+      var next = new Date(last.d.getTime() + kind[1] * 864e5); next.setHours(0, 0, 0, 0);
+      out.push({ key: k, name: last.t.merchant || last.t.name, category: last.t.category, amount: last.a, kind: kind[0], monthly: last.a * kind[2],
+        next: next, daysUntil: Math.round((next - today) / 864e5), count: pts.length });
+    });
+    return out.sort(function(a, b){ return a.next - b.next; });
+  }
+  function billRow(b){
+    var when = b.daysUntil < 0 ? 'Due any day' : b.daysUntil === 0 ? 'Due today' : b.daysUntil === 1 ? 'Tomorrow' : b.daysUntil <= 7 ? 'In ' + b.daysUntil + ' days' : b.next.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return '<div class="bill"><span class="em">' + (EMOJI[b.category] || '🔁') + '</span><span class="b1"><div class="nm">' + esc(b.name) + '</div><div class="tsub">' + b.kind + ' · ' + esc(b.category) + '</div></span>' +
+      '<span class="amt">' + money(b.amount, true) + '<small class="' + (b.daysUntil <= 3 ? 'soon' : '') + '">' + when + '</small></span>' +
+      (S.tab === 'bills' ? '<button class="x" data-unbill="' + esc(b.key) + '" title="Not a bill" aria-label="Not a bill">✕</button>' : '') + '</div>';
+  }
+  function renderBills(){
+    var bills = detectBills(), m = bills.reduce(function(s, b){ return s + b.monthly; }, 0);
+    var subs = bills.filter(function(b){ return b.category === 'Subscriptions'; });
+    $('billOv').innerHTML = stat(IC.cal, 'Per month', money(m), '<span class="nt">' + bills.length + ' bills & subscriptions</span>') +
+      stat(IC.cal, 'Per year', money(m * 12), '') +
+      stat(IC.card, 'Subscriptions', money(subs.reduce(function(s, b){ return s + b.monthly; }, 0)), '<span class="nt">' + subs.length + ' a month</span>') +
+      stat(IC.out, 'Due this week', money(bills.filter(function(b){ return b.daysUntil <= 7; }).reduce(function(s, b){ return s + b.amount; }, 0)), '');
+    $('billList').innerHTML = bills.length ? bills.map(billRow).join('') : '<div class="empty"><b>No repeating charges found yet</b>They show up after a charge repeats a couple of times. Connecting a bank fills this in fastest.</div>';
+  }
+  $('billList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-unbill]'); if (!b) return;
+    var d = JSON.parse(store('bills_hidden_v1') || '{}'); d[b.dataset.unbill] = 1; store('bills_hidden_v1', JSON.stringify(d)); render(); toast('Removed from bills');
+  });
+
+  /* ---------- accounts & net worth ---------- */
+  var KIND = { depository: 'Cash', investment: 'Investments', property: 'Property', credit: 'Credit cards', loan: 'Loans', other: 'Other' };
+  function renderAccounts(){
+    var acs = (S.data.accounts || []).filter(function(a){ return !a.hidden; });
+    var assets = 0, debts = 0;
+    acs.forEach(function(a){ var b = a.balance || 0; if (a.type === 'credit' || a.type === 'loan') debts += b; else assets += b; });
+    $('nwOv').innerHTML = stat(IC.net, 'Net worth', money(assets - debts), '') + stat(IC.bank, 'You have', money(assets), '') + stat(IC.card, 'You owe', money(debts), '') +
+      stat(IC.bank, 'Accounts', String(acs.length), '<span class="nt">' + (S.data.banks || []).length + ' banks connected</span>');
+    var groups = {};
+    acs.forEach(function(a){ var k = KIND[a.type] || 'Other'; (groups[k] = groups[k] || []).push(a); });
+    $('acctList').innerHTML = acs.length ? ['Cash', 'Credit cards', 'Investments', 'Loans', 'Property', 'Other'].filter(function(k){ return groups[k]; }).map(function(k){
+      return '<div class="day"><span>' + k + '</span><span>' + money(groups[k].reduce(function(s, a){ return s + (a.balance || 0); }, 0)) + '</span></div>' +
+        groups[k].map(function(a){
+          var owed = a.type === 'credit' || a.type === 'loan';
+          return '<div class="acct" ' + (a.source === 'manual' ? 'data-acct="' + esc(a.id) + '" style="cursor:pointer"' : '') + '><span class="b1"><div class="nm">' + esc(a.name) + (a.mask ? ' <span class="muted">••' + esc(a.mask) + '</span>' : '') + '</div>' +
+            '<div class="tsub">' + esc(a.institution) + (a.updated ? ' · updated ' + ago(a.updated) : '') + (owed && a.limit ? ' · limit ' + money(a.limit) : '') + '</div></span>' +
+            '<span class="amt' + (owed && a.balance > 0 ? ' neg' : '') + '">' + money(a.balance, true) + '</span></div>';
+        }).join('');
+    }).join('') : '<div class="empty"><b>No accounts yet</b>Connect a bank, or add accounts by hand to track your net worth.</div>';
+    $('syncLbl').textContent = S.data.lastSync ? 'synced ' + ago(S.data.lastSync) : '';
+    var banks = S.data.banks || [];
+    $('bankCard').hidden = !banks.length;
+    $('bankList').innerHTML = banks.map(function(b){
+      return '<div class="bank"><span class="b1"><b>' + esc(b.institution) + '</b> ' + (b.who ? '<i class="who ' + b.who + '" style="display:inline-block;width:10px;height:10px;border-radius:50%"></i>' : '') +
+        (b.error ? '<div class="warn">' + esc(b.error) + '</div>' : '<div class="muted" style="font-size:13px">Connected</div>') + '</span>' +
+        (b.error ? '<button class="btn sm primary" data-fix="' + esc(b.itemId) + '">Reconnect</button>' : '') +
+        '<button class="btn sm" data-unlink="' + esc(b.itemId) + '">Disconnect</button></div>';
+    }).join('');
+    var env = S.data.plaid;
+    $('plaidState').textContent = env ? (env === 'production' ? 'real banks' : 'test banks (Sandbox)') : 'not set up yet';
+    $('plaidHelp').hidden = !!env && env === 'production';
+    $('connectBank').textContent = env === 'sandbox' ? '＋ Connect a test bank' : '＋ Connect a bank';
+    $('sheetLink').href = S.data.sheetUrl || '#';
+  }
+  function ago(ms){ var m = Math.round((Date.now() - ms) / 6e4); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; }
+  $('syncBtn').onclick = function(){
+    if (!(S.data.banks || []).length) { toast('Connect a bank first'); return; }
+    this.disabled = true; var me_ = this;
+    authed('syncNow').then(function(r){ toast(r.busy ? 'Already syncing — try again in a minute' : 'Synced' + (r.added ? ' · ' + r.added + ' new' : '') + (r.errors && r.errors.length ? ' · ' + r.errors[0] : '')); return load(); })
+      .catch(function(err){ toast(err.message); }).then(function(){ me_.disabled = false; });
+  };
+  $('bankList').addEventListener('click', function(e){
+    var u = e.target.closest('[data-unlink]'), f = e.target.closest('[data-fix]');
+    if (u && confirm('Disconnect this bank? Its past transactions stay; new ones stop coming in.')) authed('removeBank', u.dataset.unlink).then(function(){ toast('Disconnected'); load(); }).catch(function(err){ toast(err.message); });
+    if (f) openPlaid(f.dataset.fix);
+  });
+  // accounts by hand
+  var acEditing = null;
+  function openAc(a){
+    acEditing = a || null;
+    $('aName').value = a ? a.name : ''; $('aType').value = a ? a.type : 'depository'; $('aBal').value = a ? a.balance : ''; $('aHide').hidden = !a;
+    $('acModal').hidden = false;
+  }
+  $('addAcct').onclick = function(){ openAc(null); };
+  $('acctList').addEventListener('click', function(e){ var r = e.target.closest('[data-acct]'); if (r) openAc(S.data.accounts.find(function(a){ return a.id === r.dataset.acct; })); });
+  $('acForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var a = { id: acEditing ? acEditing.id : '', name: $('aName').value.trim() || 'Account', type: $('aType').value, balance: parseFloat(String($('aBal').value).replace(/[$,]/g, '')) || 0, who: '' };
+    authed('saveManualAccount', a).then(function(){ $('acModal').hidden = true; toast('Saved'); return load(); }).catch(function(err){ toast(err.message); });
+  });
+  $('aHide').onclick = function(){ if (acEditing) authed('hideAccount', acEditing.id, true).then(function(){ $('acModal').hidden = true; toast('Removed'); return load(); }); };
+
+  // Plaid keys
+  $('plaidForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    authed('savePlaidKeys', $('pcId').value.trim(), $('pcSecret').value.trim(), $('pcEnv').value)
+      .then(function(r){ $('pcSecret').value = ''; S.data.plaid = r.plaid; render(); toast('Plaid keys saved · ' + (r.plaid === 'production' ? 'real banks' : 'test banks')); })
+      .catch(function(err){ toast(err.message); });
+  });
+  $('passForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    authed('changePasscode', $('oldPass').value, $('newPass').value).then(function(r){ S.token = r.token; store('spend_token', r.token); $('oldPass').value = $('newPass').value = ''; toast('Passcode changed · other devices are signed out'); })
+      .catch(function(err){ toast(err.message); });
+  });
+
+  /* ---------- Plaid Link ("Connect a bank") ---------- */
+  function plaidScript(){
+    return new Promise(function(ok, bad){
+      if (window.Plaid) return ok();
+      var s = document.createElement('script'); s.src = 'https://cdn.plaid.com/link/v2/stable/link-initialize.js'; s.onload = ok; s.onerror = function(){ bad(new Error('Could not load Plaid')); };
+      document.head.appendChild(s);
+    });
+  }
+  function redirectUri(){ return location.origin + location.pathname; }
+  function openPlaid(updateItemId, receivedRedirect){
+    if (!S.data.plaid) { toast('Add your Plaid keys first (below)'); $('plaidCard').scrollIntoView({ behavior: 'smooth' }); return; }
+    var tokenP = receivedRedirect ? Promise.resolve({ linkToken: store('plaid_link_token') }) : authed('createLinkToken', redirectUri(), updateItemId || '');
+    Promise.all([tokenP, plaidScript()]).then(function(r){
+      var lt = r[0].linkToken; store('plaid_link_token', lt); store('plaid_update', updateItemId || '');
+      var cfg = {
+        token: lt,
+        onSuccess: function(publicToken, meta){
+          store('plaid_link_token', null);
+          if (store('plaid_update')) { toast('Reconnected'); authed('syncNow').then(load); return; }
+          toast('Connecting… pulling in your transactions');
+          authed('exchangePublicToken', publicToken, meta && meta.institution ? meta.institution.name : 'Bank', me())
+            .then(function(res){ toast(res.note ? 'Connected · ' + res.note : 'Connected! Transactions are coming in.'); return load(); })
+            .catch(function(err){ toast(err.message); });
+        },
+        onExit: function(err){ if (err && err.display_message) toast(err.display_message); }
+      };
+      if (receivedRedirect) cfg.receivedRedirectUri = location.href;
+      Plaid.create(cfg).open();
+    }).catch(function(err){ toast(err.message); });
+  }
+  $('connectBank').onclick = function(){ openPlaid(''); };
+
+  /* ---------- tabs ---------- */
+  function go(t){
+    S.tab = t;
+    ['overview', 'activity', 'budgets', 'bills', 'accounts'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t); });
+    document.querySelectorAll('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); });
+    document.querySelectorAll('.bnav [data-k]').forEach(function(b){ var on = b.dataset.k === t; b.classList.toggle('on', on); });
+    store('spend_tab', t); document.body.dataset.tab = t;
+    render(); window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll('.tabs button').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.tab); }); });
+  function render(){
+    if (!S.data) return;
+    var t = S.tab;
+    if (t === 'overview') renderOverview(); else if (t === 'activity') renderActivity(); else if (t === 'budgets') renderBudgets(); else if (t === 'bills') renderBills(); else renderAccounts();
+  }
+
+  /* ---------- colors & theme (shared with the other apps) ---------- */
+  function syncJ(){ var on = document.documentElement.classList.contains('jenni'); $('jenniBtn').textContent = on ? '💚 Will' : '💜 Jenni'; }
+  $('jenniBtn').addEventListener('click', function(){ var on = !document.documentElement.classList.contains('jenni'); document.documentElement.classList.toggle('jenni', on); store('jenni_v1', on ? '1' : '0'); syncJ(); render(); });
+  syncJ();
+  function themeChoice(){ var t = store('theme_v1'); return t === 'light' || t === 'dark' ? t : 'auto'; }
+  function applyTheme(){
+    var t = themeChoice(), dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    document.querySelectorAll('#themeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.theme === t); });
+  }
+  document.querySelectorAll('#themeSeg button').forEach(function(b){ b.addEventListener('click', function(){ store('theme_v1', b.dataset.theme); applyTheme(); }); });
+  applyTheme();
+
+  /* ---------- start ---------- */
+  document.body.dataset.tab = S.tab;
+  var t0 = store('spend_tab'); if (t0 && $('tab-' + t0)) { S.tab = t0; document.body.dataset.tab = t0; document.querySelectorAll('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t0); }); ['overview', 'activity', 'budgets', 'bills', 'accounts'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t0); }); }
+  if (!API) { $('setupNeeded').hidden = false; return; }
+  S.token = store('spend_token');
+  var oauth = /[?&]oauth_state_id=/.test(location.search);
+  call('status').then(function(st){
+    if (!st.passcodeSet) return showLock(true);
+    if (!S.token) return showLock(false);
+    return load().then(function(){ if (oauth && S.data) openPlaid(store('plaid_update') || '', true); });
+  }).catch(function(err){ $('loading').hidden = true; $('setupNeeded').hidden = false; $('setupNeeded').querySelector('p').textContent = err.message; });
+  window.SPEND = S;   // for testing
+})();

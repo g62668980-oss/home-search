@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spending</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111114">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script>
+  (function(){ var t = null, j = null; try { t = localStorage.getItem('theme_v1'); j = localStorage.getItem('jenni_v1'); } catch (e) {}
+    var dark = t === 'dark' || ((!t || t === 'auto') && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
+</script>
+<script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
+<link rel="stylesheet" href="../theme.css?v=202612040100">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 130px}
+  .hidden{display:none!important}
+  .card{background:var(--card);border-radius:var(--r-card,22px);padding:18px;box-shadow:0 1px 2px var(--shadow2),0 8px 24px var(--shadow);margin-bottom:14px}
+  :root.dark .card{border:1px solid var(--line);box-shadow:none}
+  .card h3{margin:0 0 12px;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  .card h3 small{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .grid2{display:grid;gap:14px}
+  @media (min-width:900px){ .grid2{grid-template-columns:1.25fr 1fr} }
+  button,input,select,textarea{font:inherit;color:inherit}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:650;cursor:pointer;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .btn.dark{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .btn.sm{height:36px;padding:0 13px;font-size:14px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn svg{width:18px;height:18px}
+  .row{display:flex;align-items:center;gap:10px}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .field label{font-size:13.5px;font-weight:600;color:var(--muted)}
+  .field input,.field select,.field textarea{height:46px;border-radius:14px;border:1px solid var(--input-line,var(--line));background:var(--input,var(--chip));padding:0 14px;font-size:16px;width:100%}
+  .field textarea{height:76px;padding:10px 14px;resize:vertical}
+  .seg2{display:inline-flex;background:var(--chip);border-radius:14px;padding:4px;gap:4px}
+  .seg2 button{border:0;background:transparent;border-radius:11px;height:36px;padding:0 14px;font-weight:650;font-size:14px;cursor:pointer;color:var(--muted)}
+  .seg2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--shadow2)}
+  :root.dark .seg2 button.on{background:var(--ink);color:var(--card)}
+
+  /* lock */
+  .lock{max-width:420px;margin:40px auto;text-align:center}
+  .lock .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+  .lock .ic svg{width:30px;height:30px}
+  .lock h2{margin:0 0 6px;font-size:22px}
+  .lock p{margin:0 0 18px;color:var(--muted);font-size:15px}
+  .lock input{text-align:center;letter-spacing:.2em;font-size:20px}
+  .err{color:var(--down);font-size:14px;min-height:20px;margin:4px 0 10px}
+
+  /* period bar */
+  .period{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px}
+  .stepper{display:flex;align-items:center;gap:4px;margin-left:auto}
+  .stepper b{min-width:128px;text-align:center;font-size:16px}
+  .stepper button{width:38px;height:38px;border-radius:50%;border:0;background:var(--card);cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 2px var(--shadow2)}
+  :root.dark .stepper button{border:1px solid var(--line)}
+  .stepper button svg{width:18px;height:18px}
+
+  /* bar chart */
+  .bars{position:relative;height:190px;display:flex;align-items:flex-end;gap:6px;padding:22px 0 26px}
+  .bars .b{flex:1;min-width:0;position:relative;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+  .bars .b i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--accent) 30%,transparent);min-height:2px;transition:background .15s}
+  .bars .b.on i{background:var(--accent)}
+  .bars .b:hover i{background:color-mix(in srgb,var(--accent) 60%,transparent)}
+  .bars .b.on:hover i{background:var(--accent)}
+  .bars .b span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+  .bars .b.on span{color:var(--ink);font-weight:700}
+  .bars .b em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink)}
+  .bars .grid{position:absolute;left:0;right:0;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted)}
+  .bars .grid span{position:absolute;right:0;top:-15px;background:var(--card);padding-left:4px}
+  .tip{position:fixed;z-index:6000;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:7px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .1s}
+
+  /* category bars */
+  .cats{display:flex;flex-direction:column;gap:10px}
+  .cat{display:grid;grid-template-columns:34px 1fr auto;gap:4px 10px;align-items:center;cursor:pointer;border-radius:12px;padding:4px}
+  .cat:hover{background:var(--chip)}
+  .cat .em{grid-row:1/3;width:34px;height:34px;border-radius:11px;background:var(--chip);display:grid;place-items:center;font-size:17px}
+  .cat .nm{font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat .amt{font-weight:700;font-size:15px;text-align:right}
+  .cat .track{grid-column:2/4;height:7px;border-radius:4px;background:var(--chip);overflow:hidden}
+  .cat .track i{display:block;height:100%;border-radius:4px;background:var(--tone2,var(--accent))}
+  .cat .pct{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+
+  /* transactions */
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toolbar .q{flex:1 1 200px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px;min-width:0}
+  .toolbar select{height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:15px;max-width:48%}
+  .day{font-size:13px;font-weight:700;color:var(--muted);margin:16px 4px 6px;display:flex;justify-content:space-between}
+  .tx{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:14px;cursor:pointer}
+  .tx:hover{background:var(--chip)}
+  .tx .em{flex:none;width:40px;height:40px;border-radius:13px;background:var(--chip);display:grid;place-items:center;font-size:19px;position:relative}
+  .tx .em .who{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;border:2px solid var(--card)}
+  .who.will{background:var(--will)} .who.jenni{background:var(--jenni)}
+  .tx .tx1{flex:1;min-width:0}
+  .tx .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .tsub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .amt{font-weight:700;font-size:15px;white-space:nowrap}
+  .tx .amt.in{color:var(--up)}
+  .tx.hid{opacity:.45}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--chip);color:var(--muted);margin-left:6px;vertical-align:1px}
+  .empty{text-align:center;padding:30px 10px;color:var(--muted)}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+  .fab{position:fixed;right:18px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:1400;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
+  .fab svg{width:26px;height:26px}
+  body:not(.unlocked) .fab{display:none}
+
+  /* budgets */
+  .bud{padding:10px 0;border-bottom:1px solid var(--line)}
+  .bud:last-child{border-bottom:0}
+  .bud .top{display:flex;align-items:baseline;gap:8px}
+  .bud .top b{font-size:15px}
+  .bud .top span{font-size:14px;color:var(--muted)}
+  .bud .top span strong{color:var(--ink)}
+  .bud .track{height:10px;border-radius:5px;background:var(--chip);overflow:hidden;margin-top:7px}
+  .bud .track i{display:block;height:100%;border-radius:5px;background:var(--tone1)}
+  .bud.near .track i{background:var(--tone2)}
+  .bud.over .track i{background:var(--tone3)}
+  .bud .note{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .bud.over .note{color:var(--ink);font-weight:600}
+  .budEdit{display:grid;grid-template-columns:1fr 130px;gap:8px 12px;align-items:center}
+  .budEdit input{height:40px;border-radius:12px;border:1px solid var(--line);background:var(--input,var(--chip));padding:0 12px;font-size:16px;width:100%}
+  .big{font-size:30px;font-weight:800;letter-spacing:-.03em}
+
+  /* bills */
+  .bill{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .bill:last-child{border-bottom:0}
+  .bill .em{width:40px;height:40px;border-radius:13px;background:var(--chip);display:grid;place-items:center;font-size:19px;flex:none}
+  .bill .b1{flex:1;min-width:0}
+  .bill .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bill .tsub{font-size:13px;color:var(--muted)}
+  .bill .amt{text-align:right;font-weight:700}
+  .bill .amt small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+  .bill .amt small.soon{color:var(--accent)}
+  .bill .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;font-size:15px}
+
+  /* accounts */
+  .acct{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .acct:last-child{border-bottom:0}
+  .acct .b1{flex:1;min-width:0}
+  .acct .nm{font-weight:600}
+  .acct .tsub{font-size:13px;color:var(--muted)}
+  .acct .amt{font-weight:700;text-align:right}
+  .acct .amt.neg{color:var(--down)}
+  .bank{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .bank:last-child{border-bottom:0}
+  .bank .b1{flex:1}
+  .bank .warn{font-size:13px;color:var(--down)}
+  .steps{margin:0 0 14px;padding-left:20px;color:var(--muted);font-size:14.5px}
+  .steps li{margin-bottom:6px}
+  .steps b{color:var(--ink)}
+
+  /* modal sheet */
+  .modal{position:fixed;inset:0;z-index:5000;background:rgba(10,10,14,.45);display:flex;align-items:flex-end;justify-content:center}
+  .modal[hidden]{display:none}
+  .modal .box{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:700px){ .modal{align-items:center} .modal .box{border-radius:26px} }
+  @keyframes up{from{transform:translateY(30px);opacity:.5}}
+  .modal h2{margin:0 0 14px;font-size:20px;display:flex;align-items:center}
+  .modal h2 button{margin-left:auto;border:0;background:var(--chip);width:34px;height:34px;border-radius:50%;cursor:pointer}
+  .amtIn{display:flex;align-items:center;gap:6px;font-size:34px;font-weight:800;margin:4px 0 14px}
+  .amtIn input{border:0;background:none;font-size:34px;font-weight:800;width:100%;outline:none}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14.5px;margin:4px 0 12px}
+  .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:7000;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{padding:40px;text-align:center;color:var(--muted)}
+  /* fixes */
+  .tx .nm,.bill .nm,.acct .nm{line-height:1.3}
+  .tx .tsub,.bill .tsub,.acct .tsub{line-height:1.35;margin-top:2px}
+  .card h3{flex-wrap:wrap;row-gap:2px}
+  .card h3 small{white-space:nowrap}
+  .bud .top span.r{margin-left:auto}
+  .bud .top span:not(.r){margin-left:0}
+  .ov .stat .d .up{color:var(--up);font-weight:700} .ov .stat .d .dn{color:var(--down);font-weight:700}
+  body[data-tab="budgets"] .fab,body[data-tab="bills"] .fab,body[data-tab="accounts"] .fab{display:none}
+</style>
+</head>
+<body data-nav="spending" data-root="../">
+<div class="wrap">
+  <header class="appHead">
+    <button type="button" class="chip menuChip" id="menuChip" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+    <div class="hello"><small data-greet>Hello</small><h1>Spending</h1></div>
+    <div class="headTools"><button class="jenniBtn" id="jenniBtn" type="button">💜 Jenni</button></div>
+  </header>
+  <div class="menuSheet" id="menuSheet" hidden>
+    <a class="msRow" href="../"><span class="msIc" data-ic="home"></span>Home</a>
+    <a class="msRow" href="../rentals/"><span class="msIc" data-ic="map"></span>Rental search</a>
+    <a class="msRow" href="../calculator/"><span class="msIc" data-ic="calc"></span>Rent calculator</a>
+    <div class="msLbl">Colors</div>
+    <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will">💚 Will</button><button type="button" data-who="jenni">💜 Jenni</button></div>
+    <div class="msLbl">Appearance</div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button><button type="button" data-theme="auto">Auto</button></div>
+    <button type="button" class="btn sm" id="lockNow" style="margin-top:12px;width:100%">🔒 Lock the app</button>
+  </div>
+
+  <div class="tabs" hidden>
+    <button data-tab="overview" class="on">Overview</button><button data-tab="activity">Activity</button><button data-tab="budgets">Budgets</button><button data-tab="bills">Bills</button><button data-tab="accounts">Accounts</button>
+  </div>
+
+  <!-- LOCK -->
+  <div id="lockView" class="card lock" hidden>
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2 id="lockTitle">Enter your passcode</h2>
+    <p id="lockText">Your spending is private. Enter the passcode you and Jenni share.</p>
+    <form id="lockForm">
+      <div class="field"><input type="password" id="pass1" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode"></div>
+      <div class="field" id="pass2wrap" hidden><input type="password" id="pass2" autocomplete="new-password" placeholder="Type it again" aria-label="Type the passcode again"></div>
+      <div class="err" id="lockErr"></div>
+      <button class="btn primary" type="submit" style="width:100%" id="lockGo">Unlock</button>
+    </form>
+  </div>
+  <div id="setupNeeded" class="card" hidden>
+    <h3>Almost ready</h3>
+    <p class="muted">The spending app’s private Google backend isn’t connected yet. Its link goes into <b>config.js</b> as <code>spending</code>.</p>
+  </div>
+  <div id="loading" class="loading" hidden>Loading your spending…</div>
+
+  <main id="app" hidden>
+    <!-- OVERVIEW -->
+    <section id="tab-overview">
+      <div class="period">
+        <div class="seg2" id="modeSeg"><button data-m="month" class="on">Month</button><button data-m="year">Year</button></div>
+        <div class="stepper"><button type="button" id="pPrev" aria-label="Earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pLbl"></b><button type="button" id="pNext" aria-label="Later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div>
+      <div class="ov" id="ov"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <div class="card"><h3 id="chartTitle">Spending by month<small id="chartSub"></small></h3><div class="bars" id="bars"></div></div>
+          <div class="card"><h3>Coming up<small>next 14 days</small></h3><div id="soon"></div></div>
+        </div>
+        <div class="card"><h3>Where it went<small id="catSub"></small></h3><div class="cats" id="cats"></div></div>
+      </div>
+      <div class="card" id="startCard" hidden>
+        <h3>Get started</h3>
+        <p class="muted" style="margin-top:0">Connect your bank so spending shows up on its own, or add things by hand with the + button.</p>
+        <div class="row" style="flex-wrap:wrap"><button class="btn primary" data-go="accounts">Connect a bank</button><button class="btn" data-add>Add by hand</button></div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="tab-activity" class="hidden">
+      <div class="toolbar">
+        <input class="q" id="q" type="search" placeholder="Search transactions" autocomplete="off">
+        <select id="fPeriod" aria-label="When"><option value="month">This period</option><option value="3m">Last 3 months</option><option value="year">This year</option><option value="all">Everything</option></select>
+        <select id="fCat" aria-label="Category"><option value="">All categories</option></select>
+        <select id="fWho" aria-label="Whose"><option value="">Everyone</option><option value="will">💚 Will</option><option value="jenni">💜 Jenni</option><option value="shared">Shared</option></select>
+        <label class="chk" style="margin:0"><input type="checkbox" id="fHidden"> Show hidden</label>
+      </div>
+      <div class="card" style="padding:8px 10px"><div id="txList"></div></div>
+    </section>
+
+    <!-- BUDGETS -->
+    <section id="tab-budgets" class="hidden">
+      <div class="period"><b id="bLbl" style="font-size:18px"></b><div class="row" style="margin-left:auto"><button class="btn sm" id="bEdit">Edit budgets</button></div></div>
+      <div class="card" id="bTotal"></div>
+      <div class="card" id="bList"></div>
+      <div class="card" id="bEditor" hidden>
+        <h3>Monthly limits<small>leave blank for no budget</small></h3>
+        <div class="budEdit" id="bInputs"></div>
+        <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" id="bAvg">Fill from my 3-month average</button><button class="btn primary" id="bSave" style="margin-left:auto">Save budgets</button></div>
+      </div>
+    </section>
+
+    <!-- BILLS -->
+    <section id="tab-bills" class="hidden">
+      <div class="ov" id="billOv"></div>
+      <div class="card" style="margin-top:14px"><h3>Bills & subscriptions<small>found from your repeat charges</small></h3><div id="billList"></div></div>
+      <p class="muted" style="font-size:13.5px;padding:0 6px">A charge shows here once it repeats on a regular schedule (weekly, monthly or yearly) at about the same amount. Tap ✕ if something isn’t really a bill.</p>
+    </section>
+
+    <!-- ACCOUNTS -->
+    <section id="tab-accounts" class="hidden">
+      <div class="ov" id="nwOv"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <div class="card"><h3>Accounts<small id="syncLbl"></small></h3><div id="acctList"></div>
+            <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="connectBank">＋ Connect a bank</button><button class="btn" id="addAcct">Add an account by hand</button><button class="btn" id="syncBtn">Sync now</button></div>
+          </div>
+          <div class="card" id="bankCard"><h3>Connected banks</h3><div id="bankList"></div></div>
+        </div>
+        <div>
+          <div class="card" id="plaidCard">
+            <h3>Bank connection (Plaid)<small id="plaidState"></small></h3>
+            <div id="plaidHelp">
+              <ol class="steps">
+                <li>Sign up at <b>dashboard.plaid.com</b> (free) with g62668980@gmail.com.</li>
+                <li>Open <b>Developers → Keys</b>. Copy your <b>client_id</b> and a <b>secret</b>.</li>
+                <li>Paste them here. Start with <b>Sandbox</b> (test banks). Switch to <b>Production</b> once Plaid approves real-bank access, using the Production secret.</li>
+              </ol>
+            </div>
+            <form id="plaidForm">
+              <div class="field"><label for="pcId">client_id</label><input id="pcId" autocomplete="off" spellcheck="false"></div>
+              <div class="field"><label for="pcSecret">secret</label><input id="pcSecret" type="password" autocomplete="off" spellcheck="false"></div>
+              <div class="field"><label for="pcEnv">Which banks</label><select id="pcEnv"><option value="sandbox">Sandbox – Plaid’s test banks</option><option value="production">Production – your real banks</option></select></div>
+              <button class="btn dark" type="submit">Save Plaid keys</button>
+            </form>
+            <p class="muted" style="font-size:13px;margin:12px 0 0">The keys are stored only in your private Google backend, never on this website or in the sheet. Your bank password goes only to Plaid.</p>
+          </div>
+          <div class="card">
+            <h3>Privacy & passcode</h3>
+            <form id="passForm">
+              <div class="field"><label for="oldPass">Current passcode</label><input id="oldPass" type="password" autocomplete="current-password"></div>
+              <div class="field"><label for="newPass">New passcode (6+ characters)</label><input id="newPass" type="password" autocomplete="new-password"></div>
+              <button class="btn" type="submit">Change passcode</button>
+            </form>
+            <p class="muted" style="font-size:13px;margin:12px 0 0">Changing it signs out every phone and computer. <a id="sheetLink" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Add a transaction" data-add><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<!-- add / edit transaction -->
+<div class="modal" id="txModal" hidden>
+  <div class="box">
+    <h2><span id="txTitle">Add spending</span><button type="button" data-close aria-label="Close">✕</button></h2>
+    <form id="txForm">
+      <div class="seg2" id="dirSeg" style="margin-bottom:6px"><button type="button" data-d="out" class="on">Spent</button><button type="button" data-d="in">Money in</button></div>
+      <div class="amtIn">$<input id="tAmt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount"></div>
+      <div class="field"><label for="tName">What was it?</label><input id="tName" placeholder="e.g. Kroger" autocomplete="off"></div>
+      <div class="field"><label for="tCat">Category</label><select id="tCat"></select></div>
+      <label class="chk" id="rememberWrap" hidden><input type="checkbox" id="tRemember" checked> <span id="rememberTxt">Always use this category for this merchant</span></label>
+      <div class="row" style="gap:10px">
+        <div class="field" style="flex:1"><label for="tDate">Date</label><input id="tDate" type="date"></div>
+        <div class="field" style="flex:1"><label for="tWho">Whose</label><select id="tWho"><option value="">Shared</option><option value="will">💚 Will</option><option value="jenni">💜 Jenni</option></select></div>
+      </div>
+      <div class="field"><label for="tNote">Note</label><textarea id="tNote" placeholder="Optional"></textarea></div>
+      <label class="chk" id="hideWrap" hidden><input type="checkbox" id="tHide"> Hide from totals (e.g. a refund or a duplicate)</label>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn" id="tDelete" hidden>Delete</button><button class="btn primary" type="submit" style="margin-left:auto;min-width:140px" id="tSave">Save</button></div>
+      <p class="muted" id="tBankNote" style="font-size:13px" hidden>This came from your bank, so its amount and date can’t be edited.</p>
+    </form>
+  </div>
+</div>
+
+<!-- add account by hand -->
+<div class="modal" id="acModal" hidden>
+  <div class="box">
+    <h2>Account by hand<button type="button" data-close aria-label="Close">✕</button></h2>
+    <form id="acForm">
+      <div class="field"><label for="aName">Name</label><input id="aName" placeholder="e.g. 401(k), Car loan, Cash"></div>
+      <div class="field"><label for="aType">Kind</label><select id="aType"><option value="depository">Cash / checking / savings</option><option value="investment">Investment / retirement</option><option value="property">Home / car value</option><option value="credit">Credit card (owed)</option><option value="loan">Loan (owed)</option></select></div>
+      <div class="field"><label for="aBal">Balance</label><input id="aBal" inputmode="decimal" placeholder="0"></div>
+      <div class="row"><button type="button" class="btn" id="aHide" hidden>Remove</button><button class="btn primary" type="submit" style="margin-left:auto">Save</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js?v=202612040100"></script>
+
+<!-- "This app was updated" banner -->
+<style>
+  #updBanner{position:fixed;left:0;right:0;top:0;z-index:8000;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a73e8;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .25s ease}
+  #updBanner.show{transform:none}
+  #updBanner .updTxt{flex:1;min-width:0}
+  #updBanner .updGo{flex:none;background:#fff;color:#1a73e8;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+  #updBanner .updX{flex:none;background:none;border:0;color:#fff;font-size:18px;line-height:1;padding:6px;cursor:pointer;opacity:.85}
+</style>
+<div id="updBanner" role="status" aria-live="polite">
+  <span class="updTxt">✨ This app was just updated. Refresh to get the newest version.</span>
+  <button type="button" class="updGo" id="updGo">Refresh</button>
+  <button type="button" class="updX" id="updX" aria-label="Hide this message">✕</button>
+</div>
+<script>
+(function(){
+  var MY_VERSION = '202612040100', VERSION_URL = '../version.json';
+  var banner = document.getElementById('updBanner'), dismissed = false;
+  document.getElementById('updGo').onclick = function(){ location.reload(); };
+  document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
+  function check(){
+    if (dismissed || document.hidden || !window.fetch) return;
+    fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.version && j.version !== MY_VERSION) banner.classList.add('show'); }).catch(function(){});
+  }
+  setTimeout(check, 5000); setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+})();
+</script>
+<script src="../theme.js?v=202612040100"></script>
+</body>
+</html>

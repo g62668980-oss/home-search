@@ -1,0 +1,403 @@
+// Home Spending – private backend for the spending app (Rocket Money–style).
+// Runs as you in your Google account. Keeps everything in its own Google Sheet ("Home Finances"),
+// locked behind a passcode. Bank connections go through Plaid; Plaid's keys and the bank access
+// tokens live only in this script's private Script Properties — never in the sheet or on the website.
+//
+// Setup (done once from the editor): Run → setup (allow access). Then Deploy → Web app
+// (Execute as: Me, Who has access: Anyone). The website asks for the passcode before showing anything.
+
+const APP_VERSION = 1;
+const KEEP_MONTHS = 25;          // how far back the app loads transactions
+const SYNC_EVERY_HOURS = 6;
+
+const TX_HEAD = ['ID', 'Date', 'Name', 'Merchant', 'Amount', 'Category', 'Account ID', 'Source', 'Who', 'Note', 'Pending', 'Hidden', 'Plaid category', 'Added at'];
+const AC_HEAD = ['ID', 'Name', 'Mask', 'Type', 'Subtype', 'Institution', 'Balance', 'Available', 'Limit', 'Updated', 'Item ID', 'Who', 'Hidden', 'Source'];
+const BU_HEAD = ['Category', 'Monthly limit'];
+const RU_HEAD = ['Merchant contains', 'Category'];
+
+const CATEGORIES = ['Groceries', 'Dining', 'Shopping', 'Gas', 'Transport', 'Rent', 'Utilities', 'Bills & phone', 'Subscriptions',
+  'Entertainment', 'Travel', 'Health', 'Personal care', 'Home', 'Pets', 'Kids', 'Gifts & giving', 'Fees', 'Loans', 'Insurance',
+  'Taxes', 'Education', 'Other', 'Income', 'Transfers'];
+
+// ---------- storage ----------
+function props_() { return PropertiesService.getScriptProperties(); }
+
+function ss_() {
+  const id = props_().getProperty('SHEET_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { /* recreated below */ } }
+  const ss = SpreadsheetApp.create('Home Finances (spending app)');
+  props_().setProperty('SHEET_ID', ss.getId());
+  [['Transactions', TX_HEAD], ['Accounts', AC_HEAD], ['Budgets', BU_HEAD], ['Rules', RU_HEAD]].forEach(function (t, i) {
+    const sh = i === 0 ? ss.getSheets()[0].setName(t[0]) : ss.insertSheet(t[0]);
+    sh.getRange(1, 1, 1, t[1].length).setValues([t[1]]).setFontWeight('bold').setBackground('#eeeeee');
+    sh.setFrozenRows(1);
+  });
+  return ss;
+}
+function tab_(name) { return ss_().getSheetByName(name); }
+function rows_(name, n) {
+  const sh = tab_(name), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, n).getValues();
+}
+
+// Run once from the editor.
+function setup() {
+  ss_();
+  if (!props_().getProperty('TOKEN_KEY')) props_().setProperty('TOKEN_KEY', Utilities.getUuid() + Utilities.getUuid());
+  const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'syncAll'; });
+  if (!has) ScriptApp.newTrigger('syncAll').timeBased().everyHours(SYNC_EVERY_HOURS).create();
+  return 'Ready. Sheet: ' + ss_().getUrl();
+}
+
+// ---------- passcode lock ----------
+function hex_(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+function hash_(code) {
+  return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, props_().getProperty('PASS_SALT') + '|' + code, Utilities.Charset.UTF_8));
+}
+function makeToken_() {
+  const key = props_().getProperty('TOKEN_KEY');
+  const body = Utilities.base64EncodeWebSafe(JSON.stringify({ exp: Date.now() + 45 * 864e5, n: Utilities.getUuid() }));
+  return body + '.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, key));
+}
+function checkToken_(token) {
+  const p = String(token || '').split('.');
+  if (p.length !== 2) throw new Error('LOCKED');
+  const want = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p[0], props_().getProperty('TOKEN_KEY')));
+  if (want !== p[1]) throw new Error('LOCKED');
+  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString());
+  if (!o.exp || o.exp < Date.now()) throw new Error('LOCKED');
+}
+function tooManyTries_() {
+  const c = CacheService.getScriptCache(), n = Number(c.get('fails') || 0);
+  if (n >= 8) throw new Error('Too many wrong passcodes. Try again in 15 minutes.');
+  return function () { c.put('fails', String(n + 1), 900); };
+}
+
+function status() {
+  return { passcodeSet: !!props_().getProperty('PASS_HASH'), plaid: plaidEnv_(), version: APP_VERSION };
+}
+function firstSetup(code) {
+  if (props_().getProperty('PASS_HASH')) throw new Error('A passcode is already set.');
+  if (String(code || '').length < 6) throw new Error('Use at least 6 characters.');
+  if (!props_().getProperty('TOKEN_KEY')) props_().setProperty('TOKEN_KEY', Utilities.getUuid() + Utilities.getUuid());
+  props_().setProperty('PASS_SALT', Utilities.getUuid());
+  props_().setProperty('PASS_HASH', hash_(String(code)));
+  ss_();
+  return { token: makeToken_() };
+}
+function login(code) {
+  const fail = tooManyTries_();
+  if (!props_().getProperty('PASS_HASH')) throw new Error('No passcode is set yet.');
+  if (hash_(String(code || '')) !== props_().getProperty('PASS_HASH')) { fail(); Utilities.sleep(600); throw new Error('Wrong passcode.'); }
+  return { token: makeToken_() };
+}
+// Changing the passcode signs every phone and computer out.
+function changePasscode(token, oldCode, newCode) {
+  checkToken_(token);
+  const fail = tooManyTries_();
+  if (hash_(String(oldCode || '')) !== props_().getProperty('PASS_HASH')) { fail(); throw new Error('Current passcode is wrong.'); }
+  if (String(newCode || '').length < 6) throw new Error('Use at least 6 characters.');
+  props_().setProperty('PASS_SALT', Utilities.getUuid());
+  props_().setProperty('PASS_HASH', hash_(String(newCode)));
+  props_().setProperty('TOKEN_KEY', Utilities.getUuid() + Utilities.getUuid());
+  return { token: makeToken_() };
+}
+
+// ---------- reading everything the app shows ----------
+function getData(token) {
+  checkToken_(token);
+  const tz = Session.getScriptTimeZone();
+  const since = new Date(); since.setMonth(since.getMonth() - KEEP_MONTHS);
+  const tx = rows_('Transactions', TX_HEAD.length).filter(function (r) { return r[0] && r[1] instanceof Date && r[1] >= since; })
+    .map(function (r) {
+      return [String(r[0]), Utilities.formatDate(r[1], tz, 'yyyy-MM-dd'), String(r[2]), String(r[3]), Number(r[4]) || 0, String(r[5]),
+        String(r[6]), String(r[7]), String(r[8]), String(r[9]), r[10] === true, r[11] === true];
+    });
+  const ac = rows_('Accounts', AC_HEAD.length).filter(function (r) { return r[0]; }).map(function (r) {
+    return { id: String(r[0]), name: String(r[1]), mask: String(r[2]), type: String(r[3]), subtype: String(r[4]), institution: String(r[5]),
+      balance: numOrNull_(r[6]), available: numOrNull_(r[7]), limit: numOrNull_(r[8]), updated: r[9] instanceof Date ? r[9].getTime() : numOrNull_(r[9]),
+      itemId: String(r[10]), who: String(r[11]), hidden: r[12] === true, source: String(r[13] || 'plaid') };
+  });
+  const bu = rows_('Budgets', 2).filter(function (r) { return r[0]; }).map(function (r) { return { category: String(r[0]), limit: Number(r[1]) || 0 }; });
+  const items = items_();
+  return {
+    tx: tx, accounts: ac, budgets: bu, categories: CATEGORIES, plaid: plaidEnv_(),
+    banks: Object.keys(items).map(function (k) { return { itemId: k, institution: items[k].institution || 'Bank', who: items[k].who || '', error: items[k].error || '' }; }),
+    lastSync: Number(props_().getProperty('LAST_SYNC') || 0), sheetUrl: ss_().getUrl()
+  };
+}
+function numOrNull_(v) { return typeof v === 'number' && !isNaN(v) ? v : null; }
+
+// ---------- adding and editing by hand ----------
+// t: {date:'2026-12-03', name, amount (positive = money spent, negative = money in), category, who, note, accountId}
+function addTransaction(token, t) {
+  checkToken_(token);
+  const id = 'm_' + Utilities.getUuid().slice(0, 12);
+  const d = parseDay_(t.date);
+  tab_('Transactions').appendRow([id, d, String(t.name || '').slice(0, 120), String(t.name || '').slice(0, 120), Number(t.amount) || 0,
+    CATEGORIES.indexOf(t.category) >= 0 ? t.category : 'Other', String(t.accountId || ''), 'manual', String(t.who || ''), String(t.note || '').slice(0, 500), false, false, '', new Date()]);
+  return { id: id };
+}
+// fields: any of category, note, who, hidden, name, amount, date. remember=true saves "merchant → category" for the future.
+function updateTransaction(token, id, fields, remember) {
+  checkToken_(token);
+  const sh = tab_('Transactions'), ids = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues();
+  const i = ids.findIndex(function (r) { return String(r[0]) === String(id); });
+  if (i < 0) throw new Error('That transaction is gone.');
+  const row = i + 2, cur = sh.getRange(row, 1, 1, TX_HEAD.length).getValues()[0];
+  const manual = cur[7] === 'manual';
+  if ('category' in fields && CATEGORIES.indexOf(fields.category) >= 0) cur[5] = fields.category;
+  if ('note' in fields) cur[9] = String(fields.note || '').slice(0, 500);
+  if ('who' in fields) cur[8] = String(fields.who || '');
+  if ('hidden' in fields) cur[11] = fields.hidden === true;
+  if (manual && 'name' in fields) { cur[2] = cur[3] = String(fields.name || '').slice(0, 120); }
+  if (manual && 'amount' in fields) cur[4] = Number(fields.amount) || 0;
+  if (manual && 'date' in fields) cur[1] = parseDay_(fields.date);
+  sh.getRange(row, 1, 1, TX_HEAD.length).setValues([cur]);
+  let changed = 0;
+  if (remember && fields.category && cur[3]) changed = remember_(String(cur[3]), fields.category);
+  return { ok: true, alsoChanged: changed };
+}
+function deleteTransaction(token, id) {
+  checkToken_(token);
+  const sh = tab_('Transactions'), ids = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 8).getValues();
+  const i = ids.findIndex(function (r) { return String(r[0]) === String(id); });
+  if (i < 0) return { ok: true };
+  if (ids[i][7] !== 'manual') throw new Error('Bank transactions can be hidden, not deleted.');
+  sh.deleteRow(i + 2);
+  return { ok: true };
+}
+function parseDay_(s) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || ''));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : new Date();
+}
+
+// Remembers a merchant's category and applies it to that merchant's other bank transactions.
+function remember_(merchant, category) {
+  const key = merchantKey_(merchant);
+  if (!key) return 0;
+  const ru = tab_('Rules'), rules = rows_('Rules', 2);
+  const at = rules.findIndex(function (r) { return String(r[0]).toLowerCase() === key; });
+  if (at >= 0) ru.getRange(at + 2, 2).setValue(category); else ru.appendRow([key, category]);
+  const sh = tab_('Transactions'), all = rows_('Transactions', TX_HEAD.length);
+  let n = 0;
+  all.forEach(function (r, i) {
+    if (r[7] !== 'manual' && merchantKey_(r[3]) === key && r[5] !== category) { sh.getRange(i + 2, 6).setValue(category); n++; }
+  });
+  return n;
+}
+function merchantKey_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); }
+
+// Accounts you add by hand (cash, a 401k, a car loan…) so net worth is complete.
+function saveManualAccount(token, a) {
+  checkToken_(token);
+  const sh = tab_('Accounts'), all = rows_('Accounts', AC_HEAD.length);
+  const id = a.id || ('m_' + Utilities.getUuid().slice(0, 10));
+  const row = [id, String(a.name || 'Account').slice(0, 60), '', a.type === 'loan' || a.type === 'credit' ? a.type : (a.type || 'depository'), '', 'Added by hand',
+    Number(a.balance) || 0, '', '', new Date(), '', String(a.who || ''), a.hidden === true, 'manual'];
+  const at = all.findIndex(function (r) { return String(r[0]) === id; });
+  if (at >= 0) { if (all[at][13] !== 'manual') throw new Error('Bank accounts update themselves.'); sh.getRange(at + 2, 1, 1, AC_HEAD.length).setValues([row]); }
+  else sh.appendRow(row);
+  return { id: id };
+}
+function hideAccount(token, id, hidden) {
+  checkToken_(token);
+  const all = rows_('Accounts', 1), at = all.findIndex(function (r) { return String(r[0]) === String(id); });
+  if (at >= 0) tab_('Accounts').getRange(at + 2, 13).setValue(hidden === true);
+  return { ok: true };
+}
+
+// budgets: [{category, limit}]
+function saveBudgets(token, budgets) {
+  checkToken_(token);
+  const sh = tab_('Budgets');
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 2).clearContent();
+  const rows = (budgets || []).filter(function (b) { return CATEGORIES.indexOf(b.category) >= 0 && Number(b.limit) > 0; })
+    .map(function (b) { return [b.category, Math.round(Number(b.limit))]; });
+  if (rows.length) sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  return { ok: true };
+}
+
+// ---------- Plaid (bank connections) ----------
+function plaidEnv_() {
+  const p = props_();
+  return p.getProperty('PLAID_CLIENT_ID') && p.getProperty('PLAID_SECRET') ? (p.getProperty('PLAID_ENV') || 'sandbox') : '';
+}
+// The keys from your Plaid dashboard (Team settings → Keys). env: 'sandbox' (test banks) or 'production' (real banks).
+function savePlaidKeys(token, clientId, secret, env) {
+  checkToken_(token);
+  if (!/^[a-f0-9]{20,32}$/i.test(String(clientId || '').trim())) throw new Error('That client_id doesn’t look right.');
+  if (!/^[a-f0-9]{20,40}$/i.test(String(secret || '').trim())) throw new Error('That secret doesn’t look right.');
+  if (['sandbox', 'production'].indexOf(env) < 0) throw new Error('Pick Sandbox or Production.');
+  props_().setProperties({ PLAID_CLIENT_ID: String(clientId).trim(), PLAID_SECRET: String(secret).trim(), PLAID_ENV: env });
+  return { plaid: env };
+}
+function plaid_(path, body) {
+  const p = props_(), env = p.getProperty('PLAID_ENV') || 'sandbox';
+  const res = UrlFetchApp.fetch('https://' + env + '.plaid.com' + path, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify(Object.assign({ client_id: p.getProperty('PLAID_CLIENT_ID'), secret: p.getProperty('PLAID_SECRET') }, body || {}))
+  });
+  const j = JSON.parse(res.getContentText() || '{}');
+  if (res.getResponseCode() >= 400) { const e = new Error(j.display_message || j.error_message || 'Plaid error'); e.code = j.error_code; throw e; }
+  return j;
+}
+function items_() { return JSON.parse(props_().getProperty('ITEMS') || '{}'); }
+function saveItems_(o) { props_().setProperty('ITEMS', JSON.stringify(o)); }
+
+// Starts "Connect a bank". redirectUri is needed by some big banks (OAuth) and must also be added in the Plaid dashboard.
+function createLinkToken(token, redirectUri, updateItemId) {
+  checkToken_(token);
+  if (!plaidEnv_()) throw new Error('Add your Plaid keys first.');
+  const body = { user: { client_user_id: 'household' }, client_name: 'Home Spending', country_codes: ['US'], language: 'en' };
+  if (updateItemId) body.access_token = (items_()[updateItemId] || {}).token;
+  else { body.products = ['transactions']; body.transactions = { days_requested: 730 }; }
+  if (redirectUri && props_().getProperty('PLAID_ENV') === 'production') body.redirect_uri = redirectUri;
+  return { linkToken: plaid_('/link/token/create', body).link_token };
+}
+function exchangePublicToken(token, publicToken, institution, who) {
+  checkToken_(token);
+  const r = plaid_('/item/public_token/exchange', { public_token: publicToken });
+  const items = items_();
+  items[r.item_id] = { token: r.access_token, institution: String(institution || 'Bank').slice(0, 60), who: String(who || ''), cursor: '' };
+  saveItems_(items);
+  let note = '';
+  try { syncItem_(r.item_id); } catch (e) { note = String(e.message || e); }
+  return { ok: true, note: note };
+}
+function removeBank(token, itemId) {
+  checkToken_(token);
+  const items = items_(), it = items[itemId];
+  if (it) { try { plaid_('/item/remove', { access_token: it.token }); } catch (e) { /* already gone at Plaid */ } delete items[itemId]; saveItems_(items); }
+  const sh = tab_('Accounts'), all = rows_('Accounts', AC_HEAD.length);
+  all.forEach(function (r, i) { if (String(r[10]) === String(itemId)) sh.getRange(i + 2, 13).setValue(true); });
+  return { ok: true };
+}
+function syncNow(token) { checkToken_(token); return syncAll(); }
+
+// Runs every few hours on its own (trigger), and from "Sync now".
+function syncAll() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return { busy: true };
+  try {
+    const items = items_(), out = { banks: 0, added: 0, errors: [] };
+    Object.keys(items).forEach(function (id) {
+      try { const r = syncItem_(id); out.banks++; out.added += r.added; }
+      catch (e) { out.errors.push((items[id].institution || 'Bank') + ': ' + (e.message || e)); }
+    });
+    props_().setProperty('LAST_SYNC', String(Date.now()));
+    return out;
+  } finally { lock.releaseLock(); }
+}
+
+function syncItem_(itemId) {
+  const items = items_(), it = items[itemId];
+  if (!it) return { added: 0 };
+  let cursor = it.cursor || '', added = [], modified = [], removed = [], more = true, guard = 0;
+  try {
+    while (more && guard++ < 30) {
+      const r = plaid_('/transactions/sync', { access_token: it.token, cursor: cursor || undefined, count: 500 });
+      added = added.concat(r.added); modified = modified.concat(r.modified); removed = removed.concat(r.removed);
+      more = r.has_more; cursor = r.next_cursor;
+    }
+    it.error = '';
+  } catch (e) {
+    it.error = e.code === 'ITEM_LOGIN_REQUIRED' ? 'Needs you to sign in to the bank again' : String(e.message || e);
+    items[itemId] = it; saveItems_(items);
+    throw e;
+  }
+  writeTransactions_(added.concat(modified), removed.map(function (x) { return x.transaction_id; }), it.who);
+  // Balances (free with every sync).
+  const acc = plaid_('/accounts/get', { access_token: it.token });
+  writeAccounts_(acc.accounts, itemId, it.institution, it.who);
+  it.cursor = cursor; items[itemId] = it; saveItems_(items);
+  return { added: added.length };
+}
+
+function writeTransactions_(list, removedIds, who) {
+  const sh = tab_('Transactions'), all = rows_('Transactions', TX_HEAD.length);
+  const at = {}; all.forEach(function (r, i) { at[String(r[0])] = i; });
+  const rules = rows_('Rules', 2).map(function (r) { return [String(r[0]).toLowerCase(), String(r[1])]; });
+  const fresh = [];
+  list.forEach(function (t) {
+    const merchant = t.merchant_name || t.name || '';
+    const key = merchantKey_(merchant);
+    const rule = rules.find(function (r) { return key && key.indexOf(r[0]) >= 0; });
+    const pfc = t.personal_finance_category || {};
+    const cat = rule ? rule[1] : mapCategory_(pfc.primary, pfc.detailed, merchant);
+    const day = parseDay_(t.authorized_date || t.date);
+    if (String(t.transaction_id) in at) {
+      // keep your own category, note, person and hidden choices; refresh the bank's facts
+      const i = at[String(t.transaction_id)], r = all[i];
+      r[1] = day; r[2] = t.name || r[2]; r[3] = merchant || r[3]; r[4] = t.amount; r[6] = t.account_id; r[10] = t.pending === true; r[12] = (pfc.primary || '') + '/' + (pfc.detailed || '');
+      sh.getRange(i + 2, 1, 1, TX_HEAD.length).setValues([r]);
+    } else {
+      fresh.push([t.transaction_id, day, t.name || merchant, merchant, t.amount, cat, t.account_id, 'plaid', who || '', '', t.pending === true, false,
+        (pfc.primary || '') + '/' + (pfc.detailed || ''), new Date()]);
+    }
+    // a pending charge that just posted replaces the pending copy
+    if (t.pending_transaction_id && (String(t.pending_transaction_id) in at)) removedIds.push(t.pending_transaction_id);
+  });
+  if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, TX_HEAD.length).setValues(fresh);
+  if (removedIds.length) {
+    const ids = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues().map(function (r) { return String(r[0]); });
+    for (let i = ids.length - 1; i >= 0; i--) if (removedIds.indexOf(ids[i]) >= 0) sh.deleteRow(i + 2);
+  }
+}
+
+function writeAccounts_(accounts, itemId, institution, who) {
+  const sh = tab_('Accounts'), all = rows_('Accounts', AC_HEAD.length);
+  accounts.forEach(function (a) {
+    const b = a.balances || {};
+    const at = all.findIndex(function (r) { return String(r[0]) === a.account_id; });
+    const keep = at >= 0 ? all[at] : null;
+    const row = [a.account_id, a.official_name || a.name, a.mask || '', a.type, a.subtype || '', institution, numOr_(b.current), numOr_(b.available), numOr_(b.limit),
+      new Date(), itemId, keep ? keep[11] : (who || ''), keep ? keep[12] === true : false, 'plaid'];
+    if (at >= 0) sh.getRange(at + 2, 1, 1, AC_HEAD.length).setValues([row]); else sh.appendRow(row);
+  });
+}
+function numOr_(v) { return typeof v === 'number' ? v : ''; }
+
+// Plaid's categories → the app's simpler ones.
+function mapCategory_(primary, detailed, merchant) {
+  const d = String(detailed || ''), p = String(primary || ''), m = String(merchant || '').toLowerCase();
+  if (/netflix|spotify|hulu|disney|youtube|apple\.com\/bill|icloud|amazon prime|max\.com|paramount|peacock|audible|patreon|chatgpt|openai|adobe/.test(m)) return 'Subscriptions';
+  if (/CREDIT_CARD_PAYMENT|ACCOUNT_TRANSFER|TRANSFER_IN|TRANSFER_OUT/.test(d)) return 'Transfers';
+  if (/WAGES|SALARY|PAYROLL/.test(d)) return 'Income';
+  if (/GROCERIES/.test(d)) return 'Groceries';
+  if (/GAS/.test(d) && p === 'TRANSPORTATION') return 'Gas';
+  if (/RENT_AND_UTILITIES_RENT/.test(d)) return 'Rent';
+  if (/TELEPHONE|INTERNET|CABLE/.test(d)) return 'Bills & phone';
+  if (/INSURANCE/.test(d)) return 'Insurance';
+  if (/PET/.test(d)) return 'Pets';
+  if (/CHILDCARE|EDUCATION/.test(d)) return /EDUCATION/.test(d) ? 'Education' : 'Kids';
+  if (/TAX/.test(d)) return 'Taxes';
+  const map = { FOOD_AND_DRINK: 'Dining', GENERAL_MERCHANDISE: 'Shopping', TRANSPORTATION: 'Transport', RENT_AND_UTILITIES: 'Utilities',
+    ENTERTAINMENT: 'Entertainment', TRAVEL: 'Travel', MEDICAL: 'Health', PERSONAL_CARE: 'Personal care', HOME_IMPROVEMENT: 'Home',
+    LOAN_PAYMENTS: 'Loans', BANK_FEES: 'Fees', INCOME: 'Income', TRANSFER_IN: 'Transfers', TRANSFER_OUT: 'Transfers',
+    GOVERNMENT_AND_NON_PROFIT: 'Gifts & giving', GENERAL_SERVICES: 'Bills & phone' };
+  return map[p] || 'Other';
+}
+
+// ---------- Website API ----------
+// Only these actions are allowed, and every one except status/firstSetup/login needs the passcode token.
+function doPost(e) {
+  const ACTIONS = {
+    status: status, firstSetup: firstSetup, login: login, changePasscode: changePasscode, getData: getData,
+    addTransaction: addTransaction, updateTransaction: updateTransaction, deleteTransaction: deleteTransaction,
+    saveManualAccount: saveManualAccount, hideAccount: hideAccount, saveBudgets: saveBudgets,
+    savePlaidKeys: savePlaidKeys, createLinkToken: createLinkToken, exchangePublicToken: exchangePublicToken,
+    removeBank: removeBank, syncNow: syncNow
+  };
+  let out;
+  try {
+    const req = JSON.parse(e.postData.contents);
+    const fn = ACTIONS[req.fn];
+    if (!fn) throw new Error('Unknown action');
+    out = { ok: true, result: fn.apply(null, req.args || []) };
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() { return ContentService.createTextOutput('Home Spending backend is running.'); }
