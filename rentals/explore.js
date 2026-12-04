@@ -520,18 +520,27 @@ var XP = (function(){
         '<div class="tcAddr">' + esc(r.address) + '</div></div>' +
         '<i class="stamp like">LIKE</i><i class="stamp nope">PASS</i></div>' +
       '<div class="tcBody">' +
-        '<div class="s">' + esc(r.type || 'Rental') + ' · Marietta ' + esc(r.zip || '') + (r.garage === 'Yes' ? ' · Garage' : '') + (r.basement === 'Yes' ? ' · Basement' : '') + '</div>' +
-        metaLine(r) +
-        (officeText(r) ? '<div class="tcLine">🏢 ' + officeText(r) + '</div>' : '') +
-        allInHtml(r) +
+        '<div class="tcFacts">' +
+          '<span>' + IC.bed + esc(r.beds || '?') + ' bd</span><span>' + IC.bath + esc(r.baths || '?') + ' ba</span>' +
+          (r.sqft ? '<span>' + IC.area + Number(r.sqft).toLocaleString() + ' ft²</span>' : '') +
+          '<span class="tp">' + esc(r.type && r.type !== 'Unknown' ? r.type : 'Rental') + (r.zip ? ' · ' + esc(r.zip) : '') + (r.garage === 'Yes' ? ' · Garage' : '') + (r.basement === 'Yes' ? ' · Basement' : '') + '</span>' +
+        '</div>' +
+        tcDrive(r) +
+        (r.rent ? '<div class="tcLine">≈ <b>' + money(allIn(r)) + '/mo</b> all-in with utilities' + (commuteCost(r) != null ? ' & gas' : '') + '</div>' : '') +
         (r.notes ? '<div class="tcNote' + (/CAUTION/.test(r.notes) ? ' warn' : '') + '">' + esc(r.notes) + '</div>' : '') +
         '<div class="tcActs">' +
-          '<button type="button" class="ca" data-cx="map">' + IC.map + 'On the map</button>' +
+          '<button type="button" class="ca" data-cx="map">' + IC.map + 'Map</button>' +
           (r.linkUrl ? '<a class="ca dark" href="' + esc(r.linkUrl) + '" target="_blank" rel="noopener">' + IC.ext + esc(r.linkLabel || 'Listing') + '</a>' : '') +
-          (r.rent ? '<a class="ca bud2" href="' + esc(budgetUrl(r)) + '">' + IC.calc + 'Check our budget</a>' : '') +
-          '<a class="ca" href="' + esc(gmapsUrl(r)) + '" target="_blank" rel="noopener">' + IC.pin + 'Google Maps</a>' +
+          (r.rent ? '<a class="ca bud2" href="' + esc(budgetUrl(r)) + '">' + IC.calc + 'Budget</a>' : '') +
+          '<a class="ca" href="' + esc(gmapsUrl(r)) + '" target="_blank" rel="noopener">' + IC.pin + 'Directions</a>' +
         '</div>' +
       '</div></div>';
+  }
+  // One line for the commute: rush-hour minutes to the office, plus distance.
+  function tcDrive(r){
+    var d = driveOf(r); if (!d) return '';
+    var am = d.am != null ? Math.round(d.am) : Math.round(d.min);
+    return '<div class="tcLine dr">' + IC.car + '<b>' + am + ' min</b> to the office at 8 AM' + (d.mi != null ? ' · ' + Number(d.mi).toFixed(1) + ' mi' : '') + '</div>';
   }
   function renderDeck(keepScroll){
     if (!$('deck')) return;
