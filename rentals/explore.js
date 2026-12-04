@@ -231,7 +231,7 @@ var XP = (function(){
     $('mapCount').textContent = X.area ? 'in this part of the map' : (list.length < rows.length ? 'of ' + rows.length : '');
     $('peekBar').textContent = 'See ' + (list.length === 1 ? '1 result' : list.length + ' results');
     $('count').parentNode.dataset.peek = list.length === 1 ? 'See 1 place' : 'See all ' + list.length + ' places';
-    renderOverview(list); showSinceBanner(); updateCompareBar(); syncLikeChips(); syncSort(); fxRefresh(); areaUi();
+    renderOverview(list); showSinceBanner(); updateCompareBar(); syncLikeChips(); syncSort(); fxRefresh(); areaUi(); saveFilters();
     try { renderDeck(); } catch (e) { console.error(e); }
     if (!list.length) {
       var q = $('q').value.trim();
@@ -427,6 +427,27 @@ var XP = (function(){
     $('sortLbl').textContent = { asc: 'Price ↑', desc: 'Price ↓', office: 'Drive', allin: 'All-in' }[v] || 'Sort';
   }
 
+  /* ---------- filters are remembered on this device (kept after a refresh) ---------- */
+  var FILTER_IDS = ['fGarage', 'fBasement', 'fType', 'fMin', 'fMax', 'fBeds', 'fBaths', 'fLiked', 'fHidePass', 'fHideGone', 'fSort', 'fDrive'];
+  var filtersReady = false;
+  function saveFilters(){
+    if (!filtersReady) return;
+    var o = {}; FILTER_IDS.forEach(function(id){ var el = $(id); if (el) o[id] = el.type === 'checkbox' ? el.checked : el.value; });
+    store('filters_v1', JSON.stringify(o));
+  }
+  function restoreFilters(){
+    var o = null; try { o = JSON.parse(store('filters_v1') || 'null'); } catch (e) {}
+    if (o) FILTER_IDS.forEach(function(id){
+      var el = $(id); if (!el || !(id in o)) return;
+      if (el.type === 'checkbox') el.checked = !!o[id];
+      else if (el.tagName === 'SELECT') { if ([].some.call(el.options, function(op){ return op.value === String(o[id]); })) el.value = o[id]; }
+      else el.value = o[id];
+    });
+    filtersReady = true;
+    if (window.driveLabel) driveLabel();
+    if (typeof syncLikeChips === 'function') syncLikeChips();
+  }
+
   /* ---------- wiring ---------- */
   X.mapReady = function(){
     applyStyle();
@@ -441,6 +462,7 @@ var XP = (function(){
     if (L.control && L.control.zoom && !mobile()) L.control.zoom({ position: 'bottomright' }).addTo(map);
   };
   X.init = function(){
+    restoreFilters();
     document.body.classList.remove('mapHidden');
     dragSetup(); fxEvents();
     setSheet('half', true);

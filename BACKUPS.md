@@ -28,3 +28,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-11-30-2250-before-email-photos | Nov 30, 2026 | Before listing photos from the Zillow alert emails | Rentals v3, Calculator v4 |
 | backup/2026-12-03-1322-before-multi-type-filter | Dec 3, 2026 | Before picking several property types at once | Rentals v4, Calculator v4 |
 | backup/2026-12-03-2327-before-remove-gone-button | Dec 3, 2026 | Before the No longer available button was removed | Rentals v4, Calculator v4 |
+| backup/2026-12-03-2332-before-saved-filters | Dec 3, 2026 | Before filters were remembered after a refresh | Rentals v4, Calculator v4 |
