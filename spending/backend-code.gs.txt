@@ -52,9 +52,9 @@ function setup() {
 // ---------- sign-in (Firebase accounts) ----------
 // People sign in on the website with Firebase (email + password, or Google). Every request carries their
 // Firebase ID token; this script asks Google to confirm it, then checks the email is on the household list.
-// Firebase's web config is public by design. Set these two to your Firebase project's values.
-const FIREBASE_API_KEY = 'PASTE_FIREBASE_API_KEY';
-const FIREBASE_PROJECT_ID = 'PASTE_FIREBASE_PROJECT_ID';
+// Firebase's web config is public by design (it only names the project); the security is in the checks below.
+const FIREBASE_API_KEY = 'AIzaSyCFyqBvXVSdGD6c8kyHsg-r-IGTxA2Qxgs';
+const FIREBASE_PROJECT_ID = 'home-personal-finances';
 const OWNER_EMAIL = 'g62668980@gmail.com';        // always allowed; can't be removed
 
 function hex_(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
