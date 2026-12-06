@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
-<script src="../api.js?v=202612052305"></script>
+<script src="../api.js?v=202612052312"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -109,6 +109,7 @@
   .answer .big{font-size:36px;font-weight:700;letter-spacing:-.02em;color:var(--accent);line-height:1.1;margin:4px 0}
   .answer .big small{font-size:18px;font-weight:500}
   .answer p{margin:4px 0 0;font-size:13px;color:var(--ink);opacity:.85}
+  @media (min-width:960px){ .answer{position:static} }
   .step{display:flex;align-items:center;gap:10px;margin:0 0 14px}
   .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;display:grid;place-items:center}
   .step h2{font-size:17px;margin:0}
@@ -270,7 +271,7 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
-<link rel="stylesheet" href="../theme.css?v=202612052305">
+<link rel="stylesheet" href="../theme.css?v=202612052312">
 </head>
 <body data-nav="calc" data-root="../">
 <div class="wrap">
@@ -1130,7 +1131,7 @@ if(FROM_SEARCH){
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202612052305', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612052312', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1144,6 +1145,6 @@ if(FROM_SEARCH){
 })();
 </script>
 
-<script src="../theme.js?v=202612052305"></script>
+<script src="../theme.js?v=202612052312"></script>
 </body>
 </html>
