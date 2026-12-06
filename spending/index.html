@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spending</title>
+<title>Personal Finances</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icon-180.png">
@@ -19,7 +19,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612041950">
+<link rel="stylesheet" href="../theme.css?v=202612052250">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -189,7 +189,7 @@
 <div class="wrap">
   <header class="appHead">
     <button type="button" class="chip menuChip" id="menuChip" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
-    <div class="hello"><small data-greet>Hello</small><h1>Spending</h1></div>
+    <div class="hello"><small data-greet>Hello</small><h1>Personal Finances</h1></div>
     <div class="headTools"><button class="jenniBtn" id="jenniBtn" type="button">💜 Jenni</button></div>
   </header>
   <div class="menuSheet" id="menuSheet" hidden>
@@ -361,7 +361,7 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=202612041950"></script>
+<script src="app.js?v=202612052250"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -378,7 +378,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612041950', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612052250', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -391,6 +391,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612041950"></script>
+<script src="../theme.js?v=202612052250"></script>
 </body>
 </html>
