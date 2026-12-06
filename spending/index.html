@@ -11,6 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#111114">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdn.plaid.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://*.plaid.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://*.plaid.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <script>
@@ -19,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612052312">
+<link rel="stylesheet" href="../theme.css?v=202612052340">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -55,7 +57,24 @@
   .lock .ic svg{width:30px;height:30px}
   .lock h2{margin:0 0 6px;font-size:22px}
   .lock p{margin:0 0 18px;color:var(--muted);font-size:15px}
-  .lock input{text-align:center;letter-spacing:.2em;font-size:20px}
+  .lock input{font-size:16px}
+  .gBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600}
+  .gBtn svg{width:20px;height:20px;flex:none}
+  .orLine{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:13px}
+  .orLine::before,.orLine::after{content:"";flex:1;height:1px;background:var(--line)}
+  .authLinks{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .lnk{background:none;border:0;padding:4px 0;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .pwRules{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px;justify-content:center}
+  .pwRules span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+  .pwRules span.ok{background:var(--accent-soft);color:var(--accent)}
+  .lock .err{min-height:18px;margin:2px 0 8px}
+  .member{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .member:first-child{border-top:0}
+  .member b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .member .tag{margin:0}
+  .member button{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;padding:4px}
+  .memberAdd{display:flex;gap:8px;margin-top:8px}
+  .memberAdd input{flex:1;min-width:0}
   .err{color:var(--down);font-size:14px;min-height:20px;margin:4px 0 10px}
 
   /* period bar */
@@ -200,24 +219,48 @@
     <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will">💚 Will</button><button type="button" data-who="jenni">💜 Jenni</button></div>
     <div class="msLbl">Appearance</div>
     <div class="seg" id="themeSeg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button><button type="button" data-theme="auto">Auto</button></div>
-    <button type="button" class="btn sm" id="lockNow" style="margin-top:12px;width:100%">🔒 Lock the app</button>
+    <button type="button" class="btn sm" id="lockNow" data-signout style="margin-top:12px;width:100%">Sign out</button>
   </div>
 
   <div class="tabs" hidden>
     <button data-tab="overview" class="on">Overview</button><button data-tab="activity">Activity</button><button data-tab="budgets">Budgets</button><button data-tab="bills">Bills</button><button data-tab="accounts">Accounts</button>
   </div>
 
-  <!-- LOCK -->
+  <!-- SIGN IN -->
   <div id="lockView" class="card lock" hidden>
     <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
-    <h2 id="lockTitle">Enter your passcode</h2>
-    <p id="lockText">Your spending is private. Enter the passcode you and Jenni share.</p>
-    <form id="lockForm">
-      <div class="field"><input type="password" id="pass1" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode"></div>
-      <div class="field" id="pass2wrap" hidden><input type="password" id="pass2" autocomplete="new-password" placeholder="Type it again" aria-label="Type the passcode again"></div>
-      <div class="err" id="lockErr"></div>
-      <button class="btn primary" type="submit" style="width:100%" id="lockGo">Unlock</button>
-    </form>
+    <!-- sign in / create account -->
+    <div id="authView">
+      <h2 id="authTitle">Sign in</h2>
+      <p id="authText">Your finances are private. Sign in to see them.</p>
+      <button type="button" class="btn gBtn" id="googleBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <div class="orLine"><span>or with email</span></div>
+      <form id="authForm" novalidate>
+        <div class="field"><input type="email" id="aEmail" autocomplete="username" placeholder="Email" aria-label="Email" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+        <div class="field"><input type="password" id="aPass" autocomplete="current-password" placeholder="Password" aria-label="Password"></div>
+        <div class="field" id="aPass2wrap" hidden><input type="password" id="aPass2" autocomplete="new-password" placeholder="Type the password again" aria-label="Type the password again"></div>
+        <div class="pwRules" id="pwRules" hidden><span data-r="len">12+ characters</span><span data-r="mix">letters + a number or symbol</span><span data-r="same">both match</span></div>
+        <div class="err" id="lockErr" role="alert"></div>
+        <button class="btn primary" type="submit" style="width:100%" id="lockGo">Sign in</button>
+      </form>
+      <div class="authLinks"><button type="button" class="lnk" id="forgotBtn">Forgot password?</button><button type="button" class="lnk" id="modeBtn">Create an account</button></div>
+    </div>
+    <!-- confirm email -->
+    <div id="verifyView" hidden>
+      <h2>Confirm your email</h2>
+      <p>We sent a link to <b id="vEmail"></b>. Open it, then come back here. Check spam if it isn’t there.</p>
+      <div class="err" id="vErr" role="alert"></div>
+      <button type="button" class="btn primary" id="vDone" style="width:100%">I’ve confirmed it</button>
+      <div class="authLinks"><button type="button" class="lnk" id="vResend">Send the link again</button><button type="button" class="lnk" data-signout>Use a different account</button></div>
+    </div>
+    <!-- signed in, but not on the household list -->
+    <div id="noAccessView" hidden>
+      <h2>Almost in</h2>
+      <p>You’re signed in as <b id="naEmail"></b>, but this account isn’t on the household list yet. Ask someone who’s already in to add it under <b>Accounts → Household</b>, then tap Try again.</p>
+      <div class="err" id="naErr" role="alert"></div>
+      <button type="button" class="btn primary" id="naRetry" style="width:100%">Try again</button>
+      <div class="authLinks"><button type="button" class="lnk" data-signout>Sign out</button></div>
+    </div>
   </div>
   <div id="setupNeeded" class="card" hidden>
     <h3>Almost ready</h3>
@@ -306,14 +349,16 @@
             </form>
             <p class="muted" style="font-size:13px;margin:12px 0 0">The keys are stored only in your private Google backend, never on this website or in the sheet. Your bank password goes only to Plaid.</p>
           </div>
-          <div class="card">
-            <h3>Privacy & passcode</h3>
-            <form id="passForm">
-              <div class="field"><label for="oldPass">Current passcode</label><input id="oldPass" type="password" autocomplete="current-password"></div>
-              <div class="field"><label for="newPass">New passcode (6+ characters)</label><input id="newPass" type="password" autocomplete="new-password"></div>
-              <button class="btn" type="submit">Change passcode</button>
+          <div class="card" id="houseCard">
+            <h3>Household & sign-in</h3>
+            <p class="muted" style="margin:0 0 12px;font-size:14px">Signed in as <b id="meEmail"></b></p>
+            <div id="memberList"></div>
+            <form id="memberForm" class="memberAdd">
+              <input type="email" id="mEmail" placeholder="Add someone’s email" aria-label="Email to add" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <button class="btn dark" type="submit">Add</button>
             </form>
-            <p class="muted" style="font-size:13px;margin:12px 0 0">Changing it signs out every phone and computer. <a id="sheetLink" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+            <p class="muted" style="font-size:13px;margin:10px 0 12px">Only these emails can see your finances, and each person has to sign in and confirm their email first. <a id="sheetLink" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+            <button type="button" class="btn" data-signout style="width:100%">Sign out</button>
           </div>
         </div>
       </div>
@@ -361,7 +406,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=202612052312"></script>
+<script type="module" src="auth.js?v=202612052340"></script>
+<script src="app.js?v=202612052340"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -378,7 +424,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612052312', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612052340', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -391,6 +437,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612052312"></script>
+<script src="../theme.js?v=202612052340"></script>
 </body>
 </html>

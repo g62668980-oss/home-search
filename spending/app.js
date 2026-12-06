@@ -1,9 +1,9 @@
 /* Spending – Rocket Money–style tracker. Talks to its own private Google backend (APP_CONFIG.spending),
-   which keeps everything behind a passcode. Nothing about your money is stored on this website. */
+   which only answers signed-in household members (Firebase accounts). Nothing about your money is stored on this website. */
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var API = (window.APP_CONFIG || {}).spending;
-  var S = { token: null, data: null, mode: 'month', y: 0, m: 0, tab: 'overview' };
+  var S = { data: null, mode: 'month', y: 0, m: 0, tab: 'overview' };
   var EMOJI = { Groceries:'🛒', Dining:'🍔', Shopping:'🛍️', Gas:'⛽', Transport:'🚗', Rent:'🏠', Utilities:'💡', 'Bills & phone':'📱', Subscriptions:'🔁',
     Entertainment:'🎬', Travel:'✈️', Health:'🩺', 'Personal care':'💈', Home:'🛠️', Pets:'🐾', Kids:'🧸', 'Gifts & giving':'🎁', Fees:'🏦', Loans:'💳',
     Insurance:'🛡️', Taxes:'🧾', Education:'🎓', Other:'•', Income:'💵', Transfers:'↔️' };
@@ -20,52 +20,116 @@
   function parse(s){ var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 
   /* ---------- talking to the backend ---------- */
+  // Every request carries a fresh Firebase ID token; the backend checks it with Google each time.
   function call(fn, args){
     return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }) })
       .then(function(r){ return r.json(); })
       .catch(function(){ throw new Error('Could not reach your Google backend. Check your connection.'); })
-      .then(function(j){
-        if (j && j.ok) return j.result;
-        var msg = (j && j.error) || 'Something went wrong';
-        if (msg === 'LOCKED') { lock(); throw new Error('Please enter your passcode again.'); }
-        throw new Error(msg);
-      });
+      .then(function(j){ if (j && j.ok) return j.result; throw new Error((j && j.error) || 'Something went wrong'); });
   }
-  function authed(fn){ var a = [].slice.call(arguments, 1); return call(fn, [S.token].concat(a)); }
+  function authed(fn){
+    var a = [].slice.call(arguments, 1);
+    function go(force){ return FA.token(force).then(function(t){ return call(fn, [t].concat(a)); }); }
+    return go(false).catch(function(err){
+      if (err.message === 'SIGNEDOUT') return go(true);   // token may have just expired: refresh once
+      throw err;
+    }).catch(function(err){
+      var m = err.message;
+      if (m === 'SIGNEDOUT') { FA.signOut(); throw new Error('Please sign in again.'); }
+      if (m === 'UNVERIFIED') { showView('verify'); throw new Error('Confirm your email first.'); }
+      if (m.indexOf('NOACCESS:') === 0) { showView('noAccess', m.slice(9)); throw new Error('This account isn’t on the household list.'); }
+      throw err;
+    });
+  }
 
-  /* ---------- lock screen ---------- */
-  var firstTime = false;
-  function showLock(isFirst){
-    firstTime = isFirst;
-    document.body.classList.remove('unlocked');
+  /* ---------- sign in ---------- */
+  var mode = 'in';   // 'in' | 'up'
+  function showView(v, email){
+    S.data = null; document.body.classList.remove('unlocked');
     $('app').hidden = true; $('loading').hidden = true; $('lockView').hidden = false;
-    $('lockTitle').textContent = isFirst ? 'Create a passcode' : 'Enter your passcode';
-    $('lockText').textContent = isFirst ? 'Pick a passcode (6+ characters) that you and Jenni will both use. Anyone without it sees nothing.' : 'Your spending is private. Enter the passcode you and Jenni share.';
-    $('pass2wrap').hidden = !isFirst; $('lockGo').textContent = isFirst ? 'Create passcode' : 'Unlock';
-    $('pass1').autocomplete = isFirst ? 'new-password' : 'current-password';
-    setTimeout(function(){ $('pass1').focus(); }, 50);
+    $('authView').hidden = v !== 'auth'; $('verifyView').hidden = v !== 'verify'; $('noAccessView').hidden = v !== 'noAccess';
+    var u = window.FA && FA.user && FA.user();
+    if (v === 'verify') $('vEmail').textContent = u ? u.email : '';
+    if (v === 'noAccess') $('naEmail').textContent = email || (u ? u.email : '');
+    if (v === 'auth') setMode(mode);
   }
-  function lock(){ S.token = null; S.data = null; store('spend_token', null); showLock(false); }
-  $('lockForm').addEventListener('submit', function(e){
+  function setMode(m){
+    mode = m; var up = m === 'up';
+    $('authTitle').textContent = up ? 'Create your account' : 'Sign in';
+    $('authText').textContent = up ? 'Use your email and a strong password, or your Google account.' : 'Your finances are private. Sign in to see them.';
+    $('aPass2wrap').hidden = !up; $('pwRules').hidden = !up; $('forgotBtn').hidden = up;
+    $('aPass').autocomplete = up ? 'new-password' : 'current-password';
+    $('lockGo').textContent = up ? 'Create account' : 'Sign in';
+    $('modeBtn').textContent = up ? 'I already have an account' : 'Create an account';
+    $('lockErr').textContent = ''; pwCheck();
+  }
+  function pwOk(){
+    var p = $('aPass').value, e = $('aEmail').value.trim().toLowerCase(), name = e.split('@')[0];
+    return { len: p.length >= 12, mix: /[a-z]/i.test(p) && /[^a-z]/i.test(p) && !(name.length > 3 && p.toLowerCase().indexOf(name) >= 0) && !/^(.)\1+$/.test(p), same: !!p && p === $('aPass2').value };
+  }
+  function pwCheck(){ var r = pwOk(); [].forEach.call($('pwRules').children, function(s){ s.classList.toggle('ok', !!r[s.dataset.r]); }); }
+  ['aPass', 'aPass2', 'aEmail'].forEach(function(id){ $(id).addEventListener('input', function(){ $('lockErr').textContent = ''; pwCheck(); }); });
+  $('modeBtn').onclick = function(){ setMode(mode === 'in' ? 'up' : 'in'); };
+  function busy(btn, on){ btn.disabled = on; }
+  $('authForm').addEventListener('submit', function(e){
     e.preventDefault();
-    var a = $('pass1').value, b = $('pass2').value;
-    $('lockErr').textContent = '';
-    if (firstTime && a !== b) { $('lockErr').textContent = 'Those don’t match.'; return; }
-    $('lockGo').disabled = true;
-    call(firstTime ? 'firstSetup' : 'login', [a]).then(function(r){
-      S.token = r.token; store('spend_token', r.token); $('pass1').value = $('pass2').value = '';
-      $('lockView').hidden = true; load();
-    }).catch(function(err){ $('lockErr').textContent = err.message; }).then(function(){ $('lockGo').disabled = false; });
+    var email = $('aEmail').value.trim(), pw = $('aPass').value, err = $('lockErr');
+    err.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter your email address.'; return; }
+    if (!pw) { err.textContent = 'Enter your password.'; return; }
+    if (mode === 'up') {
+      var r = pwOk();
+      if (!r.len) { err.textContent = 'Use at least 12 characters.'; return; }
+      if (!r.mix) { err.textContent = 'Mix letters with a number or symbol, and don’t use your email in it.'; return; }
+      if (!r.same) { err.textContent = 'The two passwords don’t match.'; return; }
+    }
+    busy($('lockGo'), true);
+    (mode === 'up' ? FA.signUp(email, pw) : FA.signIn(email, pw))
+      .then(function(){ $('aPass').value = $('aPass2').value = ''; })
+      .catch(function(x){ err.textContent = x.message; })
+      .then(function(){ busy($('lockGo'), false); });
   });
-  $('lockNow').addEventListener('click', function(){ lock(); toast('Locked'); });
+  $('googleBtn').onclick = function(){
+    $('lockErr').textContent = ''; busy(this, true); var b = this;
+    FA.google().catch(function(x){ $('lockErr').textContent = x.message; }).then(function(){ busy(b, false); });
+  };
+  $('forgotBtn').onclick = function(){
+    var email = $('aEmail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('lockErr').textContent = 'Type your email above first, then tap Forgot password.'; $('aEmail').focus(); return; }
+    FA.reset(email).then(function(){ $('lockErr').textContent = ''; toast('If that email has an account, a reset link is on its way.'); })
+      .catch(function(x){ $('lockErr').textContent = x.message; });
+  };
+  $('vDone').onclick = function(){
+    var b = this; busy(b, true); $('vErr').textContent = '';
+    FA.reload().then(function(u){ if (u.emailVerified) start(u); else $('vErr').textContent = 'Not confirmed yet. Open the link in the email first.'; })
+      .catch(function(x){ $('vErr').textContent = x.message; }).then(function(){ busy(b, false); });
+  };
+  $('vResend').onclick = function(){ FA.resend().then(function(){ toast('Sent. Check your inbox (and spam).'); }).catch(function(x){ $('vErr').textContent = x.message; }); };
+  $('naRetry').onclick = function(){ var u = FA.user(); $('naErr').textContent = ''; if (u) start(u); };
+  document.addEventListener('click', function(e){
+    if (!e.target.closest('[data-signout]')) return;
+    var ms = $('menuSheet'); if (ms) ms.hidden = true;
+    FA.signOut().then(function(){ toast('Signed out'); });
+  });
+  // Signed in → check access with the backend → load.
+  function start(u){
+    if (!u) { S.data = null; mode = 'in'; return showView('auth'); }
+    var google = (u.providerData || []).some(function(p){ return p.providerId === 'google.com'; });
+    if (!u.emailVerified && !google) return showView('verify');
+    $('lockView').hidden = true; $('loading').hidden = false;
+    authed('whoAmI').then(function(w){
+      if (!w.access) return showView('noAccess', w.email);
+      return load().then(function(){ if (oauth && S.data) { oauth = false; openPlaid(store('plaid_update') || '', true); } });
+    }).catch(function(err){ if (!$('lockView').hidden) return; $('loading').hidden = true; showView('auth'); $('lockErr').textContent = err.message; });
+  }
 
   /* ---------- loading ---------- */
   function load(){
     $('loading').hidden = false;
     return authed('getData').then(function(d){
-      S.data = d; $('loading').hidden = true; $('app').hidden = false; document.body.classList.add('unlocked');
+      S.data = d; $('loading').hidden = true; $('lockView').hidden = true; $('app').hidden = false; document.body.classList.add('unlocked');
       buildCats(); render();
-    }).catch(function(err){ $('loading').hidden = true; if (S.token) toast(err.message); });
+    }).catch(function(err){ $('loading').hidden = true; toast(err.message); });
   }
   function tx(){   // rows → objects
     return (S.data ? S.data.tx : []).map(function(r){
@@ -417,7 +481,7 @@
     $('plaidState').textContent = env ? (env === 'production' ? 'real banks' : 'test banks (Sandbox)') : 'not set up yet';
     $('plaidHelp').hidden = !!env && env === 'production';
     $('connectBank').textContent = env === 'sandbox' ? '＋ Connect a test bank' : '＋ Connect a bank';
-    $('sheetLink').href = S.data.sheetUrl || '#';
+    $('sheetLink').href = S.data.sheetUrl || '#'; renderHouse();
   }
   function ago(ms){ var m = Math.round((Date.now() - ms) / 6e4); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; }
   $('syncBtn').onclick = function(){
@@ -454,10 +518,22 @@
       .then(function(r){ $('pcSecret').value = ''; S.data.plaid = r.plaid; render(); toast('Plaid keys saved · ' + (r.plaid === 'production' ? 'real banks' : 'test banks')); })
       .catch(function(err){ toast(err.message); });
   });
-  $('passForm').addEventListener('submit', function(e){
-    e.preventDefault();
-    authed('changePasscode', $('oldPass').value, $('newPass').value).then(function(r){ S.token = r.token; store('spend_token', r.token); $('oldPass').value = $('newPass').value = ''; toast('Passcode changed · other devices are signed out'); })
-      .catch(function(err){ toast(err.message); });
+  // household members
+  function renderHouse(){
+    var d = S.data; $('meEmail').textContent = d.me || '';
+    $('memberList').innerHTML = (d.members || []).map(function(m){
+      var tags = (m === d.owner ? '<span class="tag">Owner</span>' : '') + (m === d.me ? '<span class="tag">You</span>' : '');
+      return '<div class="member"><b>' + esc(m) + '</b>' + tags + (m !== d.owner && m !== d.me ? '<button type="button" data-rm="' + esc(m) + '">Remove</button>' : '') + '</div>';
+    }).join('');
+  }
+  $('memberForm').addEventListener('submit', function(e){
+    e.preventDefault(); var em = $('mEmail').value.trim(); if (!em) return;
+    authed('addMember', em).then(function(r){ S.data.members = r.members; $('mEmail').value = ''; renderHouse(); toast('Added · they can now sign in'); }).catch(function(err){ toast(err.message); });
+  });
+  $('memberList').addEventListener('click', function(e){
+    var b = e.target.closest('[data-rm]'); if (!b) return;
+    if (!confirm('Remove ' + b.dataset.rm + '? They’ll lose access right away.')) return;
+    authed('removeMember', b.dataset.rm).then(function(r){ S.data.members = r.members; renderHouse(); toast('Removed'); }).catch(function(err){ toast(err.message); });
   });
 
   /* ---------- Plaid Link ("Connect a bank") ---------- */
@@ -524,13 +600,17 @@
   /* ---------- start ---------- */
   document.body.dataset.tab = S.tab;
   var t0 = store('spend_tab'); if (t0 && $('tab-' + t0)) { S.tab = t0; document.body.dataset.tab = t0; document.querySelectorAll('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t0); }); ['overview', 'activity', 'budgets', 'bills', 'accounts'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t0); }); }
-  if (!API) { $('setupNeeded').hidden = false; return; }
-  S.token = store('spend_token');
   var oauth = /[?&]oauth_state_id=/.test(location.search);
-  call('status').then(function(st){
-    if (!st.passcodeSet) return showLock(true);
-    if (!S.token) return showLock(false);
-    return load().then(function(){ if (oauth && S.data) openPlaid(store('plaid_update') || '', true); });
-  }).catch(function(err){ $('loading').hidden = true; $('setupNeeded').hidden = false; $('setupNeeded').querySelector('p').textContent = err.message; });
+  store('spend_token', null);   // the old passcode token is no longer used
+  function boot(){
+    if (!API || !window.FA || FA.missing) {
+      $('loading').hidden = true; $('setupNeeded').hidden = false;
+      if (API && window.FA && FA.missing) $('setupNeeded').querySelector('p').textContent = 'Sign-in isn’t set up yet: the Firebase settings go into config.js as firebase.';
+      return;
+    }
+    $('loading').hidden = false;
+    FA.onChange(start);
+  }
+  if (window.FA) boot(); else window.addEventListener('fa-ready', boot, { once: true });
   window.SPEND = S;   // for testing
 })();

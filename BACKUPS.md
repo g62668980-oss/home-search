@@ -36,3 +36,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-05-2255-before-card-photo-fix | Dec 5, 2026 | Before fixing card photos on desktop | Rentals v4, Calculator v4, Spending v1 |
 | backup/2026-12-05-2300-before-desktop-stats-spacing | Dec 5, 2026 | Before fixing the desktop stats tiles and list/map spacing | Rentals v4, Calculator v4, Spending v1 |
 | backup/2026-12-05-2310-before-calc-answer-unstick | Dec 5, 2026 | Before stopping the calculator answer box from following the page on desktop | Rentals v4, Calculator v4, Spending v1 |
+| backup/2026-12-05-2330-before-finance-accounts | Dec 5, 2026 | Before adding account sign-in (Firebase) to Personal Finances | Rentals v4, Calculator v4, Spending v1 (passcode) |
