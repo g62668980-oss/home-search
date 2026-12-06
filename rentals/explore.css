@@ -297,7 +297,7 @@ body.desktop .deckNav.prev{left:-62px} body.desktop .deckNav.next{right:-62px}
 .tc.under{z-index:1;transform:scale(.94) translateY(14px);opacity:.9;transition:transform .25s,opacity .25s;pointer-events:none}
 .tc.under.rise{transform:none;opacity:1}
 .tcPh{position:relative;flex:0 0 52%;min-height:170px;background:var(--chip)}
-.tcPh .ph{position:absolute;inset:0;width:auto}
+.tcPh .ph,body.desktop .tcPh .ph{position:absolute;inset:0;width:auto}
 .tcPh .ph img{pointer-events:none;-webkit-user-drag:none}
 .tcPh .ph.aerial::after{left:auto;right:12px;top:12px;bottom:auto}
 .tcGrad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,transparent 28%,transparent 45%,rgba(0,0,0,.78) 100%);pointer-events:none}
