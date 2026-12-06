@@ -1,10 +1,10 @@
 // Home Spending – private backend for the spending app (Rocket Money–style).
 // Runs as you in your Google account. Keeps everything in its own Google Sheet ("Home Finances"),
-// locked behind a passcode. Bank connections go through Plaid; Plaid's keys and the bank access
+// open only to signed-in household members (Firebase accounts). Bank connections go through Plaid; Plaid's keys and the bank access
 // tokens live only in this script's private Script Properties — never in the sheet or on the website.
 //
 // Setup (done once from the editor): Run → setup (allow access). Then Deploy → Web app
-// (Execute as: Me, Who has access: Anyone). The website asks for the passcode before showing anything.
+// (Execute as: Me, Who has access: Anyone). The website makes everyone sign in first.
 
 const APP_VERSION = 1;
 const KEEP_MONTHS = 25;          // how far back the app loads transactions
@@ -43,69 +43,98 @@ function rows_(name, n) {
 // Run once from the editor.
 function setup() {
   ss_();
-  if (!props_().getProperty('TOKEN_KEY')) props_().setProperty('TOKEN_KEY', Utilities.getUuid() + Utilities.getUuid());
+  ['PASS_HASH', 'PASS_SALT', 'TOKEN_KEY'].forEach(function (k) { props_().deleteProperty(k); });   // old passcode lock, replaced by accounts
   const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'syncAll'; });
   if (!has) ScriptApp.newTrigger('syncAll').timeBased().everyHours(SYNC_EVERY_HOURS).create();
   return 'Ready. Sheet: ' + ss_().getUrl();
 }
 
-// ---------- passcode lock ----------
+// ---------- sign-in (Firebase accounts) ----------
+// People sign in on the website with Firebase (email + password, or Google). Every request carries their
+// Firebase ID token; this script asks Google to confirm it, then checks the email is on the household list.
+// Firebase's web config is public by design (it only names the project); the security is in the checks below.
+const FIREBASE_API_KEY = 'AIzaSyCFyqBvXVSdGD6c8kyHsg-r-IGTxA2Qxgs';
+const FIREBASE_PROJECT_ID = 'home-personal-finances';
+const OWNER_EMAIL = 'g62668980@gmail.com';        // always allowed; can't be removed
+
 function hex_(bytes) { return bytes.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
-function hash_(code) {
-  return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, props_().getProperty('PASS_SALT') + '|' + code, Utilities.Charset.UTF_8));
+function sha_(s) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8)); }
+function normEmail_(e) { return String(e || '').trim().toLowerCase(); }
+function members_() {
+  const list = JSON.parse(props_().getProperty('MEMBERS') || '[]').map(normEmail_);
+  if (list.indexOf(normEmail_(OWNER_EMAIL)) < 0) list.unshift(normEmail_(OWNER_EMAIL));
+  return list;
 }
-function makeToken_() {
-  const key = props_().getProperty('TOKEN_KEY');
-  const body = Utilities.base64EncodeWebSafe(JSON.stringify({ exp: Date.now() + 45 * 864e5, n: Utilities.getUuid() }));
-  return body + '.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, key));
+// Who is calling? Throws SIGNEDOUT (bad/expired token), UNVERIFIED (email not confirmed yet) or NOACCESS:email.
+function who_(idToken) {
+  idToken = String(idToken || '');
+  if (idToken.split('.').length !== 3 || idToken.length > 5000) throw new Error('SIGNEDOUT');
+  // Quick local checks first (issuer, audience, expiry), then Google's own verification.
+  let claims;
+  try { claims = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(idToken.split('.')[1] + '==='.slice((idToken.split('.')[1].length + 3) % 4))).getDataAsString()); }
+  catch (e) { throw new Error('SIGNEDOUT'); }
+  if (claims.aud !== FIREBASE_PROJECT_ID || claims.iss !== 'https://securetoken.google.com/' + FIREBASE_PROJECT_ID || !claims.exp || claims.exp * 1000 < Date.now()) throw new Error('SIGNEDOUT');
+  const cache = CacheService.getScriptCache(), key = 'tok_' + sha_(idToken);
+  let u = cache.get(key);
+  if (u) u = JSON.parse(u);
+  else {
+    const res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(FIREBASE_API_KEY), {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: idToken }), muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('SIGNEDOUT');
+    const f = (JSON.parse(res.getContentText()).users || [])[0];
+    if (!f || f.disabled || f.localId !== claims.user_id) throw new Error('SIGNEDOUT');
+    u = { uid: f.localId, email: normEmail_(f.email), verified: f.emailVerified === true };
+    const left = Math.floor((claims.exp * 1000 - Date.now()) / 1000);
+    if (left > 30) cache.put(key, JSON.stringify(u), Math.min(left - 15, 600));
+    logSignIn_(u);
+  }
+  if (!u.email) throw new Error('SIGNEDOUT');
+  if (!u.verified) throw new Error('UNVERIFIED');
+  if (members_().indexOf(u.email) < 0) throw new Error('NOACCESS:' + u.email);
+  return u;
 }
-function checkToken_(token) {
-  const p = String(token || '').split('.');
-  if (p.length !== 2) throw new Error('LOCKED');
-  const want = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p[0], props_().getProperty('TOKEN_KEY')));
-  if (want !== p[1]) throw new Error('LOCKED');
-  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString());
-  if (!o.exp || o.exp < Date.now()) throw new Error('LOCKED');
-}
-function tooManyTries_() {
-  const c = CacheService.getScriptCache(), n = Number(c.get('fails') || 0);
-  if (n >= 8) throw new Error('Too many wrong passcodes. Try again in 15 minutes.');
-  return function () { c.put('fails', String(n + 1), 900); };
+function checkToken_(token) { return who_(token); }
+// A short record of sign-ins (one line per new session), kept in the sheet's "Sign-ins" tab.
+function logSignIn_(u) {
+  try {
+    const ss = ss_(); let t = ss.getSheetByName('Sign-ins');
+    if (!t) { t = ss.insertSheet('Sign-ins'); t.appendRow(['When', 'Email', 'Verified', 'Has access']); t.setFrozenRows(1); }
+    t.appendRow([new Date(), u.email, u.verified, members_().indexOf(u.email) >= 0]);
+    if (t.getLastRow() > 2000) t.deleteRows(2, 500);
+  } catch (e) { /* never block sign-in on logging */ }
 }
 
-function status() {
-  return { passcodeSet: !!props_().getProperty('PASS_HASH'), plaid: plaidEnv_(), version: APP_VERSION };
+function status() { return { version: APP_VERSION, auth: 'firebase' }; }
+// Who am I? Lets the website tell a new account it has no access yet without loading any data.
+function whoAmI(token) {
+  try { const u = who_(token); return { email: u.email, access: true, owner: u.email === normEmail_(OWNER_EMAIL) }; }
+  catch (e) {
+    const m = String(e.message);
+    if (m.indexOf('NOACCESS:') === 0) return { email: m.slice(9), access: false };
+    throw e;
+  }
 }
-function firstSetup(code) {
-  if (props_().getProperty('PASS_HASH')) throw new Error('A passcode is already set.');
-  if (String(code || '').length < 6) throw new Error('Use at least 6 characters.');
-  if (!props_().getProperty('TOKEN_KEY')) props_().setProperty('TOKEN_KEY', Utilities.getUuid() + Utilities.getUuid());
-  props_().setProperty('PASS_SALT', Utilities.getUuid());
-  props_().setProperty('PASS_HASH', hash_(String(code)));
-  ss_();
-  return { token: makeToken_() };
-}
-function login(code) {
-  const fail = tooManyTries_();
-  if (!props_().getProperty('PASS_HASH')) throw new Error('No passcode is set yet.');
-  if (hash_(String(code || '')) !== props_().getProperty('PASS_HASH')) { fail(); Utilities.sleep(600); throw new Error('Wrong passcode.'); }
-  return { token: makeToken_() };
-}
-// Changing the passcode signs every phone and computer out.
-function changePasscode(token, oldCode, newCode) {
+// Household: the emails allowed in. Any member can add or remove others (never the owner).
+function addMember(token, email) {
   checkToken_(token);
-  const fail = tooManyTries_();
-  if (hash_(String(oldCode || '')) !== props_().getProperty('PASS_HASH')) { fail(); throw new Error('Current passcode is wrong.'); }
-  if (String(newCode || '').length < 6) throw new Error('Use at least 6 characters.');
-  props_().setProperty('PASS_SALT', Utilities.getUuid());
-  props_().setProperty('PASS_HASH', hash_(String(newCode)));
-  props_().setProperty('TOKEN_KEY', Utilities.getUuid() + Utilities.getUuid());
-  return { token: makeToken_() };
+  email = normEmail_(email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('That doesn’t look like an email address.');
+  const list = members_();
+  if (list.indexOf(email) < 0) { list.push(email); props_().setProperty('MEMBERS', JSON.stringify(list)); }
+  return { members: members_() };
+}
+function removeMember(token, email) {
+  const me = checkToken_(token);
+  email = normEmail_(email);
+  if (email === normEmail_(OWNER_EMAIL)) throw new Error('The owner can’t be removed.');
+  if (email === me.email) throw new Error('You can’t remove yourself.');
+  props_().setProperty('MEMBERS', JSON.stringify(members_().filter(function (x) { return x !== email; })));
+  return { members: members_() };
 }
 
 // ---------- reading everything the app shows ----------
 function getData(token) {
-  checkToken_(token);
+  const me = checkToken_(token);
   const tz = Session.getScriptTimeZone();
   const since = new Date(); since.setMonth(since.getMonth() - KEEP_MONTHS);
   const tx = rows_('Transactions', TX_HEAD.length).filter(function (r) { return r[0] && r[1] instanceof Date && r[1] >= since; })
@@ -123,7 +152,8 @@ function getData(token) {
   return {
     tx: tx, accounts: ac, budgets: bu, categories: CATEGORIES, plaid: plaidEnv_(),
     banks: Object.keys(items).map(function (k) { return { itemId: k, institution: items[k].institution || 'Bank', who: items[k].who || '', error: items[k].error || '' }; }),
-    lastSync: Number(props_().getProperty('LAST_SYNC') || 0), sheetUrl: ss_().getUrl()
+    lastSync: Number(props_().getProperty('LAST_SYNC') || 0), sheetUrl: ss_().getUrl(),
+    me: me.email, owner: normEmail_(OWNER_EMAIL), members: members_()
   };
 }
 function numOrNull_(v) { return typeof v === 'number' && !isNaN(v) ? v : null; }
@@ -380,10 +410,10 @@ function mapCategory_(primary, detailed, merchant) {
 }
 
 // ---------- Website API ----------
-// Only these actions are allowed, and every one except status/firstSetup/login needs the passcode token.
+// Only these actions are allowed, and every one except status needs a signed-in household member.
 function doPost(e) {
   const ACTIONS = {
-    status: status, firstSetup: firstSetup, login: login, changePasscode: changePasscode, getData: getData,
+    status: status, whoAmI: whoAmI, addMember: addMember, removeMember: removeMember, getData: getData,
     addTransaction: addTransaction, updateTransaction: updateTransaction, deleteTransaction: deleteTransaction,
     saveManualAccount: saveManualAccount, hideAccount: hideAccount, saveBudgets: saveBudgets,
     savePlaidKeys: savePlaidKeys, createLinkToken: createLinkToken, exchangePublicToken: exchangePublicToken,
