@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612052345">
+<link rel="stylesheet" href="../theme.css?v=202612092350">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -58,6 +58,15 @@
   .lock h2{margin:0 0 6px;font-size:22px}
   .lock p{margin:0 0 18px;color:var(--muted);font-size:15px}
   .lock input{font-size:16px}
+  .linkHero{display:flex;align-items:center;gap:16px;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:linear-gradient(135deg,var(--accent-soft),var(--card) 70%)}
+  .linkHero .lhIc{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff)}
+  .linkHero .lhIc svg{width:26px;height:26px}
+  .linkHero .lhTx{flex:1;min-width:0}
+  .linkHero h3{margin:0 0 4px}
+  .linkHero p{margin:0;font-size:14px;color:var(--muted)}
+  .linkHero .btn{flex:none}
+  @media (max-width:640px){ .linkHero{flex-wrap:wrap} .linkHero .btn{width:100%} }
+  #plaidDetails summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent)}
   .gBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600}
   .gBtn svg{width:20px;height:20px;flex:none}
   .orLine{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:13px}
@@ -271,6 +280,11 @@
   <main id="app" hidden>
     <!-- OVERVIEW -->
     <section id="tab-overview">
+      <div class="card linkHero" data-linkhero hidden>
+        <div class="lhIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/></svg></div>
+        <div class="lhTx"><h3>Link your bank</h3><p data-lhtext>Log in to your bank and your accounts, balances and transactions come in on their own. Plaid handles the login, so your bank password never touches this app.</p></div>
+        <button type="button" class="btn primary" data-linkbank>Link a bank account</button>
+      </div>
       <div class="period">
         <div class="seg2" id="modeSeg"><button data-m="month" class="on">Month</button><button data-m="year">Year</button></div>
         <div class="stepper"><button type="button" id="pPrev" aria-label="Earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pLbl"></b><button type="button" id="pNext" aria-label="Later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -323,30 +337,37 @@
 
     <!-- ACCOUNTS -->
     <section id="tab-accounts" class="hidden">
+      <div class="card linkHero" data-linkhero hidden>
+        <div class="lhIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/></svg></div>
+        <div class="lhTx"><h3>Link your bank</h3><p data-lhtext>Log in to your bank and your accounts, balances and transactions come in on their own. Plaid handles the login, so your bank password never touches this app.</p></div>
+        <button type="button" class="btn primary" data-linkbank>Link a bank account</button>
+      </div>
       <div class="ov" id="nwOv"></div>
       <div class="grid2" style="margin-top:14px">
         <div>
           <div class="card"><h3>Accounts<small id="syncLbl"></small></h3><div id="acctList"></div>
-            <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="connectBank">＋ Connect a bank</button><button class="btn" id="addAcct">Add an account by hand</button><button class="btn" id="syncBtn">Sync now</button></div>
+            <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="connectBank" data-linkbank>＋ Link a bank</button><button class="btn" id="addAcct">Add an account by hand</button><button class="btn" id="syncBtn">Sync now</button></div>
           </div>
           <div class="card" id="bankCard"><h3>Connected banks</h3><div id="bankList"></div></div>
         </div>
         <div>
           <div class="card" id="plaidCard">
-            <h3>Bank connection (Plaid)<small id="plaidState"></small></h3>
-            <div id="plaidHelp">
-              <ol class="steps">
-                <li>Sign up at <b>dashboard.plaid.com</b> (free) with g62668980@gmail.com.</li>
-                <li>Open <b>Developers → Keys</b>. Copy your <b>client_id</b> and a <b>secret</b>.</li>
-                <li>Paste them here. Start with <b>Sandbox</b> (test banks). Switch to <b>Production</b> once Plaid approves real-bank access, using the Production secret.</li>
+            <h3>Bank linking<small id="plaidState"></small></h3>
+            <p class="muted" style="font-size:14px;margin:0 0 10px" id="plaidSummary"></p>
+            <details id="plaidDetails">
+              <summary>Plaid keys (one-time setup)</summary>
+              <ol class="steps" style="margin-top:12px">
+                <li>Open <b>dashboard.plaid.com → Developers → Keys</b> (signed in as g62668980@gmail.com).</li>
+                <li>Copy the <b>client_id</b> and the <b>Production</b> secret.</li>
+                <li>Paste them here, keep <b>Your real banks</b>, and save. That’s it: from then on anyone in the household just taps <b>Link a bank</b>.</li>
               </ol>
-            </div>
-            <form id="plaidForm">
-              <div class="field"><label for="pcId">client_id</label><input id="pcId" autocomplete="off" spellcheck="false"></div>
-              <div class="field"><label for="pcSecret">secret</label><input id="pcSecret" type="password" autocomplete="off" spellcheck="false"></div>
-              <div class="field"><label for="pcEnv">Which banks</label><select id="pcEnv"><option value="sandbox">Sandbox – Plaid’s test banks</option><option value="production">Production – your real banks</option></select></div>
-              <button class="btn dark" type="submit">Save Plaid keys</button>
-            </form>
+              <form id="plaidForm">
+                <div class="field"><label for="pcId">client_id</label><input id="pcId" autocomplete="off" spellcheck="false"></div>
+                <div class="field"><label for="pcSecret">secret</label><input id="pcSecret" type="password" autocomplete="off" spellcheck="false"></div>
+                <div class="field"><label for="pcEnv">Which banks</label><select id="pcEnv"><option value="production">Your real banks (Production)</option><option value="sandbox">Plaid’s test banks (Sandbox)</option></select></div>
+                <button class="btn dark" type="submit">Save Plaid keys</button>
+              </form>
+            </details>
             <p class="muted" style="font-size:13px;margin:12px 0 0">The keys are stored only in your private Google backend, never on this website or in the sheet. Your bank password goes only to Plaid.</p>
           </div>
           <div class="card" id="houseCard">
@@ -406,8 +427,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612052345"></script>
-<script src="app.js?v=202612052345"></script>
+<script type="module" src="auth.js?v=202612092350"></script>
+<script src="app.js?v=202612092350"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -424,7 +445,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612052345', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612092350', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -437,6 +458,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612052345"></script>
+<script src="../theme.js?v=202612092350"></script>
 </body>
 </html>

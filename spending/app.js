@@ -478,9 +478,11 @@
         '<button class="btn sm" data-unlink="' + esc(b.itemId) + '">Disconnect</button></div>';
     }).join('');
     var env = S.data.plaid;
-    $('plaidState').textContent = env ? (env === 'production' ? 'real banks' : 'test banks (Sandbox)') : 'not set up yet';
-    $('plaidHelp').hidden = !!env && env === 'production';
-    $('connectBank').textContent = env === 'sandbox' ? '＋ Connect a test bank' : '＋ Connect a bank';
+    $('plaidState').textContent = env ? (env === 'production' ? 'ready' : 'test banks only') : 'needs setup';
+    $('plaidSummary').textContent = env === 'production' ? 'Ready. Anyone in the household can tap Link a bank and log in to their bank.'
+      : env === 'sandbox' ? 'Using Plaid’s test banks. Paste the Production secret below to link your real banks.'
+      : 'One quick setup step before you can link banks: add your Plaid keys below.';
+    $('plaidDetails').open = env !== 'production';
     $('sheetLink').href = S.data.sheetUrl || '#'; renderHouse();
   }
   function ago(ms){ var m = Math.round((Date.now() - ms) / 6e4); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; }
@@ -492,7 +494,7 @@
   };
   $('bankList').addEventListener('click', function(e){
     var u = e.target.closest('[data-unlink]'), f = e.target.closest('[data-fix]');
-    if (u && confirm('Disconnect this bank? Its past transactions stay; new ones stop coming in.')) authed('removeBank', u.dataset.unlink).then(function(){ toast('Disconnected'); load(); }).catch(function(err){ toast(err.message); });
+    if (u && confirm('Disconnect this bank? Its past transactions stay; new ones stop coming in. (On Plaid’s free plan, a disconnected bank still counts toward the 10-bank limit.)')) authed('removeBank', u.dataset.unlink).then(function(){ toast('Disconnected'); load(); }).catch(function(err){ toast(err.message); });
     if (f) openPlaid(f.dataset.fix);
   });
   // accounts by hand
@@ -546,7 +548,7 @@
   }
   function redirectUri(){ return location.origin + location.pathname; }
   function openPlaid(updateItemId, receivedRedirect){
-    if (!S.data.plaid) { toast('Add your Plaid keys first (below)'); $('plaidCard').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (!S.data.plaid) { if (S.tab !== 'accounts') go('accounts'); $('plaidDetails').open = true; setTimeout(function(){ $('plaidCard').scrollIntoView({ behavior: 'smooth' }); $('pcId').focus(); }, 60); return; }
     var tokenP = receivedRedirect ? Promise.resolve({ linkToken: store('plaid_link_token') }) : authed('createLinkToken', redirectUri(), updateItemId || '');
     Promise.all([tokenP, plaidScript()]).then(function(r){
       var lt = r[0].linkToken; store('plaid_link_token', lt); store('plaid_update', updateItemId || '');
@@ -555,9 +557,9 @@
         onSuccess: function(publicToken, meta){
           store('plaid_link_token', null);
           if (store('plaid_update')) { toast('Reconnected'); authed('syncNow').then(load); return; }
-          toast('Connecting… pulling in your transactions');
+          toast('Linked! Pulling in your accounts and transactions…');
           authed('exchangePublicToken', publicToken, meta && meta.institution ? meta.institution.name : 'Bank', me())
-            .then(function(res){ toast(res.note ? 'Connected · ' + res.note : 'Connected! Transactions are coming in.'); return load(); })
+            .then(function(res){ toast(res.note ? 'Linked · ' + res.note : 'Your bank is linked. Transactions are in.'); return load(); })
             .catch(function(err){ toast(err.message); });
         },
         onExit: function(err){ if (err && err.display_message) toast(err.display_message); }
@@ -566,7 +568,17 @@
       Plaid.create(cfg).open();
     }).catch(function(err){ toast(err.message); });
   }
-  $('connectBank').onclick = function(){ openPlaid(''); };
+  document.addEventListener('click', function(e){ if (e.target.closest('[data-linkbank]')) openPlaid(''); });
+  // The "Link your bank" card: shown until a bank is linked, like Rocket Money's first screen.
+  function renderHero(){
+    var none = !(S.data.banks || []).length, env = S.data.plaid;
+    document.querySelectorAll('[data-linkhero]').forEach(function(h){
+      h.hidden = !none;
+      h.querySelector('[data-lhtext]').textContent = env ? 'Log in to your bank and your accounts, balances and transactions come in on their own. Plaid handles the login, so your bank password never touches this app.'
+        : 'Bank linking needs a one-time setup first (your Plaid keys). After that, you just log in to your bank.';
+      h.querySelector('[data-linkbank]').textContent = env ? 'Link a bank account' : 'Finish bank setup';
+    });
+  }
 
   /* ---------- tabs ---------- */
   function go(t){
@@ -581,6 +593,7 @@
   function render(){
     if (!S.data) return;
     var t = S.tab;
+    renderHero();
     if (t === 'overview') renderOverview(); else if (t === 'activity') renderActivity(); else if (t === 'budgets') renderBudgets(); else if (t === 'bills') renderBills(); else renderAccounts();
   }
 
