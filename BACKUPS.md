@@ -40,3 +40,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-09-2345-before-link-bank-ux | Dec 9, 2026 | Before the Rocket Money–style "Link your bank" flow | Rentals v4, Calculator v4, Spending v2 |
 | backup/2026-12-17-1040-before-sheet-over-nav | Dec 17, 2026 | Before putting the phone pop-up sheets above the bottom nav | Rentals v4, Calculator v4, Spending v2 |
 | backup/2026-12-17-1235-before-redfin-link-fix | Dec 17, 2026 | Before fixing broken Redfin links | Rentals v4, Calculator v4, Spending v2 |
+| Apps Script version 5 (Marietta Rentals) | Dec 17, 2026 | Rentals backend saved as version 5 before the Redfin link fix in the email importer | Rentals v5 |
