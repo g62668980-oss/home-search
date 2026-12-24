@@ -1,4 +1,4 @@
-// Our Home Search – shared header greeting and floating bottom bar.
+// App Dashboard – shared header greeting and floating bottom bar.
 (function(){
   var I = {
     home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>',

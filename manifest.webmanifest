@@ -1,6 +1,6 @@
 {
- "name": "Our Home Search",
- "short_name": "Home Search",
+ "name": "App Dashboard",
+ "short_name": "App Dashboard",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

@@ -598,7 +598,7 @@
   }
 
   /* ---------- colors & theme (shared with the other apps) ---------- */
-  function syncJ(){ var on = document.documentElement.classList.contains('jenni'); $('jenniBtn').textContent = on ? '💚 Will' : '💜 Jenni'; }
+  function syncJ(){ var on = document.documentElement.classList.contains('jenni'); $('jenniBtn').title = on ? 'Purple (Jenni) · tap for green' : 'Green (Will) · tap for purple'; }
   $('jenniBtn').addEventListener('click', function(){ var on = !document.documentElement.classList.contains('jenni'); document.documentElement.classList.toggle('jenni', on); store('jenni_v1', on ? '1' : '0'); syncJ(); render(); });
   syncJ();
   function themeChoice(){ var t = store('theme_v1'); return t === 'light' || t === 'dark' ? t : 'auto'; }

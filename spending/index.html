@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612171240">
+<link rel="stylesheet" href="../theme.css?v=202612241800">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -218,14 +218,14 @@
   <header class="appHead">
     <button type="button" class="chip menuChip" id="menuChip" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
     <div class="hello"><small data-greet>Hello</small><h1>Personal Finances</h1></div>
-    <div class="headTools"><button class="jenniBtn" id="jenniBtn" type="button">💜 Jenni</button></div>
+    <div class="headTools"><button class="jenniBtn hearts" id="jenniBtn" type="button" aria-label="Colors: 💚 Will or 💜 Jenni" title="Switch colors"><span class="hw">💚</span><span class="hj">💜</span></button></div>
   </header>
   <div class="menuSheet" id="menuSheet" hidden>
     <a class="msRow" href="../"><span class="msIc" data-ic="home"></span>Home</a>
     <a class="msRow" href="../rentals/"><span class="msIc" data-ic="map"></span>Rental search</a>
     <a class="msRow" href="../calculator/"><span class="msIc" data-ic="calc"></span>Rent calculator</a>
     <div class="msLbl">Colors</div>
-    <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will">💚 Will</button><button type="button" data-who="jenni">💜 Jenni</button></div>
+    <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will" aria-label="Will (green)" title="Will (green)">💚</button><button type="button" data-who="jenni" aria-label="Jenni (purple)" title="Jenni (purple)">💜</button></div>
     <div class="msLbl">Appearance</div>
     <div class="seg" id="themeSeg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button><button type="button" data-theme="auto">Auto</button></div>
     <button type="button" class="btn sm" id="lockNow" data-signout style="margin-top:12px;width:100%">Sign out</button>
@@ -427,8 +427,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612171240"></script>
-<script src="app.js?v=202612171240"></script>
+<script type="module" src="auth.js?v=202612241800"></script>
+<script src="app.js?v=202612241800"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -445,7 +445,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612171240', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612241800', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -458,6 +458,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612171240"></script>
+<script src="../theme.js?v=202612241800"></script>
 </body>
 </html>
