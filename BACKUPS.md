@@ -42,3 +42,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-17-1235-before-redfin-link-fix | Dec 17, 2026 | Before fixing broken Redfin links | Rentals v4, Calculator v4, Spending v2 |
 | Apps Script version 5 (Marietta Rentals) | Dec 17, 2026 | Rentals backend saved as version 5 before the Redfin link fix in the email importer | Rentals v5 |
 | backup/2026-12-24-1750-before-dashboard-hearts | Dec 24, 2026 | Before renaming the hub to App Dashboard and the heart-only color button | Rentals v5, Calculator v4, Spending v2 |
+| backup/2026-12-24-1832-before-single-heart | Dec 24, 2026 | Before making the color button a single heart | Rentals v5, Calculator v4, Spending v2 |

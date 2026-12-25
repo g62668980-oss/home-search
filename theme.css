@@ -186,9 +186,9 @@ body[data-nav="calc"] #gaugeCard{order:1}
 #whoSeg button{flex:1;height:38px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 #whoSeg button.on{background:var(--accent);color:var(--on-accent)}
 
-/* Color button: two hearts, the current one lit (💚 Will = green, 💜 Jenni = purple) */
-.jenniBtn.hearts{display:inline-flex;align-items:center;gap:6px;padding:0 12px!important;font-size:20px;line-height:1}
-.jenniBtn.hearts span{display:inline-block;transition:opacity .2s,transform .2s,filter .2s}
-html:not(.jenni) .jenniBtn.hearts .hj,html.jenni .jenniBtn.hearts .hw{opacity:.5;filter:grayscale(.35);transform:scale(.82)}
-html:not(.jenni) .jenniBtn.hearts .hw,html.jenni .jenniBtn.hearts .hj{opacity:1;transform:scale(1.08)}
+/* Color button: one heart, 💚 while green (Will), 💜 while purple (Jenni); tap to switch */
+.jenniBtn.hearts{display:inline-flex;align-items:center;justify-content:center;padding:0!important;width:46px;min-width:46px;font-size:24px;line-height:1}
+.jenniBtn.hearts span{display:inline-block;animation:heartPop .25s ease-out}
+html:not(.jenni) .jenniBtn.hearts .hj,html.jenni .jenniBtn.hearts .hw{display:none}
+@keyframes heartPop{from{transform:scale(.6)}to{transform:scale(1)}}
 #whoSeg button{font-size:18px}
