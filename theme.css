@@ -201,3 +201,9 @@ html:not(.jenni) .jenniBtn.hearts .hj,html.jenni .jenniBtn.hearts .hw{display:no
   12%{opacity:1}
   100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--sc)) rotate(var(--rot));opacity:0}}
 @media (prefers-reduced-motion: reduce){ .heart{animation-duration:.01s} }
+/* Bottom bar never wider than the screen: the open tab's label shortens if it has to. */
+.bnav{max-width:calc(100vw - 16px);box-sizing:border-box}
+.bnav a,.bnav button{flex:0 0 auto}
+.bnav .on{flex:0 1 auto;min-width:0;overflow:hidden}
+.bnav .on .lbl{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:420px){ .bnav.many{gap:4px;padding:5px} .bnav.many a,.bnav.many button{height:46px;min-width:46px} .bnav.many .on{padding:0 14px 0 12px} }

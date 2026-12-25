@@ -27,7 +27,7 @@
   if (page === 'rentals') items.push({ k:'cards', label:'Cards', icon:I.cards, tab:'cards' }, { k:'browse', label:'Map', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
   if (page === 'spending') items.push({ k:'overview', label:'Overview', icon:I.chart, tab:'overview' }, { k:'activity', label:'Activity', icon:I.list, tab:'activity' }, { k:'budgets', label:'Budgets', icon:I.pie, tab:'budgets' }, { k:'bills', label:'Bills', icon:I.cal, tab:'bills' }, { k:'accounts', label:'Accounts', icon:I.bank, tab:'accounts' });
   if (items.length < 2) return;   // one-screen pages (home, calculator) don't need a bar
-  var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length > 5 ? ' many' : ''); nav.setAttribute('aria-label', 'Main');
+  var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length >= 5 ? ' many' : ''); nav.setAttribute('aria-label', 'Main');
   nav.innerHTML = items.map(function(it){
     var tag = it.tab ? 'button type="button" data-tab-go="' + it.tab + '"' : 'a href="' + it.href + '"';
     return '<' + tag + ' data-k="' + it.k + '" aria-label="' + it.label + '">' + it.icon + '<span class="lbl">' + it.label + '</span></' + (it.tab ? 'button' : 'a') + '>';
