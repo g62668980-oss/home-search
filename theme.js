@@ -67,3 +67,34 @@
   if (window.MutationObserver) new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   sync();
 })();
+
+/* Heart burst on the color button, the same as the rent calculator's. Pages that already have their own
+   (calculator, rental search) keep theirs; the others get this one. */
+(function(){
+  if (typeof window.heartBurst === 'function') return;
+  var btn = document.getElementById('jenniBtn');
+  if (!btn) return;
+  function burst(b, emoji){
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (var i = 0; i < 16; i++) {
+      var h = document.createElement('span'), ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 90;
+      h.className = 'heart';
+      h.textContent = Math.random() < 0.8 ? emoji : '✨';
+      h.style.left = cx + 'px'; h.style.top = cy + 'px';
+      h.style.fontSize = (14 + Math.random() * 12) + 'px';
+      h.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      h.style.setProperty('--dy', (Math.sin(ang) * dist - 30).toFixed(0) + 'px');
+      h.style.setProperty('--sc', (0.8 + Math.random() * 0.7).toFixed(2));
+      h.style.setProperty('--rot', ((Math.random() - 0.5) * 70).toFixed(0) + 'deg');
+      h.style.setProperty('--dur', (0.9 + Math.random() * 0.6).toFixed(2) + 's');
+      document.body.appendChild(h);
+      setTimeout(function(x){ return function(){ x.remove(); }; }(h), 1700);
+    }
+  }
+  window.heartBurst = burst;
+  // The page's own click handler switches the colors first; burst with the new color right after.
+  btn.addEventListener('click', function(){
+    setTimeout(function(){ burst(btn, document.documentElement.classList.contains('jenni') ? '💜' : '💚'); }, 0);
+  });
+})();

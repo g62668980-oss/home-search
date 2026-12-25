@@ -192,3 +192,12 @@ body[data-nav="calc"] #gaugeCard{order:1}
 html:not(.jenni) .jenniBtn.hearts .hj,html.jenni .jenniBtn.hearts .hw{display:none}
 @keyframes heartPop{from{transform:scale(.6)}to{transform:scale(1)}}
 #whoSeg button{font-size:18px}
+/* Heart button: same feel in every app as the rent calculator (press-in, then a burst of hearts) */
+.jenniBtn.hearts{font-size:22px!important;transition:transform .12s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.jenniBtn.hearts:active{transform:scale(.93)}
+.heart{position:fixed;z-index:4000;pointer-events:none;line-height:1;will-change:transform,opacity;animation:heartFly var(--dur) cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes heartFly{
+  0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:0}
+  12%{opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--sc)) rotate(var(--rot));opacity:0}}
+@media (prefers-reduced-motion: reduce){ .heart{animation-duration:.01s} }
