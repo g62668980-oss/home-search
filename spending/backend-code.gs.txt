@@ -411,13 +411,190 @@ function mapCategory_(primary, detailed, merchant) {
 
 // ---------- Website API ----------
 // Only these actions are allowed, and every one except status needs a signed-in household member.
+// ================= Fitness (food log) =================
+// Each person's food log, goals and weight are kept apart by their sign-in email. Recipes and foods
+// added by hand can be shared with the household. Everything lives in its own Google Sheet.
+const FL_HEAD = ['ID', 'Email', 'Date', 'Meal', 'Name', 'Brand', 'Servings', 'Serving', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Sugar g', 'Sodium mg', 'Barcode', 'Source', 'Added at'];
+const FF_HEAD = ['ID', 'Email', 'Name', 'Brand', 'Serving', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Sugar g', 'Sodium mg', 'Barcode', 'Updated'];
+const FR_HEAD = ['ID', 'Owner', 'Name', 'Servings', 'Ingredients (JSON)', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Shared', 'Updated'];
+const FG_HEAD = ['Email', 'Goals (JSON)', 'Updated'];
+const FW_HEAD = ['Email', 'Date', 'Weight lb', 'Added at'];
+const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+const NUTS = ['cal', 'p', 'c', 'f', 'fib', 'sug', 'na'];   // per serving
+
+function fss_() {
+  const id = props_().getProperty('FIT_SHEET_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { /* recreated below */ } }
+  const ss = SpreadsheetApp.create('Home Fitness (fitness app)');
+  props_().setProperty('FIT_SHEET_ID', ss.getId());
+  [['Log', FL_HEAD], ['Foods', FF_HEAD], ['Recipes', FR_HEAD], ['Goals', FG_HEAD], ['Weight', FW_HEAD]].forEach(function (t, i) {
+    const sh = i === 0 ? ss.getSheets()[0].setName(t[0]) : ss.insertSheet(t[0]);
+    sh.getRange(1, 1, 1, t[1].length).setValues([t[1]]).setFontWeight('bold').setBackground('#eeeeee');
+    sh.setFrozenRows(1);
+  });
+  return ss;
+}
+function ftab_(name) { return fss_().getSheetByName(name); }
+function frows_(name, n) {
+  const sh = ftab_(name), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, n).getValues();
+}
+function num_(v, max) { const n = Number(v); return isFinite(n) && n >= 0 ? Math.min(Math.round(n * 10) / 10, max || 100000) : 0; }
+function str_(v, len) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, len || 120); }
+function day_(s) { s = String(s || ''); if (!/^\d{4}-\d\d-\d\d$/.test(s)) throw new Error('Bad date'); return s; }
+function dayStr_(v) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(v).replace(/^'/, ''); }
+function nutsOf_(o) { const out = {}; NUTS.forEach(function (k) { out[k] = num_(o && o[k], k === 'na' ? 100000 : 20000); }); return out; }
+function logRow_(r) {
+  return { id: String(r[0]), date: dayStr_(r[2]), meal: String(r[3]), name: String(r[4]), brand: String(r[5]), servings: Number(r[6]) || 0,
+    serving: String(r[7]), cal: Number(r[8]) || 0, p: Number(r[9]) || 0, c: Number(r[10]) || 0, f: Number(r[11]) || 0,
+    fib: Number(r[12]) || 0, sug: Number(r[13]) || 0, na: Number(r[14]) || 0, barcode: String(r[15]), source: String(r[16]), at: Number(r[17]) || 0 };
+}
+function foodRow_(r) {
+  return { id: String(r[0]), owner: String(r[1]), name: String(r[2]), brand: String(r[3]), serving: String(r[4]), cal: Number(r[5]) || 0, p: Number(r[6]) || 0,
+    c: Number(r[7]) || 0, f: Number(r[8]) || 0, fib: Number(r[9]) || 0, sug: Number(r[10]) || 0, na: Number(r[11]) || 0, barcode: String(r[12]) };
+}
+function recipeRow_(r) {
+  let ing = []; try { ing = JSON.parse(r[4] || '[]'); } catch (e) {}
+  return { id: String(r[0]), owner: String(r[1]), name: String(r[2]), servings: Number(r[3]) || 1, ingredients: ing,
+    cal: Number(r[5]) || 0, p: Number(r[6]) || 0, c: Number(r[7]) || 0, f: Number(r[8]) || 0, fib: Number(r[9]) || 0, shared: r[10] === true };
+}
+
+// Everything the app needs for one day, plus the person's goals, recent foods, saved foods and recipes.
+function fitLoad(token, date) {
+  const me = checkToken_(token).email;
+  date = day_(date);
+  const log = frows_('Log', FL_HEAD.length).filter(function (r) { return r[1] === me; });
+  const day = [], recent = [], seen = {};
+  for (let i = log.length - 1; i >= 0; i--) {
+    const e = logRow_(log[i]);
+    if (e.date === date) day.unshift(e);
+    const k = (e.name + '|' + e.brand + '|' + e.serving).toLowerCase();
+    if (!seen[k] && recent.length < 40) { seen[k] = 1; recent.push(e); }
+  }
+  const goals = frows_('Goals', 2).filter(function (r) { return r[0] === me; }).map(function (r) { try { return JSON.parse(r[1]); } catch (e) { return null; } })[0] || null;
+  const foods = frows_('Foods', FF_HEAD.length).map(foodRow_).filter(function (f) { return f.owner === me || f.barcode; });
+  const recipes = frows_('Recipes', FR_HEAD.length).map(recipeRow_).filter(function (r) { return r.owner === me || r.shared; });
+  const weights = frows_('Weight', 3).filter(function (r) { return r[0] === me; }).map(function (r) { return { date: dayStr_(r[1]), lb: Number(r[2]) || 0 }; })
+    .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(-180);
+  return { me: me, date: date, day: day, goals: goals, recent: recent, foods: foods, recipes: recipes, weights: weights };
+}
+
+// Daily totals for the last `days` days (for charts and streaks).
+function fitHistory(token, days) {
+  const me = checkToken_(token).email;
+  days = Math.max(1, Math.min(Number(days) || 30, 400));
+  const since = dayStr_(new Date(Date.now() - days * 86400000));
+  const tot = {};
+  frows_('Log', FL_HEAD.length).forEach(function (r) {
+    if (r[1] !== me) return;
+    const d = dayStr_(r[2]); if (d <= since) return;
+    const s = Number(r[6]) || 0, t = tot[d] || (tot[d] = { cal: 0, p: 0, c: 0, f: 0, fib: 0, n: 0 });
+    t.cal += s * (Number(r[8]) || 0); t.p += s * (Number(r[9]) || 0); t.c += s * (Number(r[10]) || 0); t.f += s * (Number(r[11]) || 0); t.fib += s * (Number(r[12]) || 0); t.n++;
+  });
+  return { days: tot };
+}
+
+function fitAdd(token, e) {
+  const me = checkToken_(token).email;
+  const n = nutsOf_(e), id = Utilities.getUuid(), meal = MEALS.indexOf(e.meal) >= 0 ? e.meal : 'Snacks';
+  const row = [id, me, "'" + day_(e.date), meal, str_(e.name) || 'Food', str_(e.brand), Math.max(0.05, num_(e.servings || 1, 100)), str_(e.serving, 60) || '1 serving',
+    n.cal, n.p, n.c, n.f, n.fib, n.sug, n.na, str_(e.barcode, 20).replace(/\D/g, ''), str_(e.source, 12), Date.now()];
+  ftab_('Log').appendRow(row);
+  return logRow_(row);
+}
+function findMine_(tab, id, me, emailCol) {
+  const sh = ftab_(tab), last = sh.getLastRow();
+  if (last < 2) throw new Error('Not found');
+  const v = sh.getRange(2, 1, last - 1, Math.max(emailCol, 1)).getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]) === String(id)) {
+    if (String(v[i][emailCol - 1]) !== me) throw new Error('That isn’t yours to change.');
+    return { sh: sh, row: i + 2 };
+  }
+  throw new Error('Not found');
+}
+function fitUpdate(token, id, fields) {
+  const me = checkToken_(token).email, hit = findMine_('Log', id, me, 2);
+  if (fields.servings != null) hit.sh.getRange(hit.row, 7).setValue(Math.max(0.05, num_(fields.servings, 100)));
+  if (fields.meal && MEALS.indexOf(fields.meal) >= 0) hit.sh.getRange(hit.row, 4).setValue(fields.meal);
+  if (fields.date) hit.sh.getRange(hit.row, 3).setValue("'" + day_(fields.date));
+  return logRow_(hit.sh.getRange(hit.row, 1, 1, FL_HEAD.length).getValues()[0]);
+}
+function fitDelete(token, id) {
+  const me = checkToken_(token).email, hit = findMine_('Log', id, me, 2);
+  hit.sh.deleteRow(hit.row);
+  return true;
+}
+function fitSaveGoals(token, g) {
+  const me = checkToken_(token).email;
+  const clean = { cal: num_(g.cal, 10000), p: num_(g.p, 1000), c: num_(g.c, 2000), f: num_(g.f, 1000), fib: num_(g.fib, 200),
+    profile: { sex: g.profile && g.profile.sex === 'f' ? 'f' : 'm', age: num_(g.profile && g.profile.age, 120), ft: num_(g.profile && g.profile.ft, 8),
+      inch: num_(g.profile && g.profile.inch, 11.9), lb: num_(g.profile && g.profile.lb, 1000), act: str_(g.profile && g.profile.act, 12), aim: str_(g.profile && g.profile.aim, 12) } };
+  const sh = ftab_('Goals'), last = sh.getLastRow();
+  const v = last < 2 ? [] : sh.getRange(2, 1, last - 1, 1).getValues();
+  const i = v.findIndex(function (r) { return r[0] === me; });
+  const row = [me, JSON.stringify(clean), Date.now()];
+  if (i >= 0) sh.getRange(i + 2, 1, 1, 3).setValues([row]); else sh.appendRow(row);
+  return clean;
+}
+// A food typed in by hand (e.g. from a label). With a barcode, scanning it later finds it for everyone in the household.
+function fitSaveFood(token, f) {
+  const me = checkToken_(token).email, n = nutsOf_(f);
+  const sh = ftab_('Foods');
+  const code = str_(f.barcode, 20).replace(/\D/g, '');
+  let hit = null;
+  if (f.id) hit = findMine_('Foods', f.id, me, 2);
+  const row = [hit ? f.id : Utilities.getUuid(), me, str_(f.name) || 'Food', str_(f.brand), str_(f.serving, 60) || '1 serving', n.cal, n.p, n.c, n.f, n.fib, n.sug, n.na, code, Date.now()];
+  if (hit) sh.getRange(hit.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  return foodRow_(row);
+}
+function fitDeleteFood(token, id) {
+  const me = checkToken_(token).email, hit = findMine_('Foods', id, me, 2);
+  hit.sh.deleteRow(hit.row);
+  return true;
+}
+function fitSaveRecipe(token, r) {
+  const me = checkToken_(token).email;
+  const ing = (Array.isArray(r.ingredients) ? r.ingredients : []).slice(0, 60).map(function (x) {
+    const n = nutsOf_(x); return { name: str_(x.name), brand: str_(x.brand), serving: str_(x.serving, 60), qty: Math.max(0.05, num_(x.qty || 1, 100)),
+      cal: n.cal, p: n.p, c: n.c, f: n.f, fib: n.fib, sug: n.sug, na: n.na };
+  });
+  const servings = Math.max(1, num_(r.servings || 1, 100));
+  const per = { cal: 0, p: 0, c: 0, f: 0, fib: 0 };
+  ing.forEach(function (x) { ['cal', 'p', 'c', 'f', 'fib'].forEach(function (k) { per[k] += x[k] * x.qty; }); });
+  Object.keys(per).forEach(function (k) { per[k] = Math.round(per[k] / servings * 10) / 10; });
+  const sh = ftab_('Recipes');
+  let hit = null;
+  if (r.id) hit = findMine_('Recipes', r.id, me, 2);
+  const row = [hit ? r.id : Utilities.getUuid(), me, str_(r.name) || 'Recipe', servings, JSON.stringify(ing), per.cal, per.p, per.c, per.f, per.fib, r.shared !== false, Date.now()];
+  if (hit) sh.getRange(hit.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  return recipeRow_(row);
+}
+function fitDeleteRecipe(token, id) {
+  const me = checkToken_(token).email, hit = findMine_('Recipes', id, me, 2);
+  hit.sh.deleteRow(hit.row);
+  return true;
+}
+function fitLogWeight(token, date, lb) {
+  const me = checkToken_(token).email;
+  date = day_(date); lb = num_(lb, 1500);
+  const sh = ftab_('Weight'), last = sh.getLastRow();
+  const v = last < 2 ? [] : sh.getRange(2, 1, last - 1, 2).getValues();
+  const i = v.findIndex(function (r) { return r[0] === me && dayStr_(r[1]) === date; });
+  if (!lb) { if (i >= 0) sh.deleteRow(i + 2); return true; }
+  const row = [me, "'" + date, lb, Date.now()];
+  if (i >= 0) sh.getRange(i + 2, 1, 1, 4).setValues([row]); else sh.appendRow(row);
+  return true;
+}
+
 function doPost(e) {
   const ACTIONS = {
     status: status, whoAmI: whoAmI, addMember: addMember, removeMember: removeMember, getData: getData,
     addTransaction: addTransaction, updateTransaction: updateTransaction, deleteTransaction: deleteTransaction,
     saveManualAccount: saveManualAccount, hideAccount: hideAccount, saveBudgets: saveBudgets,
     savePlaidKeys: savePlaidKeys, createLinkToken: createLinkToken, exchangePublicToken: exchangePublicToken,
-    removeBank: removeBank, syncNow: syncNow
+    removeBank: removeBank, syncNow: syncNow,
+    fitLoad: fitLoad, fitHistory: fitHistory, fitAdd: fitAdd, fitUpdate: fitUpdate, fitDelete: fitDelete, fitSaveGoals: fitSaveGoals,
+    fitSaveFood: fitSaveFood, fitDeleteFood: fitDeleteFood, fitSaveRecipe: fitSaveRecipe, fitDeleteRecipe: fitDeleteRecipe, fitLogWeight: fitLogWeight
   };
   let out;
   try {

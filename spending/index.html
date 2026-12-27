@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612251455">
+<link rel="stylesheet" href="../theme.css?v=202612271215">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -224,6 +224,7 @@
     <a class="msRow" href="../"><span class="msIc" data-ic="home"></span>Home</a>
     <a class="msRow" href="../rentals/"><span class="msIc" data-ic="map"></span>Rental search</a>
     <a class="msRow" href="../calculator/"><span class="msIc" data-ic="calc"></span>Rent calculator</a>
+    <a class="msRow" href="../fitness/"><span class="msIc" data-ic="dumbbell"></span>Fitness</a>
     <div class="msLbl">Colors</div>
     <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will" aria-label="Will (green)" title="Will (green)">💚</button><button type="button" data-who="jenni" aria-label="Jenni (purple)" title="Jenni (purple)">💜</button></div>
     <div class="msLbl">Appearance</div>
@@ -427,8 +428,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612251455"></script>
-<script src="app.js?v=202612251455"></script>
+<script type="module" src="auth.js?v=202612271215"></script>
+<script src="app.js?v=202612271215"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -445,7 +446,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612251455', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612271215', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -458,6 +459,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612251455"></script>
+<script src="../theme.js?v=202612271215"></script>
 </body>
 </html>

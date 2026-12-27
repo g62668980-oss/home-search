@@ -45,3 +45,5 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-24-1832-before-single-heart | Dec 24, 2026 | Before making the color button a single heart | Rentals v5, Calculator v4, Spending v2 |
 | backup/2026-12-24-1840-before-shared-heart-effects | Dec 24, 2026 | Before giving every app the calculator's heart-button effects | Rentals v5, Calculator v4, Spending v2 |
 | backup/2026-12-25-1450-before-nav-fit | Dec 25, 2026 | Before making the bottom bar fit on phones | Rentals v5, Calculator v4, Spending v2 |
+| backup/2026-12-27-1130-before-fitness-app | Dec 27, 2026 | Before adding the Fitness app | Rentals v5, Calculator v4, Spending v2 |
+| Apps Script version 3 (Home Spending) | Dec 27, 2026 | Spending backend v2 kept in Apps Script history; v3 adds the Fitness food log | Spending v3 |
