@@ -48,3 +48,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-27-1130-before-fitness-app | Dec 27, 2026 | Before adding the Fitness app | Rentals v5, Calculator v4, Spending v2 |
 | Apps Script version 3 (Home Spending) | Dec 27, 2026 | Spending backend v2 kept in Apps Script history; v3 adds the Fitness food log | Spending v3 |
 | backup/2026-12-27-1210-before-recipe-import | Dec 27, 2026 | Before adding recipe import from a link | Spending/Fitness backend v3 |
+| Apps Script version 4 (Home Spending) | Dec 27, 2026 | v3 kept in Apps Script history; v4 adds recipe import from a link | Spending/Fitness v4 |
