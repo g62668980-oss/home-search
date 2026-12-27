@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612271250">
+<link rel="stylesheet" href="../theme.css?v=202612271305">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -187,6 +187,28 @@
   .steps li{margin-bottom:6px}
   .steps b{color:var(--ink)}
 
+  /* Bar | Pie switch and pie chart */
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:10px;flex:none}
+  .tog button{border:0;background:transparent;color:var(--muted);padding:5px 12px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+  .tog button.on{background:var(--accent);color:var(--on-accent)}
+  #pie{padding:6px 0 2px}
+  .pieWrap{display:flex;align-items:center;gap:20px}
+  @media (max-width:560px){ .pieWrap{flex-direction:column;gap:12px} }
+  .pieBox{position:relative;width:220px;max-width:70vw;flex:none}
+  .pieBox svg{display:block;width:100%;height:auto;overflow:visible}
+  .pieBox .slice{cursor:pointer;transition:transform .15s,opacity .15s}
+  .pieBox.hovering .slice{opacity:.45}
+  .pieBox.hovering .slice.active{opacity:1;transform:translate(var(--dx),var(--dy))}
+  .pieMid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+  .pieMid b{font-size:21px;font-weight:800;letter-spacing:-.02em}
+  .pieMid span{font-size:12px;color:var(--muted);font-weight:600}
+  .pieLeg{flex:1;min-width:0;width:100%;display:flex;flex-direction:column;gap:2px}
+  .pieLeg div{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-size:14px;padding:5px 6px;border-radius:10px;cursor:pointer}
+  .pieLeg div:hover,.pieLeg div.active{background:var(--chip)}
+  .pieLeg i{width:12px;height:12px;border-radius:4px}
+  .pieLeg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pieLeg b{font-weight:700}
+  .pieLeg small{color:var(--muted);font-weight:600;min-width:34px;text-align:right}
   /* modal sheet */
   .modal{position:fixed;inset:0;z-index:5000;background:rgba(10,10,14,.45);display:flex;align-items:flex-end;justify-content:center}
   .modal[hidden]{display:none}
@@ -293,7 +315,7 @@
       <div class="ov" id="ov"></div>
       <div class="grid2" style="margin-top:14px">
         <div>
-          <div class="card"><h3 id="chartTitle">Spending by month<small id="chartSub"></small></h3><div class="bars" id="bars"></div></div>
+          <div class="card"><h3 id="chartTitle">Spending by month<small id="chartSub"></small><span class="tog" id="chartTog"><button type="button" data-c="bar" class="on">Bar</button><button type="button" data-c="pie">Pie</button></span></h3><div class="bars" id="bars"></div><div id="pie" hidden></div></div>
           <div class="card"><h3>Coming up<small>next 14 days</small></h3><div id="soon"></div></div>
         </div>
         <div class="card"><h3>Where it went<small id="catSub"></small></h3><div class="cats" id="cats"></div></div>
@@ -428,8 +450,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612271250"></script>
-<script src="app.js?v=202612271250"></script>
+<script type="module" src="auth.js?v=202612271305"></script>
+<script src="app.js?v=202612271305"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -446,7 +468,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612271250', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612271305', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -459,6 +481,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612271250"></script>
+<script src="../theme.js?v=202612271305"></script>
 </body>
 </html>

@@ -207,6 +207,16 @@
         return '<div class="b' + (c.on ? ' on' : '') + '" data-y="' + c.y + '" data-m="' + c.m + '" data-v="' + c.v + '"><i style="height:' + h + '%"></i>' +
           (c.on && c.v ? '<em style="bottom:calc(' + h + '% + 4px)">' + money(c.v) + '</em>' : '') + '<span>' + MONTHS[c.m].slice(0, S.mode === 'year' || window.innerWidth > 500 ? 3 : 1) + '</span></div>';
       }).join('');
+    // pie: where the money went over the same months, by category
+    var chart = store('spendChart_v1') === 'pie' ? 'pie' : 'bar';
+    [].forEach.call($('chartTog').children, function(b){ b.classList.toggle('on', b.dataset.c === chart); });
+    $('bars').hidden = chart === 'pie'; $('pie').hidden = chart !== 'pie';
+    if (chart === 'pie') {
+      var win = all.filter(function(t){ return cols.some(function(c){ return inPeriod(t, c.y, c.m, 'month'); }); });
+      var W = totals(win), tot = W.spent;
+      $('chartSub').textContent = tot ? money(tot) + ' total' : '';
+      drawPie(W.byCat, tot);
+    }
     // categories
     var cats = Object.keys(T.byCat).filter(function(c){ return T.byCat[c] > 0.5; }).sort(function(a, b){ return T.byCat[b] - T.byCat[a]; });
     $('catSub').textContent = periodLabel();
@@ -221,6 +231,46 @@
     $('soon').innerHTML = soon.length ? soon.map(billRow).join('') : '<div class="empty" style="padding:14px">Nothing due in the next two weeks.</div>';
     $('startCard').hidden = all.length > 0;
   }
+  var PIE_COLORS = ['#2f9e6e', '#4f7fe0', '#e39b2d', '#d1557a', '#8b62d6', '#2aa7b8', '#b8743c'], PIE_OTHER = '#8e9196';
+  function drawPie(byCat, tot){
+    var box = $('pie');
+    if (!tot) { box.innerHTML = '<div class="empty"><b>No spending yet</b>in these months</div>'; return; }
+    var list = Object.keys(byCat).filter(function(c){ return byCat[c] > 0.5; }).sort(function(a, b){ return byCat[b] - byCat[a]; });
+    var top = list.slice(0, 7).map(function(c, i){ return { name: c, v: byCat[c], color: PIE_COLORS[i] }; });
+    var rest = list.slice(7).reduce(function(s, c){ return s + byCat[c]; }, 0);
+    if (rest > 0.5) top.push({ name: 'Everything else', v: rest, color: PIE_OTHER });
+    var R = 110, C = 120, r0 = 62, a = -Math.PI / 2, paths = '';
+    var pt = function(rad, ang){ return (C + rad * Math.cos(ang)).toFixed(2) + ' ' + (C + rad * Math.sin(ang)).toFixed(2); };
+    top.forEach(function(p, i){
+      var frac = p.v / tot, b = a + frac * 2 * Math.PI, mid = (a + b) / 2, big = frac > 0.5 ? 1 : 0;
+      if (frac >= 0.9999) { b = a + 2 * Math.PI - 0.0001; big = 1; }
+      paths += '<path class="slice" data-i="' + i + '" fill="' + p.color + '" stroke="var(--card)" stroke-width="2" style="--dx:' + (7 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (7 * Math.sin(mid)).toFixed(1) + 'px" d="M' + pt(R, a) +
+        ' A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + pt(R, b) + ' L' + pt(r0, b) + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + pt(r0, a) + ' Z"/>';
+      a = b;
+    });
+    box.innerHTML = '<div class="pieWrap"><div class="pieBox" id="pieBox"><svg viewBox="0 0 240 240" role="img" aria-label="Pie chart of spending by category">' + paths + '</svg>' +
+      '<div class="pieMid"><b id="pieNum">' + money(tot) + '</b><span id="pieLbl">spent</span></div></div>' +
+      '<div class="pieLeg">' + top.map(function(p, i){
+        return '<div data-i="' + i + '"><i style="background:' + p.color + '"></i><span>' + (EMOJI[p.name] ? EMOJI[p.name] + ' ' : '') + esc(p.name) + '</span><b>' + money(p.v) + '</b><small>' + Math.round(p.v / tot * 100) + '%</small></div>';
+      }).join('') + '</div></div>';
+    var pb = $('pieBox');
+    function focus(i){
+      pb.classList.toggle('hovering', i != null);
+      box.querySelectorAll('.slice').forEach(function(s){ s.classList.toggle('active', s.dataset.i == i); });
+      box.querySelectorAll('.pieLeg div').forEach(function(d){ d.classList.toggle('active', d.dataset.i == i); });
+      $('pieNum').textContent = i == null ? money(tot) : money(top[i].v);
+      $('pieLbl').textContent = i == null ? 'spent' : top[i].name + ' · ' + Math.round(top[i].v / tot * 100) + '%';
+    }
+    box.addEventListener('mouseover', function(e){ var t = e.target.closest('[data-i]'); if (t) focus(t.dataset.i); });
+    box.addEventListener('mouseleave', function(){ focus(null); });
+    box.addEventListener('click', function(e){
+      var t = e.target.closest('[data-i]'); if (!t) { focus(null); return; }
+      var p = top[t.dataset.i];
+      if (t.tagName === 'DIV' && p.name !== 'Everything else') { $('fCat').value = p.name; $('fPeriod').value = 'all'; go('activity'); return; }
+      focus(t.dataset.i);
+    });
+  }
+  $('chartTog').addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if (!b) return; store('spendChart_v1', b.dataset.c); render(); });
   function niceMax(v){ var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
   // bar hover / tap
   var tip = $('tip');
