@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fitness</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111114">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://world.openfoodfacts.org https://*.openfoodfacts.org https://cdn.jsdelivr.net; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script>
+  (function(){ var t = null, j = null; try { t = localStorage.getItem('theme_v1'); j = localStorage.getItem('jenni_v1'); } catch (e) {}
+    var dark = t === 'dark' || ((!t || t === 'auto') && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
+</script>
+<script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
+<link rel="stylesheet" href="../theme.css?v=202612271215">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 130px}
+  .hidden{display:none!important}
+  .card{background:var(--card);border-radius:var(--r-card,22px);padding:18px;box-shadow:0 1px 2px var(--shadow2),0 8px 24px var(--shadow);margin-bottom:14px}
+  :root.dark .card{border:1px solid var(--line);box-shadow:none}
+  .card h3{margin:0 0 12px;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  .card h3 small{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted)}
+  .muted{color:var(--muted)}
+  .grid2{display:grid;gap:14px}
+  @media (min-width:900px){ .grid2{grid-template-columns:1.25fr 1fr} }
+  button,input,select,textarea{font:inherit;color:inherit}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:650;cursor:pointer;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .btn.dark{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .btn.sm{height:36px;padding:0 13px;font-size:14px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn svg{width:18px;height:18px}
+  .row{display:flex;align-items:center;gap:10px}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .field label{font-size:13.5px;font-weight:600;color:var(--muted)}
+  .field input,.field select,.field textarea{height:46px;border-radius:14px;border:1px solid var(--input-line,var(--line));background:var(--input,var(--chip));padding:0 14px;font-size:16px;width:100%}
+  .field textarea{height:76px;padding:10px 14px;resize:vertical}
+  .seg2{display:inline-flex;background:var(--chip);border-radius:14px;padding:4px;gap:4px}
+  .seg2 button{border:0;background:transparent;border-radius:11px;height:36px;padding:0 14px;font-weight:650;font-size:14px;cursor:pointer;color:var(--muted)}
+  .seg2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--shadow2)}
+  :root.dark .seg2 button.on{background:var(--ink);color:var(--card)}
+
+  /* lock */
+  .lock{max-width:420px;margin:40px auto;text-align:center}
+  .lock .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+  .lock .ic svg{width:30px;height:30px}
+  .lock h2{margin:0 0 6px;font-size:22px}
+  .lock p{margin:0 0 18px;color:var(--muted);font-size:15px}
+  .lock input{font-size:16px}
+  .linkHero{display:flex;align-items:center;gap:16px;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:linear-gradient(135deg,var(--accent-soft),var(--card) 70%)}
+  .linkHero .lhIc{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff)}
+  .linkHero .lhIc svg{width:26px;height:26px}
+  .linkHero .lhTx{flex:1;min-width:0}
+  .linkHero h3{margin:0 0 4px}
+  .linkHero p{margin:0;font-size:14px;color:var(--muted)}
+  .linkHero .btn{flex:none}
+  @media (max-width:640px){ .linkHero{flex-wrap:wrap} .linkHero .btn{width:100%} }
+  #plaidDetails summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent)}
+  .gBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600}
+  .gBtn svg{width:20px;height:20px;flex:none}
+  .orLine{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:13px}
+  .orLine::before,.orLine::after{content:"";flex:1;height:1px;background:var(--line)}
+  .authLinks{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .lnk{background:none;border:0;padding:4px 0;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .pwRules{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px;justify-content:center}
+  .pwRules span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+  .pwRules span.ok{background:var(--accent-soft);color:var(--accent)}
+  .lock .err{min-height:18px;margin:2px 0 8px}
+  .member{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .member:first-child{border-top:0}
+  .member b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .member .tag{margin:0}
+  .member button{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;padding:4px}
+  .memberAdd{display:flex;gap:8px;margin-top:8px}
+  .memberAdd input{flex:1;min-width:0}
+  .err{color:var(--down);font-size:14px;min-height:20px;margin:4px 0 10px}
+
+  /* ---------- fitness ---------- */
+  .stepper{display:flex;align-items:center;gap:4px;margin-left:auto}
+  .stepper b{min-width:128px;text-align:center;font-size:16px}
+  .stepper button{width:38px;height:38px;border-radius:50%;border:0;background:var(--card);cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 2px var(--shadow2);color:var(--ink)}
+  :root.dark .stepper button{border:1px solid var(--line)}
+  .stepper button svg{width:18px;height:18px}
+  .pickTabs{display:flex;width:100%}
+  .pickTabs button{flex:1;white-space:nowrap;padding:0 6px;font-size:13.5px}
+  .dayBar{display:flex;align-items:center;gap:8px;margin:2px 0 14px}
+  .dayBar .stepper{margin-left:auto}
+  .sum{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
+  @media (max-width:420px){ .sum{grid-template-columns:120px 1fr;gap:14px} }
+  .ring{position:relative;width:100%;aspect-ratio:1}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+  .ring .bg{stroke:var(--chip)}
+  .ring .fg{stroke:var(--accent);transition:stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1)}
+  .ring.over .fg{stroke:var(--tone3,#e0904a)}
+  .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .ring .mid b{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+  .ring .mid span{font-size:12px;color:var(--muted);font-weight:600}
+  .eq{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:10px;gap:6px}
+  .eq b{display:block;color:var(--ink);font-size:16px}
+  .mac{margin-bottom:9px}
+  .mac .top{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+  .mac .top span{color:var(--muted);font-weight:500}
+  .mac .track{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:4px}
+  .mac .track i{display:block;height:100%;border-radius:4px;background:var(--tone1,var(--accent));transition:width .4s}
+  .mac.p .track i{background:var(--accent)} .mac.c .track i{background:var(--tone2,#7aa7ff)} .mac.f .track i{background:var(--tone3,#e0b24a)}
+  .meal .mh{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .meal .mh h3{margin:0}
+  .meal .mh small{margin-left:auto;color:var(--muted);font-weight:600;font-size:14px}
+  .meal .add{border:0;background:var(--accent-soft);color:var(--accent);border-radius:999px;height:32px;padding:0 12px;font-weight:700;font-size:13.5px;cursor:pointer}
+  .ent{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}
+  .ent:first-of-type{border-top:0}
+  .ent .e1{flex:1;min-width:0}
+  .ent .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .ent .tsub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ent .kc{font-weight:700;font-size:15px;white-space:nowrap}
+  .mealEmpty{font-size:14px;color:var(--muted);padding:4px 4px 2px}
+  .checks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .chkItem{background:var(--chip);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--muted)}
+  .chkItem b{display:block;color:var(--ink);font-size:15px}
+  .chkItem.good b::after{content:" ✓";color:var(--up)}
+  .chkItem.warn b::after{content:" !";color:var(--down)}
+  .fab{position:fixed;right:18px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:1400;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
+  .fab svg{width:26px;height:26px}
+  body:not(.unlocked) .fab,body[data-tab="goals"] .fab,body[data-tab="progress"] .fab{display:none}
+  /* food picker */
+  .pickTop{display:flex;gap:8px;margin-bottom:10px}
+  .pickTop input{flex:1;min-width:0;height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px}
+  .scanBtn{flex:none;height:46px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);padding:0 16px;font-weight:700;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+  .scanBtn svg{width:20px;height:20px}
+  .pickTabs{margin-bottom:8px}
+  .fRow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-radius:14px;cursor:pointer}
+  .fRow:hover{background:var(--chip)}
+  .fRow .em{flex:none;width:40px;height:40px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:18px;overflow:hidden}
+  .fRow .em img{width:100%;height:100%;object-fit:cover}
+  .fRow .f1{flex:1;min-width:0}
+  .fRow .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .fRow .tsub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fRow .kc{font-weight:700;font-size:14px;white-space:nowrap;text-align:right}
+  .fRow .kc small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+  .secLbl{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:12px 6px 4px}
+  .pickFoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .portion .pName{font-size:19px;font-weight:800;margin:0 0 2px}
+  .portion .pBrand{color:var(--muted);font-size:14px;margin-bottom:14px}
+  .pGrid{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+  .macros4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 14px;text-align:center}
+  .macros4 div{background:var(--chip);border-radius:14px;padding:10px 4px}
+  .macros4 b{display:block;font-size:18px;font-weight:800}
+  .macros4 span{font-size:11.5px;color:var(--muted);font-weight:600}
+  .moreN{font-size:13px;color:var(--muted);margin:-6px 0 12px}
+  /* scanner */
+  .scanBox{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:60vh;margin-bottom:12px}
+  .scanBox video{width:100%;height:100%;object-fit:cover;display:block}
+  .scanBox .aim{position:absolute;left:10%;right:10%;top:38%;height:24%;border:3px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+  .scanBox .msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
+  .manual{display:flex;gap:8px}
+  .manual input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--input,var(--chip));padding:0 12px;font-size:16px}
+  /* recipes */
+  .rec{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line)}
+  .rec:first-of-type{border-top:0}
+  .rec .em{width:44px;height:44px;border-radius:14px;background:var(--chip);display:grid;place-items:center;font-size:21px;flex:none}
+  .rec .r1{flex:1;min-width:0;cursor:pointer}
+  .rec .nm{font-weight:700}
+  .rec .tsub{font-size:13px;color:var(--muted)}
+  .ingRow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .ingRow:first-child{border-top:0}
+  .ingRow .i1{flex:1;min-width:0}
+  .ingRow .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ingRow .tsub{font-size:12.5px;color:var(--muted)}
+  .ingRow input{width:62px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--input,var(--chip));text-align:center;font-size:15px}
+  .ingRow button{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px}
+  .perServ{background:var(--chip);border-radius:16px;padding:12px;margin:12px 0}
+  /* progress */
+  .bars{position:relative;height:180px;display:flex;align-items:flex-end;gap:5px;padding:22px 0 24px}
+  .bars .b{flex:1;min-width:0;position:relative;height:100%;display:flex;align-items:flex-end}
+  .bars .b i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--accent);min-height:2px;opacity:.85}
+  .bars .b.over i{background:var(--tone3,#e0904a)}
+  .bars .b.none i{background:var(--chip)}
+  .bars .b span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--muted)}
+  .bars .goal{position:absolute;left:0;right:0;border-top:2px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
+  .bars .goal span{position:absolute;right:0;top:-17px;font-size:11px;color:var(--muted);background:var(--card);padding-left:4px}
+  .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+  .stats3 div{background:var(--chip);border-radius:14px;padding:10px}
+  .stats3 b{display:block;font-size:19px;font-weight:800}
+  .stats3 span{font-size:12px;color:var(--muted);font-weight:600}
+  .wline{width:100%;height:140px}
+  .wline path{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .wline circle{fill:var(--accent)}
+  .wline text{font-size:10px;fill:var(--muted)}
+  .wAdd{display:flex;gap:8px;margin-top:8px}
+  .wAdd input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--input,var(--chip));padding:0 12px;font-size:16px}
+  /* goals */
+  .gGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .gHint{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+  .gHint.warn{color:var(--down)}
+  .chipsRow{display:flex;gap:6px;flex-wrap:wrap}
+  /* modal sheet */
+  .modal{position:fixed;inset:0;z-index:5000;background:rgba(10,10,14,.45);display:flex;align-items:flex-end;justify-content:center}
+  .modal[hidden]{display:none}
+  .modal .box{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:700px){ .modal{align-items:center} .modal .box{border-radius:26px} }
+  @keyframes up{from{transform:translateY(30px);opacity:.5}}
+  .modal h2{margin:0 0 14px;font-size:20px;display:flex;align-items:center}
+  .modal h2 button{margin-left:auto;border:0;background:var(--chip);width:34px;height:34px;border-radius:50%;cursor:pointer}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14.5px;margin:4px 0 12px}
+  .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:7000;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{padding:40px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body data-nav="fitness" data-root="../">
+<div class="wrap">
+  <header class="appHead">
+    <button type="button" class="chip menuChip" id="menuChip" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+    <div class="hello"><small data-greet>Hello</small><h1>Fitness</h1></div>
+    <div class="headTools"><button class="jenniBtn hearts" id="jenniBtn" type="button" aria-label="Switch colors (💚 Will / 💜 Jenni)" title="Switch colors"><span class="hw">💚</span><span class="hj">💜</span></button></div>
+  </header>
+  <div class="menuSheet" id="menuSheet" hidden>
+    <a class="msRow" href="../"><span class="msIc" data-ic="home"></span>Home</a>
+    <a class="msRow" href="../rentals/"><span class="msIc" data-ic="map"></span>Rental search</a>
+    <a class="msRow" href="../calculator/"><span class="msIc" data-ic="calc"></span>Rent calculator</a>
+    <a class="msRow" href="../spending/"><span class="msIc" data-ic="wallet"></span>Personal Finances</a>
+    <div class="msLbl">Fitness account</div>
+    <p class="muted" style="font-size:13px;margin:0 4px 6px" id="fitWho"></p>
+    <div class="msLbl">Colors</div>
+    <div id="whoSeg" role="group" aria-label="Colors"><button type="button" data-who="will" aria-label="Will (green)" title="Will (green)">💚</button><button type="button" data-who="jenni" aria-label="Jenni (purple)" title="Jenni (purple)">💜</button></div>
+    <div class="msLbl">Appearance</div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Light or dark"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button><button type="button" data-theme="auto">Auto</button></div>
+    <button type="button" class="btn sm" id="lockNow" data-signout style="margin-top:12px;width:100%">Sign out</button>
+  </div>
+
+  <div class="tabs" hidden>
+    <button data-tab="today" class="on">Today</button><button data-tab="foods">Foods</button><button data-tab="recipes">Recipes</button><button data-tab="progress">Progress</button><button data-tab="goals">Goals</button>
+  </div>
+
+  <!-- SIGN IN -->
+  <div id="lockView" class="card lock" hidden>
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <!-- sign in / create account -->
+    <div id="authView">
+      <h2 id="authTitle">Sign in</h2>
+      <p id="authText">Your food log is private. Sign in to see it.</p>
+      <button type="button" class="btn gBtn" id="googleBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <div class="orLine"><span>or with email</span></div>
+      <form id="authForm" novalidate>
+        <div class="field"><input type="email" id="aEmail" autocomplete="username" placeholder="Email" aria-label="Email" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+        <div class="field"><input type="password" id="aPass" autocomplete="current-password" placeholder="Password" aria-label="Password"></div>
+        <div class="field" id="aPass2wrap" hidden><input type="password" id="aPass2" autocomplete="new-password" placeholder="Type the password again" aria-label="Type the password again"></div>
+        <div class="pwRules" id="pwRules" hidden><span data-r="len">12+ characters</span><span data-r="mix">letters + a number or symbol</span><span data-r="same">both match</span></div>
+        <div class="err" id="lockErr" role="alert"></div>
+        <button class="btn primary" type="submit" style="width:100%" id="lockGo">Sign in</button>
+      </form>
+      <div class="authLinks"><button type="button" class="lnk" id="forgotBtn">Forgot password?</button><button type="button" class="lnk" id="modeBtn">Create an account</button></div>
+    </div>
+    <!-- confirm email -->
+    <div id="verifyView" hidden>
+      <h2>Confirm your email</h2>
+      <p>We sent a link to <b id="vEmail"></b>. Open it, then come back here. Check spam if it isn’t there.</p>
+      <div class="err" id="vErr" role="alert"></div>
+      <button type="button" class="btn primary" id="vDone" style="width:100%">I’ve confirmed it</button>
+      <div class="authLinks"><button type="button" class="lnk" id="vResend">Send the link again</button><button type="button" class="lnk" data-signout>Use a different account</button></div>
+    </div>
+    <!-- signed in, but not on the household list -->
+    <div id="noAccessView" hidden>
+      <h2>Almost in</h2>
+      <p>You’re signed in as <b id="naEmail"></b>, but this account isn’t on the household list yet. Ask someone who’s already in to add it in <b>Personal Finances → Accounts → Household</b>, then tap Try again.</p>
+      <div class="err" id="naErr" role="alert"></div>
+      <button type="button" class="btn primary" id="naRetry" style="width:100%">Try again</button>
+      <div class="authLinks"><button type="button" class="lnk" data-signout>Sign out</button></div>
+    </div>
+  </div>
+  <div id="setupNeeded" class="card" hidden>
+    <h3>Almost ready</h3>
+    <p class="muted">The private Google backend isn’t connected yet.</p>
+  </div>
+  <div id="loading" class="loading" hidden>Loading your food log…</div>
+
+  <main id="app" hidden>
+    <!-- TODAY -->
+    <section id="tab-today">
+      <div class="dayBar">
+        <button type="button" class="btn sm" id="todayBtn">Today</button>
+        <div class="stepper"><button type="button" id="dPrev" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button><b id="dLabel">Today</b><button type="button" id="dNext" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
+      </div>
+      <div class="card" id="goalNudge" hidden>
+        <h3>Set your goals first</h3>
+        <p class="muted" style="margin:0 0 12px">Tell the app a little about you and it’ll suggest daily calories, protein, carbs and fat. You can change them any time.</p>
+        <button type="button" class="btn primary" data-go="goals">Set my goals</button>
+      </div>
+      <div class="card">
+        <div class="sum">
+          <div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+            <div class="mid"><b id="ringNum">0</b><span id="ringLbl">left</span></div></div>
+          <div>
+            <div class="eq"><div><b id="eqGoal">–</b>Goal</div><div><b id="eqFood">0</b>Food</div><div><b id="eqLeft">–</b>Left</div></div>
+            <div class="mac p"><div class="top">Protein <span id="mP">0 / – g</span></div><div class="track"><i id="mPb" style="width:0"></i></div></div>
+            <div class="mac c"><div class="top">Carbs <span id="mC">0 / – g</span></div><div class="track"><i id="mCb" style="width:0"></i></div></div>
+            <div class="mac f"><div class="top">Fat <span id="mF">0 / – g</span></div><div class="track"><i id="mFb" style="width:0"></i></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="meals"></div>
+      <div class="card">
+        <h3>Healthy check<small>today</small></h3>
+        <div class="checks" id="checks"></div>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0">Guides: fiber 14 g per 1,000 calories, sodium under 2,300 mg, sugar under about 50 g (general U.S. dietary guidelines).</p>
+      </div>
+    </section>
+
+    <!-- FOODS -->
+    <section id="tab-foods" class="hidden">
+      <div class="card">
+        <h3>Add food</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:14.5px">Search millions of packaged foods, scan a barcode, or pick from your recent foods and recipes.</p>
+        <div class="pickTop"><input type="search" id="fq2" placeholder="Search foods" autocomplete="off" aria-label="Search foods"><button type="button" class="scanBtn" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>Scan</button></div>
+        <div class="pickFoot" style="margin-top:0"><button type="button" class="btn sm" data-quick>Quick add calories</button><button type="button" class="btn sm" data-newfood>Create a food</button></div>
+      </div>
+      <div class="card">
+        <h3>My foods<small>typed in by hand</small></h3>
+        <div id="myFoods"></div>
+      </div>
+    </section>
+
+    <!-- RECIPES -->
+    <section id="tab-recipes" class="hidden">
+      <div class="card">
+        <h3>Recipes<small id="recCount"></small></h3>
+        <p class="muted" style="margin:0 0 12px;font-size:14.5px">Add the ingredients once and the app works out the calories and macros per serving. Shared recipes show up for both of you.</p>
+        <button type="button" class="btn primary" id="newRecipe">＋ New recipe</button>
+        <div id="recList" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section id="tab-progress" class="hidden">
+      <div class="card">
+        <h3>Calories<span class="seg2" id="rangeSeg" style="margin-left:auto"><button type="button" data-r="7" class="on">7 days</button><button type="button" data-r="30">30 days</button></span></h3>
+        <div class="bars" id="calBars"></div>
+        <div class="stats3" id="avgStats"></div>
+      </div>
+      <div class="card">
+        <h3>Protein</h3>
+        <div class="bars" id="proBars"></div>
+        <p class="muted" style="font-size:13.5px;margin:4px 0 0" id="proNote"></p>
+      </div>
+      <div class="card">
+        <h3>Weight<small id="wNow"></small></h3>
+        <div id="wChart"></div>
+        <form class="wAdd" id="wForm"><input id="wIn" inputmode="decimal" placeholder="Today’s weight (lb)" aria-label="Today’s weight in pounds"><button class="btn primary" type="submit">Log</button></form>
+      </div>
+    </section>
+
+    <!-- GOALS -->
+    <section id="tab-goals" class="hidden">
+      <div class="card">
+        <h3>About you</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:14px">Used only to suggest your goals. It stays in your own private log.</p>
+        <div class="field"><label>Sex (for the calorie formula)</label><div class="seg2" id="gSex"><button type="button" data-v="m" class="on">Male</button><button type="button" data-v="f">Female</button></div></div>
+        <div class="gGrid">
+          <div class="field"><label for="gAge">Age</label><input id="gAge" inputmode="numeric" placeholder="30"></div>
+          <div class="field"><label for="gLb">Weight (lb)</label><input id="gLb" inputmode="decimal" placeholder="180"></div>
+          <div class="field"><label for="gFt">Height (ft)</label><input id="gFt" inputmode="numeric" placeholder="5"></div>
+          <div class="field"><label for="gIn">(in)</label><input id="gIn" inputmode="numeric" placeholder="10"></div>
+        </div>
+        <div class="field"><label for="gAct">How active are you?</label><select id="gAct">
+          <option value="1.2">Mostly sitting (desk job, little exercise)</option><option value="1.375" selected>Lightly active (exercise 1–3 days a week)</option>
+          <option value="1.55">Active (exercise 3–5 days a week)</option><option value="1.725">Very active (hard exercise 6–7 days a week)</option></select></div>
+        <div class="field"><label for="gAim">Goal</label><select id="gAim">
+          <option value="-500">Lose about 1 lb a week</option><option value="-250">Lose about ½ lb a week</option><option value="0" selected>Stay the same</option><option value="250">Gain slowly (build muscle)</option></select></div>
+        <button type="button" class="btn dark" id="gSuggest" style="width:100%">Suggest my goals</button>
+      </div>
+      <div class="card">
+        <h3>Daily goals</h3>
+        <div class="gGrid">
+          <div class="field"><label for="gCal">Calories</label><input id="gCal" inputmode="numeric"></div>
+          <div class="field"><label for="gP">Protein (g)</label><input id="gP" inputmode="numeric"></div>
+          <div class="field"><label for="gC">Carbs (g)</label><input id="gC" inputmode="numeric"></div>
+          <div class="field"><label for="gF">Fat (g)</label><input id="gF" inputmode="numeric"></div>
+          <div class="field"><label for="gFib">Fiber (g)</label><input id="gFib" inputmode="numeric"></div>
+        </div>
+        <p class="gHint" id="gHint"></p>
+        <button type="button" class="btn primary" id="gSave" style="width:100%">Save goals</button>
+        <p class="muted" style="font-size:12.5px;margin:12px 0 0">Suggestions use the Mifflin–St Jeor formula, about 0.8 g of protein per pound of body weight, and roughly 30% of calories from fat. They’re a starting point, not medical advice; a doctor or dietitian can tailor them for you.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Add food" data-pick><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<!-- food picker -->
+<div class="modal" id="pickModal" hidden>
+  <div class="box">
+    <h2><span id="pickTitle">Add food</span><button type="button" data-close aria-label="Close">✕</button></h2>
+    <div class="pickTop"><input type="search" id="fq" placeholder="Search foods" autocomplete="off" aria-label="Search foods"><button type="button" class="scanBtn" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>Scan</button></div>
+    <div class="seg2 pickTabs" id="pickTabs"><button type="button" data-p="recent" class="on">Recent</button><button type="button" data-p="common">Common</button><button type="button" data-p="mine">My foods</button><button type="button" data-p="recipes">Recipes</button></div>
+    <div id="pickList"></div>
+    <div class="pickFoot"><button type="button" class="btn sm" data-quick>Quick add calories</button><button type="button" class="btn sm" data-newfood>Create a food</button></div>
+  </div>
+</div>
+
+<!-- portion -->
+<div class="modal" id="porModal" hidden>
+  <div class="box portion">
+    <h2><span>How much?</span><button type="button" data-close aria-label="Close">✕</button></h2>
+    <div class="pName" id="pName"></div><div class="pBrand" id="pBrand"></div>
+    <div class="pGrid">
+      <div class="field"><label for="pQty">Amount</label><input id="pQty" inputmode="decimal" value="1"></div>
+      <div class="field"><label for="pUnit">Serving</label><select id="pUnit"></select></div>
+    </div>
+    <div class="macros4"><div><b id="pCal">0</b><span>Calories</span></div><div><b id="pP">0</b><span>Protein g</span></div><div><b id="pC">0</b><span>Carbs g</span></div><div><b id="pF">0</b><span>Fat g</span></div></div>
+    <div class="moreN" id="pMore"></div>
+    <div class="pGrid" id="pWhenRow">
+      <div class="field"><label for="pMeal">Meal</label><select id="pMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div>
+      <div class="field"><label for="pDate">Day</label><input id="pDate" type="date"></div>
+    </div>
+    <div class="row"><button type="button" class="btn" id="pDelete" hidden>Remove</button><button type="button" class="btn primary" id="pGo" style="margin-left:auto;min-width:150px">Add to diary</button></div>
+  </div>
+</div>
+
+<!-- scanner -->
+<div class="modal" id="scanModal" hidden>
+  <div class="box">
+    <h2>Scan a barcode<button type="button" data-close aria-label="Close">✕</button></h2>
+    <div class="scanBox"><video id="scanVid" playsinline muted></video><div class="aim"></div><div class="msg" id="scanMsg">Point the camera at the barcode</div></div>
+    <form class="manual" id="manualForm"><input id="manualCode" inputmode="numeric" placeholder="Or type the numbers under the barcode" aria-label="Barcode numbers"><button class="btn dark" type="submit">Look up</button></form>
+  </div>
+</div>
+
+<!-- create food / quick add -->
+<div class="modal" id="foodModal" hidden>
+  <div class="box">
+    <h2><span id="foodTitle">Create a food</span><button type="button" data-close aria-label="Close">✕</button></h2>
+    <p class="muted" id="foodNote" style="margin:-6px 0 12px;font-size:14px"></p>
+    <form id="foodForm">
+      <div id="foodNameRow">
+        <div class="field"><label for="nfName">Name</label><input id="nfName" placeholder="e.g. Protein bar" autocomplete="off"></div>
+        <div class="gGrid"><div class="field"><label for="nfBrand">Brand</label><input id="nfBrand" placeholder="Optional"></div>
+        <div class="field"><label for="nfServ">Serving size</label><input id="nfServ" placeholder="e.g. 1 bar (60 g)"></div></div>
+      </div>
+      <div class="gGrid">
+        <div class="field"><label for="nfCal">Calories</label><input id="nfCal" inputmode="decimal"></div>
+        <div class="field"><label for="nfP">Protein (g)</label><input id="nfP" inputmode="decimal"></div>
+        <div class="field"><label for="nfC">Carbs (g)</label><input id="nfC" inputmode="decimal"></div>
+        <div class="field"><label for="nfF">Fat (g)</label><input id="nfF" inputmode="decimal"></div>
+        <div class="field nfMore"><label for="nfFib">Fiber (g)</label><input id="nfFib" inputmode="decimal"></div>
+        <div class="field nfMore"><label for="nfSug">Sugar (g)</label><input id="nfSug" inputmode="decimal"></div>
+        <div class="field nfMore"><label for="nfNa">Sodium (mg)</label><input id="nfNa" inputmode="decimal"></div>
+        <div class="field nfMore"><label for="nfCode">Barcode</label><input id="nfCode" inputmode="numeric" placeholder="Optional"></div>
+      </div>
+      <div class="row"><button type="button" class="btn" id="nfDelete" hidden>Delete</button><button class="btn primary" type="submit" style="margin-left:auto;min-width:150px" id="nfGo">Save food</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- recipe editor -->
+<div class="modal" id="recModal" hidden>
+  <div class="box">
+    <h2><span id="recTitle">New recipe</span><button type="button" data-close aria-label="Close">✕</button></h2>
+    <div class="field"><label for="rName">Recipe name</label><input id="rName" placeholder="e.g. Turkey chili" autocomplete="off"></div>
+    <div class="gGrid"><div class="field"><label for="rServ">Makes how many servings?</label><input id="rServ" inputmode="numeric" value="4"></div>
+    <label class="chk" style="align-self:end;margin-bottom:22px"><input type="checkbox" id="rShared" checked> Share with the household</label></div>
+    <div class="secLbl" style="margin-left:0">Ingredients</div>
+    <div id="ingList"></div>
+    <button type="button" class="btn sm" id="addIng" style="margin-top:8px">＋ Add an ingredient</button>
+    <div class="perServ"><div class="secLbl" style="margin:0 0 6px">Per serving</div><div class="macros4" id="rPer" style="margin:0"></div></div>
+    <div class="row"><button type="button" class="btn" id="rDelete" hidden>Delete</button><button type="button" class="btn primary" id="rSave" style="margin-left:auto;min-width:150px">Save recipe</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="../spending/auth.js?v=202612271215"></script>
+<script src="app.js?v=202612271215"></script>
+
+<!-- "This app was updated" banner -->
+<style>
+  #updBanner{position:fixed;left:0;right:0;top:0;z-index:8000;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a73e8;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .25s ease}
+  #updBanner.show{transform:none}
+  #updBanner .updTxt{flex:1;min-width:0}
+  #updBanner .updGo{flex:none;background:#fff;color:#1a73e8;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+  #updBanner .updX{flex:none;background:none;border:0;color:#fff;font-size:18px;line-height:1;padding:6px;cursor:pointer;opacity:.85}
+</style>
+<div id="updBanner" role="status" aria-live="polite">
+  <span class="updTxt">✨ This app was just updated. Refresh to get the newest version.</span>
+  <button type="button" class="updGo" id="updGo">Refresh</button>
+  <button type="button" class="updX" id="updX" aria-label="Hide this message">✕</button>
+</div>
+<script>
+(function(){
+  var MY_VERSION = '202612271215', VERSION_URL = '../version.json';
+  var banner = document.getElementById('updBanner'), dismissed = false;
+  document.getElementById('updGo').onclick = function(){ location.reload(); };
+  document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
+  function check(){
+    if (dismissed || document.hidden || !window.fetch) return;
+    fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ if (j && j.version && j.version !== MY_VERSION) banner.classList.add('show'); }).catch(function(){});
+  }
+  setTimeout(check, 5000); setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+})();
+</script>
+<script src="../theme.js?v=202612271215"></script>
+</body>
+</html>

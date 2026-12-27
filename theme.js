@@ -12,6 +12,12 @@
     cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
     bank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18L12 4zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
     wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9.5h18"/></svg>',
+    plate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',
+    apple:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-1.5-1.2-3.5-1.4-5-.4C4.6 8.2 4.4 12 6 15.5 7.3 18.3 9 20 10.5 20c.7 0 1-.4 1.5-.4s.8.4 1.5.4c1.5 0 3.2-1.7 4.5-4.5 1.6-3.5 1.4-7.3-1-8.9-1.5-1-3.5-.8-5 .4z"/><path d="M12 7c0-2 1-3.5 3-4"/></svg>',
+    book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10M9 8h5"/></svg>',
+    trend:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 5-5 4 3 7-7"/><path d="M15 7h5v5"/></svg>',
+    target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+    dumbbell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
     calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>'
   };
   window.HS_ICONS = I;
@@ -26,6 +32,7 @@
   var items = [];
   if (page === 'rentals') items.push({ k:'cards', label:'Cards', icon:I.cards, tab:'cards' }, { k:'browse', label:'Map', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
   if (page === 'spending') items.push({ k:'overview', label:'Overview', icon:I.chart, tab:'overview' }, { k:'activity', label:'Activity', icon:I.list, tab:'activity' }, { k:'budgets', label:'Budgets', icon:I.pie, tab:'budgets' }, { k:'bills', label:'Bills', icon:I.cal, tab:'bills' }, { k:'accounts', label:'Accounts', icon:I.bank, tab:'accounts' });
+  if (page === 'fitness') items.push({ k:'today', label:'Today', icon:I.plate, tab:'today' }, { k:'foods', label:'Foods', icon:I.apple, tab:'foods' }, { k:'recipes', label:'Recipes', icon:I.book, tab:'recipes' }, { k:'progress', label:'Progress', icon:I.trend, tab:'progress' }, { k:'goals', label:'Goals', icon:I.target, tab:'goals' });
   if (items.length < 2) return;   // one-screen pages (home, calculator) don't need a bar
   var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length >= 5 ? ' many' : ''); nav.setAttribute('aria-label', 'Main');
   nav.innerHTML = items.map(function(it){
@@ -34,7 +41,7 @@
   }).join('');
   document.body.appendChild(nav);
   function mark(k){ nav.querySelectorAll('[data-k]').forEach(function(b){ var on = b.dataset.k === k; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-  if (page === 'rentals' || page === 'spending') {
+  if (page === 'rentals' || page === 'spending' || page === 'fitness') {
     var cur = document.querySelector('.tabs button.on'); mark(cur ? cur.dataset.tab : items[0].k);
     nav.addEventListener('click', function(e){
       var b = e.target.closest('[data-tab-go]'); if (!b) return;
