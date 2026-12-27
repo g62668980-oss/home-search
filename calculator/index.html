@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
 <script>window.APP_NAME = 'calc'; window.APP_FNS = ["rcList", "rcPut", "rcDelete"];</script>
-<script src="../api.js?v=202612271310"></script>
+<script src="../api.js?v=202612271435"></script>
 <style>
   .hubBack{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;color:var(--muted);font:600 14px/1 Inter,system-ui,sans-serif;text-decoration:none;padding:6px 10px 6px 6px;border-radius:999px;-webkit-tap-highlight-color:transparent}
   .hubBack:hover{color:var(--ink);background:var(--card)}
@@ -194,6 +194,30 @@
   .signin{flex:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 13px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
   .signin svg{width:16px;height:16px}
   .signin.in{border-color:var(--accent);color:var(--accent)}
+  /* sync from Personal Finances */
+  .syncBox{display:flex;align-items:center;gap:12px;background:var(--accent-soft,rgba(63,191,133,.12));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:16px;padding:12px 12px 12px 14px;margin:-4px 0 14px}
+  .syncBox .sbTx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted)}
+  .syncBox .sbTx b{font-size:14.5px;color:var(--ink)}
+  .syncBox .btn{flex:none;width:auto;margin:0;padding:9px 14px}
+  .syncBg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9000;padding:0}
+  #syncApply{height:50px;font-size:16px;font-weight:700;border-radius:999px}
+  .syncBg[hidden]{display:none}
+  @media (min-width:640px){ .syncBg{align-items:center;padding:16px} }
+  .syncSheet{background:var(--card);color:var(--ink);width:100%;max-width:460px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  @media (min-width:640px){ .syncSheet{border-radius:24px} }
+  .syncHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .syncHead h3{margin:0;font-size:19px}
+  .syncX{border:0;background:var(--chip,rgba(127,127,127,.12));color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer}
+  .gBtn2{width:100%;height:48px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:650;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+  .gBtn2 svg{width:20px;height:20px}
+  .syncRow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:7px 2px;border-top:1px solid var(--line);font-size:14.5px}
+  .syncRow:first-child{border-top:0}
+  .syncRow s{color:var(--muted);font-size:13px}
+  .syncRow b{font-weight:700;min-width:64px;text-align:right}
+  .syncRow.tot{font-weight:700;border-top:2px solid var(--line)}
+  .syncChk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:10px}
+  .syncChk input{width:18px;height:18px;margin-top:1px;accent-color:var(--accent)}
+  .syncErr{color:var(--down,#d9534f);font-size:14px;margin:8px 0 0;min-height:0}
   .modalBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
   .modalBg.open{display:flex}
   .modal{background:var(--card);border-radius:16px;padding:20px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -271,7 +295,7 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
-<link rel="stylesheet" href="../theme.css?v=202612271310">
+<link rel="stylesheet" href="../theme.css?v=202612271435">
 </head>
 <body data-nav="calc" data-root="../">
 <div class="wrap">
@@ -335,6 +359,7 @@
 
     <div class="o3 card">
       <div class="step"><span class="num">2</span><h2 id="billsTitle">Your monthly bills (not rent)</h2></div>
+      <div class="syncBox"><div class="sbTx"><b>Use your real spending</b><span id="syncNote"></span></div><button class="btn sm primary" id="syncBtn" type="button">↻ Sync</button></div>
       <div class="hint" style="margin:-6px 0 12px">Put 0 for anything you don't pay. Tap a name to rename it.</div>
       <div id="bills"></div>
       <button class="btn" id="add">+ Add a bill</button>
@@ -1132,7 +1157,7 @@ if(FROM_SEARCH){
 <script>
 (function(){
   // Compares this page's build with the site's version.json; a newer build shows the banner.
-  var MY_VERSION = '202612271310', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612271435', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -1146,6 +1171,136 @@ if(FROM_SEARCH){
 })();
 </script>
 
-<script src="../theme.js?v=202612271310"></script>
+<!-- Sync bills from Personal Finances (same sign-in as Personal Finances) -->
+<div class="syncBg" id="syncModal" hidden>
+  <div class="syncSheet" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <div class="syncHead"><h3 id="syncTitle">Use your real spending</h3><button type="button" class="syncX" data-sclose aria-label="Close">✕</button></div>
+    <div id="syncSignin" hidden>
+      <p class="hint" style="margin:0 0 14px">Sign in with the same account you use for Personal Finances. Your spending is read from there; nothing is changed in it.</p>
+      <button type="button" class="gBtn2" id="syncGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <p class="hint" style="margin:12px 0 0">Use an email and password instead? <a href="../spending/">Sign in on Personal Finances</a>, then come back here.</p>
+    </div>
+    <div id="syncLoading" class="hint" hidden style="padding:18px 0;text-align:center">Reading your spending…</div>
+    <div id="syncPreview" hidden>
+      <div class="hint" id="syncWho" style="margin:0 0 10px"></div>
+      <div class="modeSwitch" id="syncRange" style="margin-bottom:12px"><button type="button" data-n="3">Last 3 months</button><button type="button" data-n="6">6 months</button><button type="button" data-n="12">12 months</button></div>
+      <div id="syncRows"></div>
+      <label class="syncChk" id="syncNetRow"><input type="checkbox" id="syncNet"> <span id="syncNetTxt"></span></label>
+      <p class="hint" id="syncFoot" style="margin:10px 0 14px"></p>
+      <button type="button" class="btn primary" id="syncApply" style="width:100%">Use these numbers</button>
+    </div>
+    <p class="syncErr" id="syncErr" role="alert"></p>
+  </div>
+</div>
+<script type="module" src="../spending/auth.js?v=202612271435"></script>
+<script>
+(function(){
+  const API = (window.APP_CONFIG || {}).spending;
+  // Personal Finances categories → the calculator's bills (rent, income, transfers and taxes are left out)
+  const MAP = { 'Utilities': 'Utilities', 'Bills & phone': 'Internet & phone', 'Groceries': 'Groceries', 'Gas': 'Car, gas & transit', 'Transport': 'Car, gas & transit',
+    'Insurance': 'Insurance', 'Loans': 'Loan & card payments', 'Subscriptions': 'Subscriptions', 'Dining': 'Eating out & fun', 'Entertainment': 'Eating out & fun' };
+  const SKIP = { 'Rent': 1, 'Income': 1, 'Transfers': 1, 'Taxes': 1 };
+  const ORDER = DEFAULT_BILLS.map(b => b[0]);
+  const sy = { data: null, n: 3, plan: null, me: '' };
+  const show = v => { ['syncSignin', 'syncLoading', 'syncPreview'].forEach(id => { $(id).hidden = id !== v; }); };
+  const err = t => { $('syncErr').textContent = t || ''; };
+  function open(){ $('syncModal').hidden = false; err(''); begin(); }
+  function close(){ $('syncModal').hidden = true; }
+  document.addEventListener('click', e => { if (e.target.closest('[data-sclose]') || e.target === $('syncModal')) close(); });
+  $('syncBtn').onclick = open;
+
+  function call(fn, args){
+    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: args || [] }) })
+      .then(r => r.json()).catch(() => { throw new Error('Couldn’t reach Personal Finances. Check your connection.'); })
+      .then(j => { if (j && j.ok) return j.result; throw new Error((j && j.error) || 'Something went wrong'); });
+  }
+  const authed = (fn, ...a) => FA.token(false).then(t => call(fn, [t, ...a])).catch(e => {
+    if (e.message === 'SIGNEDOUT') return FA.token(true).then(t => call(fn, [t, ...a]));
+    throw e;
+  }).catch(e => {
+    const m = e.message;
+    if (m === 'SIGNEDOUT') throw new Error('Please sign in again.');
+    if (m === 'UNVERIFIED') throw new Error('Confirm your email first (check the link Personal Finances sent you).');
+    if (m.indexOf('NOACCESS:') === 0) throw new Error(m.slice(9) + ' isn’t on the household list in Personal Finances yet.');
+    throw e;
+  });
+  function ready(cb){ if (window.FA) cb(); else window.addEventListener('fa-ready', cb, { once: true }); }
+  function begin(){
+    ready(() => {
+      if (!API || !window.FA || FA.missing) { show(''); err('Personal Finances isn’t set up here yet.'); return; }
+      const u = FA.user();
+      if (!u) { show('syncSignin'); return; }
+      fetchData();
+    });
+  }
+  ready(() => { if (window.FA && FA.onChange) FA.onChange(u => { if (u && !$('syncModal').hidden && !sy.data) fetchData(); note(); }); });
+  $('syncGoogle').onclick = function(){
+    err(''); this.disabled = true;
+    FA.google().catch(e => err(e.message)).then(() => { this.disabled = false; });
+  };
+  function fetchData(){
+    show('syncLoading'); err('');
+    authed('whoAmI').then(w => { if (!w.access) throw new Error(w.email + ' isn’t on the household list in Personal Finances yet.'); sy.me = w.email; return authed('getData'); })
+      .then(d => { sy.data = d; build(); })
+      .catch(e => { show(FA.user() ? '' : 'syncSignin'); err(e.message); });
+  }
+  // Average per month over the last N full months (this month isn't over yet, so it's left out).
+  function build(){
+    const now = new Date(), months = [];
+    for (let k = sy.n; k >= 1; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+    const inWin = t => months.indexOf(String(t[1]).slice(0, 7)) >= 0;
+    const rows = (sy.data.tx || []).filter(t => !t[11] && inWin(t));
+    const firstMonth = rows.reduce((m, t) => !m || t[1] < m ? t[1] : m, '');
+    const active = firstMonth ? months.filter(m => m >= firstMonth.slice(0, 7)).length : 0;   // don't average over months before you started tracking
+    const div = Math.max(1, active);
+    const sums = {}; ORDER.forEach(n => { sums[n] = 0; });
+    let income = 0;
+    rows.forEach(t => {
+      const cat = t[5], amt = Number(t[4]) || 0;
+      if (cat === 'Income') { income -= amt; return; }
+      if (SKIP[cat]) return;
+      const bill = MAP[cat] || 'Everything else';
+      sums[bill] = (sums[bill] || 0) + amt;
+    });
+    sy.plan = { bills: ORDER.map(n => ({ n, a: Math.max(0, Math.round(sums[n] / div)) })), income: Math.max(0, Math.round(income / div)), months: active, n: sy.n };
+    [].forEach.call($('syncRange').children, b => b.classList.toggle('on', +b.dataset.n === sy.n));
+    $('syncWho').textContent = 'Signed in as ' + sy.me + '. Monthly averages from Personal Finances:';
+    const cur = n => { const b = s.bills.find(x => x.n === n); return b ? b.a : 0; };
+    $('syncRows').innerHTML = active ? sy.plan.bills.map(b => `<div class="syncRow"><span>${esc(b.n)}</span><s>${cur(b.n) !== b.a ? fmt(cur(b.n)) : ''}</s><b>${fmt(b.a)}</b></div>`).join('') +
+      `<div class="syncRow tot"><span>Total</span><s></s><b>${fmt(sy.plan.bills.reduce((t, b) => t + b.a, 0))}</b></div>`
+      : '<p class="hint">No spending in Personal Finances for these months yet. Link a bank or add spending there first.</p>';
+    $('syncNetRow').hidden = !sy.plan.income;
+    $('syncNet').checked = !s.two && !num(s.net);
+    $('syncNetTxt').textContent = `Also use ${fmt(sy.plan.income)}/month as ${s.two ? 'your combined take-home pay (goes in ' + nm(s, 1) + '’s box; clear ' + nm(s, 2) + '’s)' : 'your take-home pay'}`;
+    const extra = s.bills.filter(b => ORDER.indexOf(b.n) < 0 && num(b.a));
+    $('syncFoot').textContent = (active < sy.n ? `Personal Finances only has ${active} month${active === 1 ? '' : 's'} of spending so far, so that's what's averaged. ` : '') +
+      'Rent, money coming in, transfers and taxes aren’t counted as bills.' + (extra.length ? ` Your own extra bills (${extra.map(b => b.n).join(', ')}) stay as they are; remove any that are already in Personal Finances so they aren’t counted twice.` : '');
+    $('syncApply').disabled = !active;
+    show('syncPreview');
+  }
+  $('syncRange').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b || !sy.data) return; sy.n = +b.dataset.n; build(); });
+  $('syncApply').onclick = () => {
+    const p = sy.plan; if (!p) return;
+    p.bills.forEach(nb => {
+      const b = s.bills.find(x => x.n === nb.n);
+      if (b) b.a = nb.a; else s.bills.push({ n: nb.n, a: nb.a, custom: false });
+    });
+    if ($('syncNet').checked && p.income && !$('syncNetRow').hidden) {
+      s.net = p.income; $('net').value = p.income;
+      if (s.two) { s.net2 = ''; $('net2').value = ''; }
+    }
+    s.syncedAt = Date.now(); s.syncedMonths = p.months;
+    renderBills(); calc(); persist(); close(); note();
+    toast('Bills updated from Personal Finances');
+  };
+  function note(){
+    const el = $('syncNote'); if (!el) return;
+    el.textContent = s.syncedAt ? 'Last filled in from Personal Finances on ' + new Date(s.syncedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' (' + s.syncedMonths + '-month average). Tap Sync to refresh.'
+      : 'Fill these in from what you actually spend in Personal Finances.';
+  }
+  note();
+})();
+</script>
+<script src="../theme.js?v=202612271435"></script>
 </body>
 </html>
