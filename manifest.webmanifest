@@ -22,5 +22,14 @@
    "sizes": "any",
    "type": "image/svg+xml"
   }
- ]
+ ],
+ "share_target": {
+  "action": "fitness/",
+  "method": "GET",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url"
+  }
+ }
 }

@@ -416,7 +416,7 @@ function mapCategory_(primary, detailed, merchant) {
 // added by hand can be shared with the household. Everything lives in its own Google Sheet.
 const FL_HEAD = ['ID', 'Email', 'Date', 'Meal', 'Name', 'Brand', 'Servings', 'Serving', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Sugar g', 'Sodium mg', 'Barcode', 'Source', 'Added at'];
 const FF_HEAD = ['ID', 'Email', 'Name', 'Brand', 'Serving', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Sugar g', 'Sodium mg', 'Barcode', 'Updated'];
-const FR_HEAD = ['ID', 'Owner', 'Name', 'Servings', 'Ingredients (JSON)', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Shared', 'Updated'];
+const FR_HEAD = ['ID', 'Owner', 'Name', 'Servings', 'Ingredients (JSON)', 'Calories', 'Protein g', 'Carbs g', 'Fat g', 'Fiber g', 'Shared', 'Updated', 'Source link', 'Ingredient lines'];
 const FG_HEAD = ['Email', 'Goals (JSON)', 'Updated'];
 const FW_HEAD = ['Email', 'Date', 'Weight lb', 'Added at'];
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
@@ -456,7 +456,8 @@ function foodRow_(r) {
 function recipeRow_(r) {
   let ing = []; try { ing = JSON.parse(r[4] || '[]'); } catch (e) {}
   return { id: String(r[0]), owner: String(r[1]), name: String(r[2]), servings: Number(r[3]) || 1, ingredients: ing,
-    cal: Number(r[5]) || 0, p: Number(r[6]) || 0, c: Number(r[7]) || 0, f: Number(r[8]) || 0, fib: Number(r[9]) || 0, shared: r[10] === true };
+    cal: Number(r[5]) || 0, p: Number(r[6]) || 0, c: Number(r[7]) || 0, f: Number(r[8]) || 0, fib: Number(r[9]) || 0, shared: r[10] === true,
+    url: String(r[12] || ''), lines: String(r[13] || '') ? String(r[13]).split('\n') : [] };
 }
 
 // Everything the app needs for one day, plus the person's goals, recent foods, saved foods and recipes.
@@ -565,7 +566,10 @@ function fitSaveRecipe(token, r) {
   const sh = ftab_('Recipes');
   let hit = null;
   if (r.id) hit = findMine_('Recipes', r.id, me, 2);
-  const row = [hit ? r.id : Utilities.getUuid(), me, str_(r.name) || 'Recipe', servings, JSON.stringify(ing), per.cal, per.p, per.c, per.f, per.fib, r.shared !== false, Date.now()];
+  const link = /^https:\/\/[^\s"<>]+$/i.test(String(r.url || '')) ? String(r.url).slice(0, 500) : '';
+  const lines = (Array.isArray(r.lines) ? r.lines : []).slice(0, 60).map(function (x) { return str_(x, 160); }).join('\n');
+  const row = [hit ? r.id : Utilities.getUuid(), me, str_(r.name) || 'Recipe', servings, JSON.stringify(ing), per.cal, per.p, per.c, per.f, per.fib, r.shared !== false, Date.now(), link, lines];
+  if (sh.getRange(1, 13).getValue() === '') sh.getRange(1, 13, 1, 2).setValues([['Source link', 'Ingredient lines']]).setFontWeight('bold').setBackground('#eeeeee');
   if (hit) sh.getRange(hit.row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
   return recipeRow_(row);
 }
@@ -586,6 +590,57 @@ function fitLogWeight(token, date, lb) {
   return true;
 }
 
+// Reads a recipe web page's standard recipe card (schema.org "Recipe", which most recipe sites include for Google):
+// name, servings, ingredient lines and, when the site lists it, nutrition per serving.
+function fitImportRecipe(token, url) {
+  checkToken_(token);
+  url = String(url || '').trim();
+  const m = /https?:\/\/[^\s"'<>]+/i.exec(url);
+  if (!m) throw new Error('That doesn’t look like a link.');
+  url = m[0].replace(/[).,]+$/, '');
+  if (!/^https:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
+  let res;
+  try {
+    res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' } });
+  } catch (e) { throw new Error('Couldn’t open that page.'); }
+  if (res.getResponseCode() >= 400) throw new Error('That site wouldn’t share the page with the app (error ' + res.getResponseCode() + '). You can still type the recipe in.');
+  const html = res.getContentText().slice(0, 3000000);
+  const blocks = [], re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let b;
+  while ((b = re.exec(html))) { try { blocks.push(JSON.parse(b[1].trim().replace(/^<!--|-->$/g, ''))); } catch (e) { /* skip broken blocks */ } }
+  let recipe = null;
+  const visit = function (o) {
+    if (!o || recipe) return;
+    if (Array.isArray(o)) { o.forEach(visit); return; }
+    if (typeof o !== 'object') return;
+    const t = [].concat(o['@type'] || []).map(String);
+    if (t.indexOf('Recipe') >= 0) { recipe = o; return; }
+    if (o['@graph']) visit(o['@graph']);
+    if (o.mainEntity) visit(o.mainEntity);
+  };
+  visit(blocks);
+  if (!recipe) throw new Error('No recipe card found on that page. You can still type the recipe in.');
+  const text = function (v) { return String(v == null ? '' : v).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); };
+  const numIn = function (v) { const x = /(\d+(?:[.,]\d+)?)/.exec(text(v)); return x ? Number(x[1].replace(',', '.')) : 0; };
+  const yields = [].concat(recipe.recipeYield || []).map(text);
+  let servings = 0;
+  yields.forEach(function (y) { const n = numIn(y); if (n && (!servings || /serv|people|portion/i.test(y))) servings = n; });
+  const n = recipe.nutrition || {};
+  const sodium = text(n.sodiumContent);
+  const nut = { cal: numIn(n.calories), p: numIn(n.proteinContent), c: numIn(n.carbohydrateContent), f: numIn(n.fatContent),
+    fib: numIn(n.fiberContent), sug: numIn(n.sugarContent), na: /\bg\b/.test(sodium) && !/mg/i.test(sodium) ? numIn(sodium) * 1000 : numIn(sodium) };
+  const hasNut = nut.cal > 0;
+  const img = [].concat(recipe.image || [])[0];
+  return {
+    name: text(recipe.name).slice(0, 120) || 'Recipe', url: url, site: (/^https?:\/\/(?:www\.)?([^\/]+)/i.exec(url) || [])[1] || '',
+    servings: Math.min(Math.max(servings || 1, 1), 100), servingSize: text(n.servingSize).slice(0, 60),
+    ingredients: [].concat(recipe.recipeIngredient || recipe.ingredients || []).map(text).filter(Boolean).slice(0, 60).map(function (s) { return s.slice(0, 160); }),
+    nutrition: hasNut ? nut : null, image: typeof img === 'string' ? img : (img && img.url) || ''
+  };
+}
+
 function doPost(e) {
   const ACTIONS = {
     status: status, whoAmI: whoAmI, addMember: addMember, removeMember: removeMember, getData: getData,
@@ -594,7 +649,7 @@ function doPost(e) {
     savePlaidKeys: savePlaidKeys, createLinkToken: createLinkToken, exchangePublicToken: exchangePublicToken,
     removeBank: removeBank, syncNow: syncNow,
     fitLoad: fitLoad, fitHistory: fitHistory, fitAdd: fitAdd, fitUpdate: fitUpdate, fitDelete: fitDelete, fitSaveGoals: fitSaveGoals,
-    fitSaveFood: fitSaveFood, fitDeleteFood: fitDeleteFood, fitSaveRecipe: fitSaveRecipe, fitDeleteRecipe: fitDeleteRecipe, fitLogWeight: fitLogWeight
+    fitSaveFood: fitSaveFood, fitDeleteFood: fitDeleteFood, fitSaveRecipe: fitSaveRecipe, fitDeleteRecipe: fitDeleteRecipe, fitLogWeight: fitLogWeight, fitImportRecipe: fitImportRecipe
   };
   let out;
   try {

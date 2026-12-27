@@ -148,6 +148,7 @@
     S.date = date || S.date || ymd(new Date());
     if (!S.data) $('loading').hidden = false;
     return authed('fitLoad', S.date).then(function(d){
+      if (sharedLink) { var l = sharedLink; sharedLink = ''; setTimeout(function(){ go('recipes'); $('impUrl').value = l; importRecipe(l); }, 0); }
       S.data = d; S.hist = null; if ($('fitWho')) $('fitWho').textContent = 'Signed in as ' + d.me + '. Your log is private to you.';
       $('loading').hidden = true; $('lockView').hidden = true; $('app').hidden = false; document.body.classList.add('unlocked');
       render();
@@ -532,14 +533,14 @@
   });
 
   /* ---------- recipes ---------- */
-  var rec = { id: null, ing: [] };
+  var rec = { id: null, ing: [], url: '', lines: [], done: {}, matching: -1 };
   function renderRecipes(){
     var list = S.data.recipes || [];
     $('recCount').textContent = list.length ? list.length + (list.length === 1 ? ' recipe' : ' recipes') : '';
     $('recList').innerHTML = list.length ? list.map(function(r){
       var mine = r.owner === S.data.me;
       return '<div class="rec"><div class="em">🍲</div><div class="r1" data-redit="' + esc(r.id) + '"><div class="nm">' + esc(r.name) + '</div><div class="tsub">' +
-        fmt(r.cal) + ' cal · P ' + r0(r.p) + ' C ' + r0(r.c) + ' F ' + r0(r.f) + ' per serving · makes ' + r1(r.servings) + (mine ? '' : ' · shared') + '</div></div>' +
+        fmt(r.cal) + ' cal · P ' + r0(r.p) + ' C ' + r0(r.c) + ' F ' + r0(r.f) + ' per serving · makes ' + r1(r.servings) + (mine ? '' : ' · shared') + (r.url ? ' · 🔗' : '') + '</div></div>' +
         '<button type="button" class="btn sm primary" data-rlog="' + esc(r.id) + '">Log</button></div>';
     }).join('') : '<div class="empty" style="padding:16px"><b>No recipes yet</b>Make your go-to meals once and log them in one tap.</div>';
   }
@@ -553,6 +554,8 @@
   function openRecipe(r){
     r = r || null; rec.id = r ? r.id : null;
     rec.ing = r ? r.ingredients.map(function(x){ return Object.assign({}, x); }) : [];
+    rec.url = r && r.url || ''; rec.lines = r && r.lines || []; rec.done = {}; rec.matching = -1;
+    renderSrc(r && r.image, r && r.site); renderLines(rec.ing.some(function(x){ return /^Nutrition from /.test(x.name); }));
     var mine = !r || r.owner === S.data.me;
     $('recTitle').textContent = r ? (mine ? 'Edit recipe' : r.name) : 'New recipe';
     $('rName').value = r ? r.name : ''; $('rServ').value = r ? r1(r.servings) : 4; $('rShared').checked = r ? r.shared : true;
@@ -562,6 +565,7 @@
   $('newRecipe').onclick = function(){ openRecipe(null); };
   $('addIng').onclick = function(){ openPicker('', true); };
   function addIngredient(f){
+    if (rec.matching >= 0) { rec.done[rec.matching] = 1; rec.matching = -1; renderLines(); }
     rec.ing.push({ name: f.name, brand: f.brand || '', serving: f.serving || '1 serving', qty: 1, cal: f.cal || 0, p: f.p || 0, c: f.c || 0, f: f.f || 0, fib: f.fib || 0, sug: f.sug || 0, na: f.na || 0 });
     closeModal('pickModal'); closeModal('foodModal'); renderIng(); toast('Added ' + f.name);
   }
@@ -579,15 +583,73 @@
   }
   $('ingList').addEventListener('input', function(e){ var i = e.target.dataset.iq; if (i != null) { rec.ing[i].qty = num(e.target.value); recPer(); } });
   $('ingList').addEventListener('click', function(e){ var x = e.target.closest('[data-ix]'); if (x) { rec.ing.splice(Number(x.dataset.ix), 1); renderIng(); } });
-  $('rServ').addEventListener('input', recPer);
+  $('rServ').addEventListener('input', function(){
+    // The site's nutrition is per serving, so it always counts once per serving of the batch.
+    var sv = num($('rServ').value);
+    rec.ing.forEach(function(x){ if (/^Nutrition from /.test(x.name) && sv > 0) x.qty = sv; });
+    if (rec.ing.some(function(x){ return /^Nutrition from /.test(x.name); })) renderIng(); else recPer();
+  });
   $('rSave').onclick = function(){
     var name = $('rName').value.trim();
     if (!name) { toast('Give the recipe a name.'); return; }
     if (!rec.ing.length) { toast('Add at least one ingredient.'); return; }
     var b = this; b.disabled = true;
-    authed('fitSaveRecipe', { id: rec.id, name: name, servings: num($('rServ').value) || 1, shared: $('rShared').checked, ingredients: rec.ing.filter(function(x){ return x.qty > 0; }) })
+    authed('fitSaveRecipe', { id: rec.id, name: name, servings: num($('rServ').value) || 1, shared: $('rShared').checked, url: rec.url, lines: rec.lines, ingredients: rec.ing.filter(function(x){ return x.qty > 0; }) })
       .then(function(){ closeModal('recModal'); toast('Recipe saved'); return load(); }).catch(function(err){ toast(err.message); }).then(function(){ b.disabled = false; });
   };
+  // ----- import from a link -----
+  function renderSrc(img, site){
+    var el = $('recSrc');
+    if (!rec.url) { el.hidden = true; el.innerHTML = ''; return; }
+    site = site || ((/^https?:\/\/(?:www\.)?([^\/]+)/i.exec(rec.url) || [])[1] || 'the recipe page');
+    el.hidden = false;
+    el.innerHTML = (img ? '<img src="' + esc(img) + '" alt="" referrerpolicy="no-referrer">' : '') + '<div>From <a href="' + esc(rec.url) + '" target="_blank" rel="noopener">' + esc(site) + '</a></div>';
+  }
+  function renderLines(fromSite){
+    var w = $('recLinesWrap');
+    if (!rec.lines.length) { w.hidden = true; return; }
+    w.hidden = false;
+    if (fromSite !== undefined) $('recLinesNote').textContent = fromSite
+      ? 'The nutrition above comes from the site. Matching ingredients to foods is optional.'
+      : 'This page doesn’t list nutrition. Tap Match on each ingredient to pick the food, then set how many servings of it the batch uses.';
+    $('recLines').innerHTML = rec.lines.map(function(l, i){
+      return '<div class="line' + (rec.done[i] ? ' done' : '') + '"><span>' + esc(l) + '</span><button type="button" data-match="' + i + '">' + (rec.done[i] ? 'Matched' : 'Match') + '</button></div>';
+    }).join('');
+  }
+  function searchText(line){
+    return String(line).replace(/\(.*?\)/g, ' ').split(',')[0]
+      .replace(/^[\s\d\/½¼¾⅓⅔⅛.\-–]+/, '')
+      .replace(/^(?:(?:heaping|level|scant|about|large|medium|small|whole|fresh|cups?|c\.|tablespoons?|tbsps?|tbs|teaspoons?|tsps?|pounds?|lbs?|ounces?|oz|grams?|g|kg|ml|liters?|cloves?|cans?|packages?|pkgs?|sticks?|slices?|pinch(?:es)?|dash(?:es)?|of)\b\.?\s*)+/i, '')
+      .trim().slice(0, 60);
+  }
+  $('recLines').addEventListener('click', function(e){
+    var b = e.target.closest('[data-match]'); if (!b) return;
+    rec.matching = Number(b.dataset.match);
+    openPicker('', true);
+    var q = searchText(rec.lines[rec.matching]);
+    if (q) { $('fq').value = q; onSearch(q); }
+  });
+  function importRecipe(url){
+    url = String(url || '').trim();
+    if (!/https?:\/\//i.test(url)) { toast('Paste the full link, starting with https://'); return; }
+    var b = $('impGo'); b.disabled = true; b.textContent = 'Reading…';
+    authed('fitImportRecipe', url).then(function(r){
+      $('impUrl').value = '';
+      openRecipe(null);
+      $('rName').value = r.name; $('rServ').value = r1(r.servings);
+      rec.url = r.url; rec.lines = r.ingredients || [];
+      if (r.nutrition) {
+        var n = r.nutrition;
+        rec.ing = [{ name: 'Nutrition from ' + r.site, brand: '', serving: '1 serving' + (r.servingSize ? ' (' + r.servingSize + ')' : ''), qty: r.servings,
+          cal: n.cal, p: n.p, c: n.c, f: n.f, fib: n.fib, sug: n.sug, na: n.na }];
+      }
+      $('recTitle').textContent = 'Imported recipe';
+      renderSrc(r.image, r.site); renderIng(); renderLines(!!r.nutrition);
+      toast(r.nutrition ? 'Imported, with nutrition from ' + r.site : 'Imported. Match the ingredients to add up the nutrition.');
+    }).catch(function(err){ toast(err.message); }).then(function(){ b.disabled = false; b.textContent = 'Import'; });
+  }
+  $('impForm').addEventListener('submit', function(e){ e.preventDefault(); importRecipe($('impUrl').value); });
+
   $('rDelete').onclick = function(){
     if (!rec.id || !confirm('Delete this recipe?')) return;
     authed('fitDeleteRecipe', rec.id).then(function(){ closeModal('recModal'); toast('Deleted'); return load(); }).catch(function(err){ toast(err.message); });
@@ -710,6 +772,12 @@
   /* ---------- start ---------- */
   var startTab = store('fitTab_v1');
   go(['today', 'foods', 'recipes', 'progress', 'goals'].indexOf(startTab) >= 0 ? startTab : 'today');
+  // A recipe link shared to the app (Android "Share" → this app), or opened as …/fitness/?url=<link>
+  var sharedLink = (function(){
+    var q = new URLSearchParams(location.search), t = [q.get('url'), q.get('text'), q.get('title')].join(' ');
+    var m = /https?:\/\/[^\s]+/.exec(t); return m ? m[0] : '';
+  })();
+  if (sharedLink) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   function boot(){
     if (!API || !window.FA || FA.missing) { $('loading').hidden = true; $('setupNeeded').hidden = false; return; }
     $('loading').hidden = false;
