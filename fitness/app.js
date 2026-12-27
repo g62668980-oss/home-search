@@ -316,12 +316,14 @@
   /* ---------- Open Food Facts ---------- */
   function fromOFF(p){
     var n = p.nutriments || {}, name = p.product_name_en || p.product_name || '';
+    if (Array.isArray(name)) name = name[0] || '';
     if (!name) return null;
     var per100 = { cal: n['energy-kcal_100g'] != null ? n['energy-kcal_100g'] : (n.energy_100g ? n.energy_100g / 4.184 : null), p: n.proteins_100g, c: n.carbohydrates_100g,
       f: n.fat_100g, fib: n.fiber_100g, sug: n.sugars_100g, na: n.sodium_100g != null ? n.sodium_100g * 1000 : null };
     if (per100.cal == null && n['energy-kcal_serving'] == null) return null;
     var sq = Number(p.serving_quantity) || 0;
-    var f = { name: name.trim(), brand: String(p.brands || '').split(',')[0].trim(), barcode: p.code || '', img: p.image_front_thumb_url || '', src: 'off', per100: per100 };
+    var brand = Array.isArray(p.brands) ? p.brands[0] || '' : String(p.brands || '').split(',')[0];
+    var f = { name: String(name).trim(), brand: String(brand).replace(/^[a-z]{2}:/, '').trim(), barcode: p.code || '', img: p.image_front_thumb_url || '', src: 'off', per100: per100 };
     if (sq > 0 && per100.cal != null) {
       f.serving = String(p.serving_size || (sq + ' g')).slice(0, 40); f.grams = sq;
       ['cal', 'p', 'c', 'f', 'fib', 'sug', 'na'].forEach(function(k){ f[k] = (Number(per100[k]) || 0) * sq / 100; });
@@ -335,12 +337,16 @@
     }
     return f;
   }
+  // Search: Open Food Facts' search service first, the older search as a backup.
   function searchOFF(q){
-    var url = OFF + '/cgi/search.pl?search_terms=' + encodeURIComponent(q) + '&search_simple=1&action=process&json=1&page_size=24&sort_by=unique_scans_n&fields=' + OFF_FIELDS;
-    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    var fields = 'code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,image_front_thumb_url';
+    var a = 'https://search.openfoodfacts.org/search?q=' + encodeURIComponent(q) + '&langs=en&page_size=24&fields=' + fields;
+    var b = OFF + '/cgi/search.pl?search_terms=' + encodeURIComponent(q) + '&search_simple=1&action=process&json=1&page_size=24&fields=' + fields;
+    var getJ = function(u){ return fetch(u).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); };
+    getJ(a).then(function(j){ return j.hits || []; }).catch(function(){ return getJ(b).then(function(j){ return j.products || []; }); }).then(function(list){
       if (pick.q !== q) return;
       var seen = {};
-      pick.results = (j.products || []).map(fromOFF).filter(function(f){ if (!f) return false; var k = (f.name + f.brand).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+      pick.results = list.map(fromOFF).filter(function(f){ if (!f) return false; var k = (f.name + f.brand).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
     }).catch(function(){ if (pick.q === q) pick.results = []; toast('Food search isn’t reachable right now.'); })
       .then(function(){ if (pick.q === q) { pick.searching = false; renderPick(); } });
   }
