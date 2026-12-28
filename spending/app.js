@@ -358,17 +358,17 @@
     var top = list.slice(0, 7).map(function(c, i){ return { name: c, v: byCat[c], color: PIE_COLORS[i] }; });
     var rest = list.slice(7).reduce(function(s, c){ return s + byCat[c]; }, 0);
     if (rest > 0.5) top.push({ name: 'Everything else', v: rest, color: PIE_OTHER });
-    // a thin ring of rounded segments with small gaps, leaving a roomy middle for the numbers
-    var C = 120, Rm = 100, SW = 22, a = -Math.PI / 2, paths = '';
-    var pad = (SW / 2 + 3) / Rm;   // angle eaten by each rounded end plus the gap
-    var pt = function(ang){ return (C + Rm * Math.cos(ang)).toFixed(2) + ' ' + (C + Rm * Math.sin(ang)).toFixed(2); };
+    // a thin ring of squared-off segments with softly rounded corners and small gaps
+    var C = 120, Ro = 108, Ri = 89, K = 5, g = K / 2 + 1.8, a = -Math.PI / 2, paths = '';
+    var pt = function(rad, ang){ return (C + rad * Math.cos(ang)).toFixed(2) + ' ' + (C + rad * Math.sin(ang)).toFixed(2); };
     top.forEach(function(p, i){
-      var frac = p.v / tot, b = a + frac * 2 * Math.PI, mid = (a + b) / 2;
-      var s0 = a + pad, s1 = b - pad, d;
-      if (top.length === 1) d = 'M' + pt(-Math.PI / 2) + ' A' + Rm + ' ' + Rm + ' 0 1 1 ' + pt(-Math.PI / 2 + 2 * Math.PI - 0.0001);
-      else if (s1 <= s0) d = 'M' + pt(mid) + ' A' + Rm + ' ' + Rm + ' 0 0 1 ' + pt(mid + 0.0001);   // tiny slice: a dot
-      else d = 'M' + pt(s0) + ' A' + Rm + ' ' + Rm + ' 0 ' + (s1 - s0 > Math.PI ? 1 : 0) + ' 1 ' + pt(s1);
-      paths += '<path class="slice" data-i="' + i + '" fill="none" stroke="' + p.color + '" stroke-width="' + SW + '" stroke-linecap="round" style="--dx:' + (6 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (6 * Math.sin(mid)).toFixed(1) + 'px" d="' + d + '"/>';
+      var frac = p.v / tot, b = a + frac * 2 * Math.PI, mid = (a + b) / 2, d;
+      var o0 = a + g / Ro, o1 = b - g / Ro, i0 = a + g / Ri, i1 = b - g / Ri;
+      if (top.length === 1) { o0 = i0 = -Math.PI / 2; o1 = i1 = o0 + 2 * Math.PI - 0.0001; }
+      if (i1 <= i0) { o0 = i0 = mid - 0.004; o1 = i1 = mid + 0.004; }   // tiny slice: a thin sliver
+      var big = o1 - o0 > Math.PI ? 1 : 0;
+      d = 'M' + pt(Ro, o0) + ' A' + Ro + ' ' + Ro + ' 0 ' + big + ' 1 ' + pt(Ro, o1) + ' L' + pt(Ri, i1) + ' A' + Ri + ' ' + Ri + ' 0 ' + big + ' 0 ' + pt(Ri, i0) + ' Z';
+      paths += '<path class="slice" data-i="' + i + '" fill="' + p.color + '" stroke="' + p.color + '" stroke-width="' + K + '" stroke-linejoin="round" style="--dx:' + (6 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (6 * Math.sin(mid)).toFixed(1) + 'px" d="' + d + '"/>';
       a = b;
     });
     box.innerHTML = '<div class="pieWrap"><div class="pieBox" id="pieBox"><svg viewBox="0 0 240 240" role="img" aria-label="Pie chart of spending by category">' + paths + '</svg>' +
