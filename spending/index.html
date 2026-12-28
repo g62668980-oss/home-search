@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612272040">
+<link rel="stylesheet" href="../theme.css?v=202612272200">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -187,6 +187,41 @@
   .steps li{margin-bottom:6px}
   .steps b{color:var(--ink)}
 
+  /* Rocket Money-style month pace card + payday */
+  .pace{padding-bottom:6px!important}
+  .paceTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .paceLbl{font-size:14px;color:var(--muted);font-weight:600}
+  .paceNum{font-size:38px;font-weight:800;letter-spacing:-.035em;line-height:1.1;margin-top:2px}
+  .paceCmp{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);max-width:52%;text-align:left;line-height:1.3;padding-top:8px}
+  .paceCmp .arr{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid currentColor}
+  .paceCmp .arr svg{width:15px;height:15px}
+  .paceCmp.up .arr{color:var(--down,#d9534f)} .paceCmp.dn .arr{color:var(--up,#2f9e6e)}
+  .paceCmp b{color:var(--ink);font-weight:700}
+  .paceChart{position:relative;margin:10px -4px 0;height:170px}
+  .paceChart svg{width:100%;height:100%;display:block;overflow:visible}
+  .paceChart .now{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .paceChart .dot{fill:var(--card);stroke:var(--accent);stroke-width:3.5}
+  .paceChart .prev{fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:none}
+  .paceChart .prevLine{fill:none;stroke:color-mix(in srgb,var(--accent) 35%,transparent);stroke-width:1.5}
+  .paceChart .bud{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5;opacity:.7}
+  .paceChart .budLbl{position:absolute;left:4px;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);transform:translateY(-120%);background:var(--card);padding-right:6px}
+  .paceChart .xl{position:absolute;bottom:-18px;font-size:11px;color:var(--muted)}
+  .paceTip{position:absolute;pointer-events:none;background:rgba(18,18,22,.94);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-130%);opacity:0;transition:opacity .12s}
+  .paceLegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:26px 0 4px}
+  .paceLegend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px;background:var(--accent)}
+  .paceLegend i.p{height:10px;background:color-mix(in srgb,var(--accent) 22%,transparent)}
+  .paceLegend i.b{background:none;border-top:2px dashed var(--muted);height:0}
+  .payRow{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);margin:8px -18px 0;padding:12px 18px 6px}
+  .payIc{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--up,#2f9e6e) 14%,transparent);color:var(--up,#2f9e6e)}
+  .payIc svg{width:22px;height:22px}
+  .payTx{flex:1;min-width:0;display:flex;flex-direction:column}
+  .payTx b{font-size:17px;font-weight:700}
+  .payTx span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .payInfo{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);background:none;color:var(--ink);font:700 14px/1 Georgia,serif;font-style:italic;cursor:pointer}
+  .payMore{font-size:13px;color:var(--muted);padding:6px 0 8px;line-height:1.45}
+  .payMore div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);color:var(--ink)}
+  .payMore div span{color:var(--muted);text-align:right}
+  .payMore div b{white-space:nowrap}
   /* Bar | Pie switch and pie chart */
   .tog{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:10px;flex:none}
   .tog button{border:0;background:transparent;color:var(--muted);padding:5px 12px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
@@ -311,6 +346,20 @@
       <div class="period">
         <div class="seg2" id="modeSeg"><button data-m="month" class="on">Month</button><button data-m="year">Year</button></div>
         <div class="stepper"><button type="button" id="pPrev" aria-label="Earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pLbl"></b><button type="button" id="pNext" aria-label="Later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div>
+      <div class="card pace" id="paceCard" hidden>
+        <div class="paceTop">
+          <div><div class="paceLbl" id="paceLbl">Spent so far this month</div><div class="paceNum" id="paceNum">$0</div></div>
+          <div class="paceCmp" id="paceCmp"></div>
+        </div>
+        <div class="paceChart" id="paceChart"></div>
+        <div class="paceLegend" id="paceLegend"></div>
+        <div class="payRow" id="payRow" hidden>
+          <span class="payIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg></span>
+          <div class="payTx"><b id="payTitle"></b><span id="paySub"></span></div>
+          <button type="button" class="payInfo" id="payInfoBtn" aria-label="How payday is worked out" aria-expanded="false">i</button>
+        </div>
+        <div class="payMore" id="payMore" hidden></div>
       </div>
       <div class="ov" id="ov"></div>
       <div class="grid2" style="margin-top:14px">
@@ -450,8 +499,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612272040"></script>
-<script src="app.js?v=202612272040"></script>
+<script type="module" src="auth.js?v=202612272200"></script>
+<script src="app.js?v=202612272200"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -468,7 +517,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612272040', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612272200', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -481,6 +530,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612272040"></script>
+<script src="../theme.js?v=202612272200"></script>
 </body>
 </html>

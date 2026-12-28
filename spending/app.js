@@ -188,6 +188,7 @@
     var T = totals(cur), P = totals(prev), bills = detectBills();
     var billsMonth = bills.reduce(function(s, b){ return s + b.monthly; }, 0);
     $('pLbl').textContent = periodLabel();
+    renderPace(all);
     $('ov').innerHTML = stat(IC.out, 'Spent', money(T.spent), delta(T.spent, P.spent, false)) +
       stat(IC.inn, 'Money in', money(T.income), delta(T.income, P.income, true)) +
       stat(IC.net, 'Left over', money(T.net), '<span class="nt">' + (T.income ? Math.round(T.net / T.income * 100) + '% of what came in' : 'add income to see this') + '</span>') +
@@ -231,6 +232,124 @@
     $('soon').innerHTML = soon.length ? soon.map(billRow).join('') : '<div class="empty" style="padding:14px">Nothing due in the next two weeks.</div>';
     $('startCard').hidden = all.length > 0;
   }
+
+  /* ---------- month pace (Rocket Money style) ---------- */
+  function spendOf(t){ return !t.hidden && !NOT_SPENDING[t.category] && t.category !== 'Income' ? t.amount : 0; }
+  function cumulative(all, y, m, upto){
+    var days = new Date(y, m + 1, 0).getDate(), daily = new Array(days + 1).fill(0);
+    all.forEach(function(t){ var p = t.date.split('-'); if (+p[0] === y && +p[1] - 1 === m) daily[+p[2]] += spendOf(t); });
+    var out = [0], run = 0;
+    for (var d = 1; d <= Math.min(days, upto || days); d++) { run += daily[d]; out.push(run); }
+    return { pts: out, days: days };
+  }
+  function renderPace(all){
+    var card = $('paceCard');
+    if (S.mode !== 'month' || !all.length) { card.hidden = true; return; }
+    card.hidden = false;
+    var today = new Date(), isNow = S.y === today.getFullYear() && S.m === today.getMonth();
+    var future = new Date(S.y, S.m, 1) > today;
+    var cur = cumulative(all, S.y, S.m, isNow ? today.getDate() : (future ? 0 : null));
+    var pv = prevOf(S.y, S.m, 'month'), prev = cumulative(all, pv[0], pv[1]);
+    var nowVal = cur.pts[cur.pts.length - 1], dayN = cur.pts.length - 1;
+    var prevSame = prev.pts[Math.min(dayN, prev.pts.length - 1)] || 0;
+    var budget = (Array.isArray(S.data.budgets) ? S.data.budgets : []).reduce(function(t, b){ return t + (Number(b.limit) || 0); }, 0);
+    $('paceLbl').textContent = isNow ? 'Spent so far this month' : 'Spent in ' + MONTHS_L[S.m];
+    $('paceNum').textContent = money(nowVal);
+    var diff = nowVal - prevSame, cmp = $('paceCmp');
+    cmp.className = 'paceCmp ' + (diff > 0 ? 'up' : 'dn');
+    cmp.innerHTML = prev.pts[prev.pts.length - 1] > 0 && dayN > 0
+      ? '<span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + (diff > 0 ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6') + '"/></svg></span><span><b>' + money(Math.abs(diff)) + '</b> ' + (diff > 0 ? 'above' : 'below') + ' ' + MONTHS_L[pv[1]] + (isNow ? ' by this day' : '') + '</span>'
+      : '';
+    // chart
+    var W = 340, H = 160, days = Math.max(cur.days, prev.days);
+    var top = Math.max(nowVal, prev.pts[prev.pts.length - 1], budget, 1) * 1.12;
+    var X = function(d){ return (d / days) * W; }, Y = function(v){ return H - (v / top) * H; };
+    var line = function(pts){ return pts.map(function(v, d){ return (d ? 'L' : 'M') + X(d).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' '); };
+    var prevPath = line(prev.pts), area = prevPath + ' L' + X(prev.pts.length - 1).toFixed(1) + ' ' + H + ' L0 ' + H + ' Z';
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="Spending this month compared with last month">' +
+      '<path class="prev" d="' + area + '"/><path class="prevLine" d="' + prevPath + '" vector-effect="non-scaling-stroke"/>' +
+      (budget ? '<line class="bud" x1="0" x2="' + W + '" y1="' + Y(budget).toFixed(1) + '" y2="' + Y(budget).toFixed(1) + '" vector-effect="non-scaling-stroke"/>' : '') +
+      (dayN ? '<path class="now" d="' + line(cur.pts) + '" vector-effect="non-scaling-stroke"/>' : '') + '</svg>';
+    var dotX = X(dayN) / W * 100, dotY = Y(nowVal) / H * 100;
+    $('paceChart').innerHTML = svg +
+      (budget ? '<div class="budLbl" style="top:' + (Y(budget) / H * 100).toFixed(1) + '%">BUDGET ' + money(budget) + '</div>' : '') +
+      (dayN ? '<svg style="position:absolute;left:calc(' + dotX.toFixed(2) + '% - 9px);top:calc(' + dotY.toFixed(2) + '% - 9px);width:18px;height:18px" viewBox="0 0 18 18"><circle class="dot" cx="9" cy="9" r="6.5"/></svg>' : '') +
+      '<span class="xl" style="left:0">' + MONTHS[S.m] + ' 1</span><span class="xl" style="right:0">' + MONTHS[S.m] + ' ' + cur.days + '</span><div class="paceTip" id="paceTip"></div>';
+    $('paceLegend').innerHTML = '<span><i></i>' + MONTHS_L[S.m] + '</span><span><i class="p"></i>' + MONTHS_L[pv[1]] + '</span>' + (budget ? '<span><i class="b"></i>Total budget</span>' : '<span>Set budgets to see your budget line</span>');
+    var ch = $('paceChart');
+    ch.onmousemove = ch.ontouchmove = function(e){
+      var pt = e.touches ? e.touches[0] : e, r = ch.getBoundingClientRect(), d = Math.max(1, Math.min(days, Math.round((pt.clientX - r.left) / r.width * days)));
+      var a = cur.pts[d], b = prev.pts[d], tip = $('paceTip');
+      tip.innerHTML = MONTHS[S.m] + ' ' + d + ': ' + (a != null ? money(a) : '—') + (b != null ? ' · ' + MONTHS[pv[1]] + ' ' + money(b) : '');
+      tip.style.left = (d / days * 100) + '%'; tip.style.top = (Y(a != null ? a : b || 0) / H * 100) + '%'; tip.style.opacity = 1;
+    };
+    ch.onmouseleave = ch.ontouchend = function(){ var t = $('paceTip'); if (t) t.style.opacity = 0; };
+    renderPayday(all);
+  }
+
+  /* ---------- payday: find paychecks and their pattern ---------- */
+  function paychecks(all){
+    var groups = {}, since = new Date(today0().getFullYear(), today0().getMonth() - 6, 1);
+    all.forEach(function(t){
+      if (t.hidden || t.category !== 'Income' || t.amount >= 0 || t.pending) return;
+      if (parse(t.date) < since) return;
+      var k = mkey(t.merchant || t.name); if (!k) return;
+      (groups[k] = groups[k] || []).push(t);
+    });
+    var out = [];
+    Object.keys(groups).forEach(function(k){
+      var g = groups[k].sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+      var pts = []; g.forEach(function(t){ var d = parse(t.date); if (pts.length && (d - pts[pts.length - 1].d) / 864e5 < 4) pts[pts.length - 1].a += -t.amount; else pts.push({ d: d, a: -t.amount, t: t }); });
+      if (pts.length < 2) return;
+      var gaps = []; for (var i = 1; i < pts.length; i++) gaps.push(Math.round((pts[i].d - pts[i - 1].d) / 864e5));
+      var sorted = gaps.slice().sort(function(a, b){ return a - b; }), gap = sorted[Math.floor(sorted.length / 2)];
+      var amts = pts.map(function(p){ return p.a; }).sort(function(a, b){ return a - b; }), amt = amts[Math.floor(amts.length / 2)];
+      if (amt < 100) return;   // small refunds and interest aren't paychecks
+      var last = pts[pts.length - 1], kind, next;
+      var doms = pts.map(function(p){ return p.d.getDate(); });
+      if (gap >= 6 && gap <= 8) { kind = 'Weekly'; next = stepUntil(last.d, 7); }
+      else if (gap >= 13 && gap <= 15 && gaps.every(function(x){ return x >= 12 && x <= 16; })) { kind = 'Every 2 weeks'; next = stepUntil(last.d, 14); }
+      else if (gap >= 12 && gap <= 18) { kind = 'Twice a month'; next = semiMonthly(doms); }
+      else if (gap >= 27 && gap <= 33) { kind = 'Monthly'; next = monthly(doms[doms.length - 1]); }
+      else return;
+      if ((today0() - last.d) / 864e5 > (kind === 'Monthly' ? 45 : 30)) return;   // stopped coming in
+      out.push({ name: last.t.merchant || last.t.name, who: last.t.who, kind: kind, amount: amt, next: next, last: last.d, count: pts.length });
+    });
+    return out.sort(function(a, b){ return a.next - b.next; });
+  }
+  function today0(){ var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function stepUntil(from, step){ var d = new Date(from); while (d <= today0()) d.setDate(d.getDate() + step); return d; }
+  function bizDay(d){ var x = new Date(d); if (x.getDay() === 6) x.setDate(x.getDate() - 1); else if (x.getDay() === 0) x.setDate(x.getDate() - 2); return x; }   // paid the Friday before a weekend
+  function monthly(dom){
+    var t = today0();
+    for (var k = 0; k < 3; k++) { var y = t.getFullYear(), m = t.getMonth() + k, dim = new Date(y, m + 1, 0).getDate(); var d = bizDay(new Date(y, m, Math.min(dom, dim))); if (d > t) return d; }
+    return null;
+  }
+  function semiMonthly(doms){
+    // usual pay days, e.g. the 15th and the last day of the month (weekend paydays move to Friday)
+    var early = doms.filter(function(d){ return d <= 16; }), late = doms.filter(function(d){ return d > 16; });
+    var med = function(a){ a = a.slice().sort(function(x, y){ return x - y; }); return a[Math.floor(a.length / 2)]; };
+    var d1 = early.length ? med(early) : 15, d2 = late.length ? med(late) : 31;
+    if (d1 >= 13 && d1 <= 15 && early.length) d1 = Math.max.apply(null, early.filter(function(d){ return d >= 13; }).concat([d1]));
+    if (late.length && Math.max.apply(null, late) >= 28) d2 = 31;
+    var t = today0(), best = null;
+    for (var k = 0; k < 3 && !best; k++) [d1, d2].forEach(function(dom){
+      var y = t.getFullYear(), m = t.getMonth() + k, dim = new Date(y, m + 1, 0).getDate(), d = bizDay(new Date(y, m, Math.min(dom, dim)));
+      if (d > t && (!best || d < best)) best = d;
+    });
+    return best;
+  }
+  function renderPayday(all){
+    var row = $('payRow'), more = $('payMore'), list = paychecks(all).filter(function(p){ return p.next; });
+    row.hidden = !list.length; if (!list.length) { more.hidden = true; return; }
+    var p = list[0], days = Math.round((p.next - today0()) / 864e5);
+    $('payTitle').textContent = days <= 0 ? 'Payday is today' : days === 1 ? 'Payday tomorrow' : 'Payday in ' + days + ' days';
+    $('paySub').textContent = p.next.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + p.name + ' · about ' + money(p.amount);
+    more.innerHTML = 'Worked out from the pattern of your past paychecks, so treat dates as estimates. Paydays that land on a weekend are shown on the Friday before.' +
+      list.map(function(x){ return '<div><b>' + esc(x.name) + '</b><span>' + x.kind.toLowerCase() + ' · about ' + money(x.amount) + ' · next ' + x.next.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</span></div>'; }).join('');
+  }
+  $('payInfoBtn').onclick = function(){ var m = $('payMore'); m.hidden = !m.hidden; this.setAttribute('aria-expanded', String(!m.hidden)); };
+
   var PIE_COLORS = ['#2f9e6e', '#4f7fe0', '#e39b2d', '#d1557a', '#8b62d6', '#2aa7b8', '#b8743c'], PIE_OTHER = '#8e9196';
   function drawPie(byCat, tot){
     var box = $('pie');
