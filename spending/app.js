@@ -358,11 +358,13 @@
     var top = list.slice(0, 7).map(function(c, i){ return { name: c, v: byCat[c], color: PIE_COLORS[i] }; });
     var rest = list.slice(7).reduce(function(s, c){ return s + byCat[c]; }, 0);
     if (rest > 0.5) top.push({ name: 'Everything else', v: rest, color: PIE_OTHER });
+    // size sections from what's shown: a category with more refunds than spending lowers the total and would push the ring past a full circle
+    var shown = top.reduce(function(t, p){ return t + p.v; }, 0) || 1;
     // a thin ring of squared-off segments with softly rounded corners and small gaps
-    var C = 120, Ro = 108, Ri = 89, K = 5, g = K / 2 + 1.8, a = -Math.PI / 2, paths = '';
+    var C = 120, Ro = 108, Ri = 89, K = 5, g = K / 2 + 2.6, a = -Math.PI / 2, paths = '';
     var pt = function(rad, ang){ return (C + rad * Math.cos(ang)).toFixed(2) + ' ' + (C + rad * Math.sin(ang)).toFixed(2); };
     top.forEach(function(p, i){
-      var frac = p.v / tot, b = a + frac * 2 * Math.PI, mid = (a + b) / 2, d;
+      var frac = p.v / shown, b = a + frac * 2 * Math.PI, mid = (a + b) / 2, d;
       var o0 = a + g / Ro, o1 = b - g / Ro, i0 = a + g / Ri, i1 = b - g / Ri;
       if (top.length === 1) { o0 = i0 = -Math.PI / 2; o1 = i1 = o0 + 2 * Math.PI - 0.0001; }
       if (i1 <= i0) { o0 = i0 = mid - 0.004; o1 = i1 = mid + 0.004; }   // tiny slice: a thin sliver
@@ -374,7 +376,7 @@
     box.innerHTML = '<div class="pieWrap"><div class="pieBox" id="pieBox"><svg viewBox="0 0 240 240" role="img" aria-label="Pie chart of spending by category">' + paths + '</svg>' +
       '<div class="pieMid"><b id="pieNum">' + money(tot) + '</b><span id="pieLbl">spent</span></div></div>' +
       '<div class="pieLeg">' + top.map(function(p, i){
-        return '<div data-i="' + i + '"><i style="background:' + p.color + '"></i><span>' + (EMOJI[p.name] ? EMOJI[p.name] + ' ' : '') + esc(p.name) + '</span><b>' + money(p.v) + '</b><small>' + Math.round(p.v / tot * 100) + '%</small></div>';
+        return '<div data-i="' + i + '"><i style="background:' + p.color + '"></i><span>' + (EMOJI[p.name] ? EMOJI[p.name] + ' ' : '') + esc(p.name) + '</span><b>' + money(p.v) + '</b><small>' + Math.round(p.v / shown * 100) + '%</small></div>';
       }).join('') + '</div></div>';
     var pb = $('pieBox');
     function focus(i){
@@ -382,7 +384,7 @@
       box.querySelectorAll('.slice').forEach(function(s){ s.classList.toggle('active', s.dataset.i == i); });
       box.querySelectorAll('.pieLeg div').forEach(function(d){ d.classList.toggle('active', d.dataset.i == i); });
       $('pieNum').textContent = i == null ? money(tot) : money(top[i].v);
-      $('pieLbl').textContent = i == null ? 'spent' : top[i].name + ' · ' + Math.round(top[i].v / tot * 100) + '%';
+      $('pieLbl').textContent = i == null ? 'spent' : top[i].name + ' · ' + Math.round(top[i].v / shown * 100) + '%';
     }
     box.addEventListener('mouseover', function(e){ var t = e.target.closest('[data-i]'); if (t) focus(t.dataset.i); });
     box.addEventListener('mouseleave', function(){ focus(null); });
