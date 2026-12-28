@@ -656,7 +656,7 @@
     var cur = chips.filter(function(c){ return c.k === SP.k; })[0] || chips[chips.length - 1], T = cur.t, net = T.income - T.spent;
     // income / spend / net
     $('spSum').innerHTML =
-      '<div class="spRow"><span class="ic">💰</span><span class="l">Income</span><span class="r">' + money(T.income) + '</span></div>' +
+      '<div class="spRow link" id="spIncome" role="button" tabindex="0" aria-label="Open income details"><span class="ic">💰</span><span class="l">Income</span><span class="r">' + money(T.income) + '</span><span class="chev">›</span></div>' +
       '<div class="spRow"><span class="ic">' + IC.out + '</span><span class="l">Total spend</span><span class="r">' + money(T.spent) + '</span></div>' +
       '<div class="spRow"><span class="ic">=</span><span class="l">Net income<small>' + esc(cur.long) + '</small></span><span class="r' + (net < 0 ? ' neg' : '') + '">' + money(net) + '</span></div>';
     // budget card
@@ -671,6 +671,7 @@
         '<div class="spBar"><i class="' + (over ? 'over' : '') + '" style="width:' + pct.toFixed(1) + '%"></i></div><div class="spBarL"><span><b>' + money(T.spent) + '</b> spent</span><span>' + money(bud) + ' budget</span></div>' +
         billsRows(spendSpent, Math.max(0, bud - billBud), T.bills, billBud);
     }
+    $('spIncome').onclick = $('spIncome').onkeydown = function(e){ if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; openIncome(SP.p, SP.k); };
     var sb = $('spSetBud'); if (sb) sb.onclick = function(){ go('budgets'); };
     // breakdown ring
     $('spBills').checked = SP.bills;
@@ -773,6 +774,57 @@
   }
   $('calGrid').addEventListener('click', function(e){ var b = e.target.closest('[data-d]'); if (!b) return; CAL.sel = CAL.sel === b.dataset.d ? null : b.dataset.d; renderCal(detectBills()); });
   $('calExp').addEventListener('click', function(){ CAL.open = !CAL.open; this.setAttribute('aria-expanded', String(CAL.open)); this.setAttribute('aria-label', CAL.open ? 'Show two weeks' : 'Show the whole month'); renderCal(detectBills()); });
+
+  /* ---------- Income page (Rocket Money style) ---------- */
+  var INC = { p: 'month', k: 0, open: false };
+  var REC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="14" rx="3"/><path d="M3 10h15M8 3v4M13 3v4M17 15a3 3 0 1 0 4 2.8M21 13v3h-3"/></svg>';
+  function incomeTx(r){ return tx().filter(function(t){ return !t.hidden && t.category === 'Income' && t.date >= r.s && t.date < r.e; }); }
+  function openIncome(p, k){
+    INC.p = p || 'month'; INC.k = k || 0; INC.open = true;
+    $('incPage').hidden = false; document.body.style.overflow = 'hidden';
+    try { history.pushState({ inc: 1 }, ''); } catch (e) {}
+    renderIncome(); $('incBack').focus();
+  }
+  function closeIncome(fromPop){
+    if (!INC.open) return; INC.open = false; $('incPage').hidden = true; document.body.style.overflow = '';
+    if (!fromPop) { try { if (history.state && history.state.inc) history.back(); } catch (e) {} }
+  }
+  window.addEventListener('popstate', function(){ closeIncome(true); });
+  $('incBack').onclick = function(){ closeIncome(); };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && INC.open && !document.querySelector('.modal:not([hidden])')) closeIncome(); }, true);   // capture: check before a modal closes itself
+  function renderIncome(){
+    if (!INC.open) return;
+    var n = INC.p === 'year' ? 4 : 6, cols = [];
+    for (var k = n - 1; k >= 0; k--) { var r = spRange(INC.p, k); r.k = k; r.list = incomeTx(r); r.v = r.list.reduce(function(s, t){ return s - t.amount; }, 0); cols.push(r); }
+    var mx = Math.max.apply(null, cols.map(function(c){ return c.v; }).concat([1]));
+    var cur = cols.filter(function(c){ return c.k === INC.k; })[0] || cols[cols.length - 1];
+    var name = { week: 'week', month: 'month', quarter: 'quarter', year: 'year' }[INC.p];
+    $('incWhen').textContent = INC.k === 0 ? 'This ' + name : INC.k === 1 ? 'Last ' + name : cur.long.charAt(0).toUpperCase() + cur.long.slice(1);
+    $('incBars').innerHTML = cols.map(function(c){
+      var yr = INC.p === 'month' ? " '" + c.s.slice(2, 4) : '';
+      return '<button type="button" class="incB' + (c.k === cur.k ? ' on' : '') + '" data-k="' + c.k + '" aria-pressed="' + (c.k === cur.k) + '"><em>' + money(c.v) + '</em><i style="height:' + Math.max(2, c.v / mx * 70) + '%"></i><span>' + esc(c.lbl) + yr + '</span></button>';
+    }).join('');
+    var pay = {}; paychecks(tx()).forEach(function(p){ pay[mkey(p.name)] = p.kind; });
+    var list = cur.list.slice(), sort = $('incSort').value;
+    list.sort(sort === 'old' ? function(a, b){ return a.date < b.date ? -1 : 1; } : sort === 'big' ? function(a, b){ return a.amount - b.amount; } : function(a, b){ return a.date < b.date ? 1 : -1; });
+    $('incList').innerHTML = list.length ? list.map(function(t){
+      var nm = t.merchant || t.name, k = pay[mkey(nm)], d = parse(t.date);
+      return '<div class="incRow" data-id="' + esc(t.id) + '" role="button" tabindex="0"><span class="em">$</span><span class="l"><b>' + esc(nm) + '</b><small>' + MONTHS[d.getMonth()] + ' ' + d.getDate() + '</small></span>' +
+        (k ? '<span class="rec" title="Paycheck · ' + k.toLowerCase() + '">' + REC + '</span>' : '') + '<span class="r' + (t.amount > 0 ? ' neg' : '') + '">' + (t.amount < 0 ? '+' : '−') + money(Math.abs(t.amount), true).replace('−', '') + '</span></div>';
+    }).join('') : '<div class="empty" style="padding:30px 18px"><b>No income in ' + esc(cur.long) + '</b>Money coming in shows here once it’s marked as Income.</div>';
+    $('incTot').textContent = money(cur.v, true);
+    INC.cur = cur; INC.list = list;
+  }
+  $('incBars').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) { INC.k = +b.dataset.k; renderIncome(); } });
+  $('incSort').addEventListener('change', renderIncome);
+  $('incList').addEventListener('click', function(e){ var r = e.target.closest('[data-id]'); if (r) openTx(r.dataset.id); });
+  $('incList').addEventListener('keydown', function(e){ var r = e.target.closest('[data-id]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openTx(r.dataset.id); } });
+  $('incCsv').onclick = function(){
+    var rows = [['Date', 'Name', 'Amount', 'Account']].concat((INC.list || []).map(function(t){ return [t.date, t.merchant || t.name, (-t.amount).toFixed(2), t.account || '']; }));
+    var csv = rows.map(function(r){ return r.map(function(v){ v = String(v); if (/^[=+\-@]/.test(v) && isNaN(+v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'income-' + (INC.cur ? INC.cur.s : 'export') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
   var SP_COLORS = ['#c99a12', '#2f7de1', '#e0457b', '#3f82c4', '#f26b3a', '#2aa7b8', '#6a5ad6', '#2f9e6e'];
   $('spSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-p]'); if (!b) return; SP.p = b.dataset.p; SP.k = 0; store('sp_period_v1', SP.p); renderBills(); });
   $('spPeriods').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; SP.k = +b.dataset.k; renderBills(); });
@@ -928,6 +980,7 @@
     var t = S.tab;
     renderHero();
     if (t === 'overview') renderOverview(); else if (t === 'activity') renderActivity(); else if (t === 'budgets') renderBudgets(); else if (t === 'bills') renderBills(); else renderAccounts();
+    renderIncome();
   }
 
   /* ---------- colors & theme (shared with the other apps) ---------- */
