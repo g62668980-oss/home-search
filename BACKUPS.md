@@ -52,3 +52,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-27-1250-before-spending-pie | Dec 27, 2026 | Before adding the Bar/Pie switch to Personal Finances | Spending/Fitness v4 |
 | backup/2026-12-27-1255-before-apps-grid | Dec 27, 2026 | Before adding the List/Grid switch on the dashboard | Spending/Fitness v4 |
 | backup/2026-12-27-1420-before-calc-sync | Dec 27, 2026 | Before syncing the rent calculator's bills from Personal Finances | Spending/Fitness v4 |
+| backup/2026-12-27-2030-before-edit-recipe-ingredients | Dec 27, 2026 | Before making imported recipes' ingredients editable | Spending/Fitness v4 |

@@ -533,7 +533,7 @@
   });
 
   /* ---------- recipes ---------- */
-  var rec = { id: null, ing: [], url: '', lines: [], done: {}, matching: -1 };
+  var rec = { id: null, ing: [], url: '', lines: [], matching: -1, changed: false, mine: true };
   function renderRecipes(){
     var list = S.data.recipes || [];
     $('recCount').textContent = list.length ? list.length + (list.length === 1 ? ' recipe' : ' recipes') : '';
@@ -554,8 +554,8 @@
   function openRecipe(r){
     r = r || null; rec.id = r ? r.id : null;
     rec.ing = r ? r.ingredients.map(function(x){ return Object.assign({}, x); }) : [];
-    rec.url = r && r.url || ''; rec.lines = r && r.lines || []; rec.done = {}; rec.matching = -1;
-    renderSrc(r && r.image, r && r.site); renderLines(rec.ing.some(function(x){ return /^Nutrition from /.test(x.name); }));
+    rec.url = r && r.url || ''; rec.lines = (r && r.lines || []).slice(); rec.matching = -1; rec.changed = false; rec.mine = !r || r.owner === S.data.me;
+    renderSrc(r && r.image, r && r.site); renderLines();
     var mine = !r || r.owner === S.data.me;
     $('recTitle').textContent = r ? (mine ? 'Edit recipe' : r.name) : 'New recipe';
     $('rName').value = r ? r.name : ''; $('rServ').value = r ? r1(r.servings) : 4; $('rShared').checked = r ? r.shared : true;
@@ -565,14 +565,18 @@
   $('newRecipe').onclick = function(){ openRecipe(null); };
   $('addIng').onclick = function(){ openPicker('', true); };
   function addIngredient(f){
-    if (rec.matching >= 0) { rec.done[rec.matching] = 1; rec.matching = -1; renderLines(); }
-    rec.ing.push({ name: f.name, brand: f.brand || '', serving: f.serving || '1 serving', qty: 1, cal: f.cal || 0, p: f.p || 0, c: f.c || 0, f: f.f || 0, fib: f.fib || 0, sug: f.sug || 0, na: f.na || 0 });
-    closeModal('pickModal'); closeModal('foodModal'); renderIng(); toast('Added ' + f.name);
+    var line = '';
+    if (rec.matching >= 0) { line = rec.lines.splice(rec.matching, 1)[0] || ''; rec.matching = -1; }
+    else rec.changed = true;
+    rec.ing.push({ name: f.name, brand: line || f.brand || '', serving: f.serving || '1 serving', qty: 1, cal: f.cal || 0, p: f.p || 0, c: f.c || 0, f: f.f || 0, fib: f.fib || 0, sug: f.sug || 0, na: f.na || 0 });
+    closeModal('pickModal'); closeModal('foodModal'); renderIng(); renderLines(); toast('Added ' + f.name);
   }
   function renderIng(){
     $('ingList').innerHTML = rec.ing.length ? rec.ing.map(function(x, i){
-      return '<div class="ingRow"><div class="i1"><div class="nm">' + esc(x.name) + '</div><div class="tsub">' + esc(x.serving) + ' · ' + fmt(x.cal) + ' cal each</div></div>' +
-        '<input data-iq="' + i + '" inputmode="decimal" value="' + r1(x.qty) + '" aria-label="How many servings of ' + esc(x.name) + '"><button type="button" data-ix="' + i + '" aria-label="Remove">✕</button></div>';
+      var site = /^Nutrition from /.test(x.name);
+      return '<div class="ingRow"><div class="i1"><div class="nm">' + esc(x.name) + '</div><div class="tsub">' + (site ? 'per serving × ' + r1(x.qty) + ' servings' : esc([x.brand, x.serving].filter(Boolean).join(' · ')) + ' · ' + fmt(x.cal) + ' cal each') + '</div></div>' +
+        (site ? '' : '<input data-iq="' + i + '" inputmode="decimal" value="' + r1(x.qty) + '" aria-label="How many servings of ' + esc(x.name) + '"' + (rec.mine ? '' : ' disabled') + '>') +
+        (rec.mine ? '<button type="button" data-ix="' + i + '" aria-label="Remove ' + esc(x.name) + '">✕</button>' : '') + '</div>';
     }).join('') : '<div class="mealEmpty">Add the ingredients for the whole batch.</div>';
     recPer();
   }
@@ -582,7 +586,12 @@
     $('rPer').innerHTML = '<div><b>' + fmt(t.cal / sv) + '</b><span>Calories</span></div><div><b>' + r1(t.p / sv) + '</b><span>Protein g</span></div><div><b>' + r1(t.c / sv) + '</b><span>Carbs g</span></div><div><b>' + r1(t.f / sv) + '</b><span>Fat g</span></div>';
   }
   $('ingList').addEventListener('input', function(e){ var i = e.target.dataset.iq; if (i != null) { rec.ing[i].qty = num(e.target.value); recPer(); } });
-  $('ingList').addEventListener('click', function(e){ var x = e.target.closest('[data-ix]'); if (x) { rec.ing.splice(Number(x.dataset.ix), 1); renderIng(); } });
+  $('ingList').addEventListener('click', function(e){
+    var x = e.target.closest('[data-ix]'); if (!x) return;
+    var gone = rec.ing.splice(Number(x.dataset.ix), 1)[0];
+    if (gone && !/^Nutrition from /.test(gone.name)) rec.changed = true;
+    renderIng(); renderLines();
+  });
   $('rServ').addEventListener('input', function(){
     // The site's nutrition is per serving, so it always counts once per serving of the batch.
     var sv = num($('rServ').value);
@@ -594,7 +603,7 @@
     if (!name) { toast('Give the recipe a name.'); return; }
     if (!rec.ing.length) { toast('Add at least one ingredient.'); return; }
     var b = this; b.disabled = true;
-    authed('fitSaveRecipe', { id: rec.id, name: name, servings: num($('rServ').value) || 1, shared: $('rShared').checked, url: rec.url, lines: rec.lines, ingredients: rec.ing.filter(function(x){ return x.qty > 0; }) })
+    authed('fitSaveRecipe', { id: rec.id, name: name, servings: num($('rServ').value) || 1, shared: $('rShared').checked, url: rec.url, lines: rec.lines.map(function(l){ return String(l).trim(); }).filter(Boolean), ingredients: rec.ing.filter(function(x){ return x.qty > 0; }) })
       .then(function(){ closeModal('recModal'); toast('Recipe saved'); return load(); }).catch(function(err){ toast(err.message); }).then(function(){ b.disabled = false; });
   };
   // ----- import from a link -----
@@ -605,17 +614,37 @@
     el.hidden = false;
     el.innerHTML = (img ? '<img src="' + esc(img) + '" alt="" referrerpolicy="no-referrer">' : '') + '<div>From <a href="' + esc(rec.url) + '" target="_blank" rel="noopener">' + esc(site) + '</a></div>';
   }
-  function renderLines(fromSite){
-    var w = $('recLinesWrap');
-    if (!rec.lines.length) { w.hidden = true; return; }
-    w.hidden = false;
-    if (fromSite !== undefined) $('recLinesNote').textContent = fromSite
-      ? 'The nutrition above comes from the site. Matching ingredients to foods is optional.'
-      : 'This page doesn’t list nutrition. Tap Match on each ingredient to pick the food, then set how many servings of it the batch uses.';
+  function hasSite(){ return rec.ing.some(function(x){ return /^Nutrition from /.test(x.name); }); }
+  function renderLines(){
+    var w = $('recLinesWrap'), site = hasSite();
+    w.hidden = !(rec.url || rec.lines.length);
+    $('ingLbl').textContent = w.hidden ? 'Ingredients' : 'Counted toward nutrition';
+    $('siteWarn').hidden = !(site && rec.changed && rec.mine);
+    if (w.hidden) return;
+    $('lineAdd').hidden = !rec.mine;
+    $('recLinesNote').textContent = !rec.lines.length
+      ? (rec.mine ? 'Every ingredient is counted. Add more below if you like.' : '')
+      : site ? 'Nutrition comes from the site. Remove ingredients you won’t use or add your own; matching them to foods is optional.'
+      : 'These aren’t counted yet. Tap Match to pick the food for each one, then set how much the batch uses.';
     $('recLines').innerHTML = rec.lines.map(function(l, i){
-      return '<div class="line' + (rec.done[i] ? ' done' : '') + '"><span>' + esc(l) + '</span><button type="button" data-match="' + i + '">' + (rec.done[i] ? 'Matched' : 'Match') + '</button></div>';
+      return '<div class="line"><input data-li="' + i + '" value="' + esc(l) + '" aria-label="Ingredient"' + (rec.mine ? '' : ' disabled') + '>' +
+        (rec.mine ? '<button type="button" data-match="' + i + '">Match</button><button type="button" class="lx" data-lx="' + i + '" aria-label="Remove ' + esc(l) + '">✕</button>' : '') + '</div>';
     }).join('');
   }
+  $('recLines').addEventListener('input', function(e){ var i = e.target.dataset.li; if (i != null) rec.lines[i] = e.target.value; });
+  $('recLines').addEventListener('click', function(e){
+    var x = e.target.closest('[data-lx]'); if (!x) return;
+    rec.lines.splice(Number(x.dataset.lx), 1); rec.changed = true; renderLines();
+  });
+  $('lineAdd').addEventListener('submit', function(e){
+    e.preventDefault(); var v = $('lineIn').value.trim(); if (!v) return;
+    rec.lines.push(v); $('lineIn').value = ''; rec.changed = true; renderLines(); $('lineIn').focus();
+  });
+  $('useMine').onclick = function(){
+    rec.ing = rec.ing.filter(function(x){ return !/^Nutrition from /.test(x.name); });
+    renderIng(); renderLines();
+    toast(rec.lines.length ? 'Now match each ingredient so it’s counted.' : 'Now counting your ingredients.');
+  };
   function searchText(line){
     return String(line).replace(/\(.*?\)/g, ' ').split(',')[0]
       .replace(/^[\s\d\/½¼¾⅓⅔⅛.\-–]+/, '')
@@ -644,7 +673,7 @@
           cal: n.cal, p: n.p, c: n.c, f: n.f, fib: n.fib, sug: n.sug, na: n.na }];
       }
       $('recTitle').textContent = 'Imported recipe';
-      renderSrc(r.image, r.site); renderIng(); renderLines(!!r.nutrition);
+      renderSrc(r.image, r.site); renderIng(); renderLines();
       toast(r.nutrition ? 'Imported, with nutrition from ' + r.site : 'Imported. Match the ingredients to add up the nutrition.');
     }).catch(function(err){ toast(err.message); }).then(function(){ b.disabled = false; b.textContent = 'Import'; });
   }

@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612271435">
+<link rel="stylesheet" href="../theme.css?v=202612272040">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -210,7 +210,14 @@
   .recSrc{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:14px;padding:8px;margin:0 0 12px;font-size:13.5px}
   .recSrc img{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none}
   .recSrc a{color:var(--accent);font-weight:600;text-decoration:none;word-break:break-all}
-  .line{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .line{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+  .line input{flex:1;min-width:0;height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);padding:0 8px;font-size:14.5px}
+  .line input:focus{border-color:var(--line);background:var(--input,var(--chip));outline:none}
+  .line .lx{background:none!important;color:var(--muted)!important;font-size:16px!important;padding:0 6px!important}
+  .lineAdd{display:flex;gap:8px;margin-top:8px}
+  .lineAdd input{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--input,var(--chip));padding:0 12px;font-size:15px}
+  .siteWarn{display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:color-mix(in srgb,#e39b2d 14%,transparent);border:1px solid color-mix(in srgb,#e39b2d 45%,transparent);border-radius:14px;padding:12px;margin-top:12px;font-size:13.5px}
+  .siteWarn span{color:var(--muted)}
   .line:first-child{border-top:0}
   .line span{flex:1;min-width:0}
   .line.done span{color:var(--muted);text-decoration:line-through}
@@ -486,13 +493,19 @@
     <div class="gGrid"><div class="field"><label for="rServ">Makes how many servings?</label><input id="rServ" inputmode="numeric" value="4"></div>
     <label class="chk" style="align-self:end;margin-bottom:22px"><input type="checkbox" id="rShared" checked> Share with the household</label></div>
     <div id="recSrc" class="recSrc" hidden></div>
-    <div class="secLbl" style="margin-left:0">Ingredients</div>
+    <div class="secLbl" style="margin-left:0" id="ingLbl">Ingredients</div>
     <div id="ingList"></div>
     <button type="button" class="btn sm" id="addIng" style="margin-top:8px">＋ Add an ingredient</button>
     <div id="recLinesWrap" hidden>
-      <div class="secLbl" style="margin:16px 0 4px">From the recipe page</div>
+      <div class="secLbl" style="margin:16px 0 4px">Ingredients</div>
       <p class="muted" id="recLinesNote" style="font-size:13px;margin:0 0 6px"></p>
       <div id="recLines"></div>
+      <form class="lineAdd" id="lineAdd"><input id="lineIn" placeholder="Add an ingredient, e.g. 1 cup spinach" autocomplete="off" aria-label="Add an ingredient"><button class="btn sm dark" type="submit">Add</button></form>
+    </div>
+    <div class="siteWarn" id="siteWarn" hidden>
+      <b>The ingredients changed</b>
+      <span>The site’s nutrition is for its original recipe, so it may be off now. To count exactly what you’re making, remove the site’s nutrition and match each ingredient instead.</span>
+      <button type="button" class="btn sm" id="useMine">Count my ingredients instead</button>
     </div>
     <div class="perServ"><div class="secLbl" style="margin:0 0 6px">Per serving</div><div class="macros4" id="rPer" style="margin:0"></div></div>
     <div class="row"><button type="button" class="btn" id="rDelete" hidden>Delete</button><button type="button" class="btn primary" id="rSave" style="margin-left:auto;min-width:150px">Save recipe</button></div>
@@ -501,8 +514,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="../spending/auth.js?v=202612271435"></script>
-<script src="app.js?v=202612271435"></script>
+<script type="module" src="../spending/auth.js?v=202612272040"></script>
+<script src="app.js?v=202612272040"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -519,7 +532,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612271435', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612272040', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -532,6 +545,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612271435"></script>
+<script src="../theme.js?v=202612272040"></script>
 </body>
 </html>
