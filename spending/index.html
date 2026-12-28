@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612272235">
+<link rel="stylesheet" href="../theme.css?v=202612272245">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -190,20 +190,22 @@
   .steps b{color:var(--ink)}
 
   /* Spending page (Rocket Money style) */
-  .spHead{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 22%,var(--card)),var(--card));border:1px solid var(--line);border-radius:24px;padding:16px 14px 12px;margin-bottom:14px}
-  .spSeg{display:flex;width:100%;max-width:420px;margin:0 auto}
-  .spSeg button{flex:1}
-  .spPeriods{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 2px 4px;scrollbar-width:none}
+  .spHead{position:relative;background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 62%,#0b0b10) 0%,color-mix(in srgb,var(--accent) 40%,#0b0b10) 55%,color-mix(in srgb,var(--accent) 28%,#3a0d2a) 100%);border-radius:28px;padding:18px 0 64px;margin:0 -4px -48px;color:#fff;overflow:hidden}
+  .spSeg{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap;background:none!important;padding:0 14px!important;width:auto;max-width:none}
+  .spSeg button{flex:0 1 auto;height:40px;padding:0 clamp(10px,3.6vw,18px);border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:650;font-size:15px;cursor:pointer}
+  .spSeg button.on{background:#fff;color:#111}
+  .spPeriods{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:16px 14px 4px;scrollbar-width:none}
   .spPeriods::-webkit-scrollbar{display:none}
-  .spP{flex:1 0 64px;min-width:64px;scroll-snap-align:end;border:1.5px solid var(--line);background:color-mix(in srgb,var(--card) 70%,transparent);border-radius:14px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--muted);font:600 13px/1 inherit}
-  .spP.on{border-color:var(--ink);border-width:2.5px;color:var(--ink);font-weight:800;background:var(--card)}
-  .spP .pb{height:72px;display:flex;align-items:flex-end;gap:5px}
-  .spP .pb i{display:block;width:11px;border-radius:999px 999px 3px 3px;min-height:3px}
-  .spP .pb .inc{background:var(--accent)}
-  .spP .pb .spd{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 45%,transparent) 0 2px,transparent 2px 4px);outline:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);outline-offset:-1.5px}
-  .spKey{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--muted);font-weight:600;margin-top:8px}
-  .spKey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-  .spKey i.inc{background:var(--accent)} .spKey i.spd{background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 4px);border:1px solid var(--muted)}
+  .spP{flex:0 0 74px;scroll-snap-align:end;border:1.5px solid rgba(255,255,255,.38);background:rgba(255,255,255,.06);border-radius:12px;padding:12px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:#fff;font:600 14px/1 inherit}
+  .spP.on{border:3px solid #fff;padding:10.5px 4.5px 7.5px;background:rgba(255,255,255,.1);font-weight:800}
+  .spP .pb{height:78px;display:flex;align-items:flex-end;gap:6px}
+  .spP .pb i{display:block;width:11px;border-radius:999px 999px 2px 2px;min-height:3px}
+  .spP .pb .inc{background:#fff}
+  .spP .pb .spd{background:radial-gradient(circle,rgba(255,255,255,.95) 0 1px,transparent 1.3px) 0 0/3.5px 3.5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+  .spKey{display:flex;justify-content:center;gap:22px;font-size:14px;color:#fff;font-weight:600;margin-top:12px}
+  .spKey i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+  .spKey i.inc{background:#fff} .spKey i.spd{border-radius:3px;background:radial-gradient(circle,#fff 0 1px,transparent 1.3px) 0 0/3.5px 3.5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+  .spSum{position:relative;z-index:1;margin:0 10px 14px!important;box-shadow:0 10px 30px rgba(0,0,0,.22)}
   .spSum{padding:4px 18px!important}
   .spRow{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
   .spRow:first-child{border-top:0}
@@ -572,8 +574,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612272235"></script>
-<script src="app.js?v=202612272235"></script>
+<script type="module" src="auth.js?v=202612272245"></script>
+<script src="app.js?v=202612272245"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -590,7 +592,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612272235', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612272245', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -603,6 +605,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612272235"></script>
+<script src="../theme.js?v=202612272245"></script>
 </body>
 </html>
