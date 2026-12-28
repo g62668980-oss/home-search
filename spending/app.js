@@ -351,6 +351,22 @@
   $('payInfoBtn').onclick = function(){ var m = $('payMore'); m.hidden = !m.hidden; this.setAttribute('aria-expanded', String(!m.hidden)); };
 
   var PIE_COLORS = ['#2f9e6e', '#4f7fe0', '#e39b2d', '#d1557a', '#8b62d6', '#2aa7b8', '#b8743c'], PIE_OTHER = '#8e9196';
+  // a thin ring of squared-off segments with softly rounded corners and small gaps
+  function ringPaths(top, shown){
+    var C = 120, Ro = 108, Ri = 89, K = 5, g = K / 2 + 2.6, a = -Math.PI / 2, paths = '';
+    var pt = function(rad, ang){ return (C + rad * Math.cos(ang)).toFixed(2) + ' ' + (C + rad * Math.sin(ang)).toFixed(2); };
+    top.forEach(function(p, i){
+      var frac = p.v / shown, b = a + frac * 2 * Math.PI, mid = (a + b) / 2;
+      var o0 = a + g / Ro, o1 = b - g / Ro, i0 = a + g / Ri, i1 = b - g / Ri;
+      if (top.length === 1) { o0 = i0 = -Math.PI / 2; o1 = i1 = o0 + 2 * Math.PI - 0.0001; }
+      if (i1 <= i0) { o0 = i0 = mid - 0.004; o1 = i1 = mid + 0.004; }
+      var big = o1 - o0 > Math.PI ? 1 : 0;
+      var d = 'M' + pt(Ro, o0) + ' A' + Ro + ' ' + Ro + ' 0 ' + big + ' 1 ' + pt(Ro, o1) + ' L' + pt(Ri, i1) + ' A' + Ri + ' ' + Ri + ' 0 ' + big + ' 0 ' + pt(Ri, i0) + ' Z';
+      paths += '<path class="slice" data-i="' + i + '" fill="' + p.color + '" stroke="' + p.color + '" stroke-width="' + K + '" stroke-linejoin="round" style="--dx:' + (6 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (6 * Math.sin(mid)).toFixed(1) + 'px" d="' + d + '"/>';
+      a = b;
+    });
+    return paths;
+  }
   function drawPie(byCat, tot){
     var box = $('pie');
     if (!tot) { box.innerHTML = '<div class="empty"><b>No spending yet</b>in these months</div>'; return; }
@@ -360,19 +376,7 @@
     if (rest > 0.5) top.push({ name: 'Everything else', v: rest, color: PIE_OTHER });
     // size sections from what's shown: a category with more refunds than spending lowers the total and would push the ring past a full circle
     var shown = top.reduce(function(t, p){ return t + p.v; }, 0) || 1;
-    // a thin ring of squared-off segments with softly rounded corners and small gaps
-    var C = 120, Ro = 108, Ri = 89, K = 5, g = K / 2 + 2.6, a = -Math.PI / 2, paths = '';
-    var pt = function(rad, ang){ return (C + rad * Math.cos(ang)).toFixed(2) + ' ' + (C + rad * Math.sin(ang)).toFixed(2); };
-    top.forEach(function(p, i){
-      var frac = p.v / shown, b = a + frac * 2 * Math.PI, mid = (a + b) / 2, d;
-      var o0 = a + g / Ro, o1 = b - g / Ro, i0 = a + g / Ri, i1 = b - g / Ri;
-      if (top.length === 1) { o0 = i0 = -Math.PI / 2; o1 = i1 = o0 + 2 * Math.PI - 0.0001; }
-      if (i1 <= i0) { o0 = i0 = mid - 0.004; o1 = i1 = mid + 0.004; }   // tiny slice: a thin sliver
-      var big = o1 - o0 > Math.PI ? 1 : 0;
-      d = 'M' + pt(Ro, o0) + ' A' + Ro + ' ' + Ro + ' 0 ' + big + ' 1 ' + pt(Ro, o1) + ' L' + pt(Ri, i1) + ' A' + Ri + ' ' + Ri + ' 0 ' + big + ' 0 ' + pt(Ri, i0) + ' Z';
-      paths += '<path class="slice" data-i="' + i + '" fill="' + p.color + '" stroke="' + p.color + '" stroke-width="' + K + '" stroke-linejoin="round" style="--dx:' + (6 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (6 * Math.sin(mid)).toFixed(1) + 'px" d="' + d + '"/>';
-      a = b;
-    });
+    var paths = ringPaths(top, shown);
     box.innerHTML = '<div class="pieWrap"><div class="pieBox" id="pieBox"><svg viewBox="0 0 240 240" role="img" aria-label="Pie chart of spending by category">' + paths + '</svg>' +
       '<div class="pieMid"><b id="pieNum">' + money(tot) + '</b><span id="pieLbl">spent</span></div></div>' +
       '<div class="pieLeg">' + top.map(function(p, i){
@@ -610,15 +614,112 @@
       '<span class="amt">' + money(b.amount, true) + '<small class="' + (b.daysUntil <= 3 ? 'soon' : '') + '">' + when + '</small></span>' +
       (S.tab === 'bills' ? '<button class="x" data-unbill="' + esc(b.key) + '" title="Not a bill" aria-label="Not a bill">✕</button>' : '') + '</div>';
   }
+  /* ---------- Spending page (Rocket Money style) ---------- */
+  var SP = { p: store('sp_period_v1') || 'month', k: 0, bills: store('sp_bills_v1') !== '0', focus: null };
+  var BILL_CATS = { Rent: 1, Utilities: 1, 'Bills & phone': 1, Insurance: 1, Loans: 1, Subscriptions: 1 };
+  var PER_MONTH = { week: 12 / 52, month: 1, quarter: 3, year: 12 };
+  function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function spRange(p, k){   // k = how many periods back from the current one
+    var t = new Date(); t.setHours(0, 0, 0, 0); var s, e, lbl, long;
+    if (p === 'week') { s = new Date(t); s.setDate(t.getDate() - t.getDay() - 7 * k); e = new Date(s); e.setDate(s.getDate() + 7); lbl = MONTHS[s.getMonth()] + ' ' + s.getDate(); long = 'the week of ' + lbl; }
+    else if (p === 'month') { s = new Date(t.getFullYear(), t.getMonth() - k, 1); e = new Date(s.getFullYear(), s.getMonth() + 1, 1); lbl = MONTHS[s.getMonth()]; long = MONTHS_L[s.getMonth()]; }
+    else if (p === 'quarter') { var q = Math.floor(t.getMonth() / 3) - k; s = new Date(t.getFullYear(), q * 3, 1); e = new Date(s.getFullYear(), s.getMonth() + 3, 1); lbl = 'Q' + (Math.floor(s.getMonth() / 3) + 1) + (s.getFullYear() !== t.getFullYear() ? " '" + String(s.getFullYear()).slice(2) : ''); long = lbl.replace(" '", ' 20'); }
+    else { s = new Date(t.getFullYear() - k, 0, 1); e = new Date(s.getFullYear() + 1, 0, 1); lbl = String(s.getFullYear()); long = lbl; }
+    return { s: iso(s), e: iso(e), lbl: lbl, long: long };
+  }
+  function spTotals(r, billKeys){
+    var o = { income: 0, spent: 0, bills: 0, byCat: {}, byCatNoBills: {}, refunds: 0, refundAmt: 0 };
+    tx().forEach(function(t){
+      if (t.hidden || t.date < r.s || t.date >= r.e) return;
+      if (t.category === 'Income') { o.income -= t.amount; return; }
+      if (NOT_SPENDING[t.category]) return;
+      var isBill = BILL_CATS[t.category] || billKeys[mkey(t.merchant || t.name)];
+      o.spent += t.amount; o.byCat[t.category] = (o.byCat[t.category] || 0) + t.amount;
+      if (isBill) o.bills += t.amount; else o.byCatNoBills[t.category] = (o.byCatNoBills[t.category] || 0) + t.amount;
+      if (t.amount < 0) { o.refunds++; o.refundAmt -= t.amount; }
+    });
+    return o;
+  }
   function renderBills(){
-    var bills = detectBills(), m = bills.reduce(function(s, b){ return s + b.monthly; }, 0);
-    var subs = bills.filter(function(b){ return b.category === 'Subscriptions'; });
-    $('billOv').innerHTML = stat(IC.cal, 'Per month', money(m), '<span class="nt">' + bills.length + ' bills & subscriptions</span>') +
-      stat(IC.cal, 'Per year', money(m * 12), '') +
-      stat(IC.card, 'Subscriptions', money(subs.reduce(function(s, b){ return s + b.monthly; }, 0)), '<span class="nt">' + subs.length + ' a month</span>') +
-      stat(IC.out, 'Due this week', money(bills.filter(function(b){ return b.daysUntil <= 7; }).reduce(function(s, b){ return s + b.amount; }, 0)), '');
+    var bills = detectBills(), billMonthly = bills.reduce(function(s, b){ return s + b.monthly; }, 0), billKeys = {};
+    var EVERYDAY = { Groceries: 1, Dining: 1, Gas: 1, Shopping: 1, Transport: 1, Entertainment: 1, 'Personal care': 1, Health: 1, Travel: 1 };
+    bills.forEach(function(b){ if (!EVERYDAY[b.category]) billKeys[b.key] = 1; });   // a regular grocery run isn't a bill
+    [].forEach.call($('spSeg').children, function(b){ b.classList.toggle('on', b.dataset.p === SP.p); });
+    // period chips with income and spending bars
+    var n = SP.p === 'year' ? 4 : 6, chips = [];
+    for (var k = n - 1; k >= 0; k--) { var r = spRange(SP.p, k); r.k = k; r.t = spTotals(r, billKeys); chips.push(r); }
+    var mx = Math.max.apply(null, chips.map(function(c){ return Math.max(c.t.income, c.t.spent); }).concat([1]));
+    $('spPeriods').innerHTML = chips.map(function(c){
+      return '<button type="button" role="tab" class="spP' + (c.k === SP.k ? ' on' : '') + '" data-k="' + c.k + '" aria-selected="' + (c.k === SP.k) + '" title="' + esc(c.long) + ': ' + money(c.t.income) + ' in, ' + money(c.t.spent) + ' spent"><span class="pb"><i class="inc" style="height:' + Math.max(4, c.t.income / mx * 100) + '%"></i><i class="spd" style="height:' + Math.max(4, c.t.spent / mx * 100) + '%"></i></span>' + esc(c.lbl) + '</button>';
+    }).join('');
+    var sc = $('spPeriods'); sc.scrollLeft = sc.scrollWidth;
+    var cur = chips.filter(function(c){ return c.k === SP.k; })[0] || chips[chips.length - 1], T = cur.t, net = T.income - T.spent;
+    // income / spend / net
+    $('spSum').innerHTML =
+      '<div class="spRow"><span class="ic">💰</span><span class="l">Income</span><span class="r">' + money(T.income) + '</span></div>' +
+      '<div class="spRow"><span class="ic">' + IC.out + '</span><span class="l">Total spend</span><span class="r">' + money(T.spent) + '</span></div>' +
+      '<div class="spRow"><span class="ic">=</span><span class="l">Net income<small>' + esc(cur.long) + '</small></span><span class="r' + (net < 0 ? ' neg' : '') + '">' + money(net) + '</span></div>';
+    // budget card
+    var budMonthly = (Array.isArray(S.data.budgets) ? S.data.budgets : []).reduce(function(t, b){ return t + (Number(b.limit) || 0); }, 0);
+    var f = PER_MONTH[SP.p], billBud = billMonthly * f, spendSpent = T.spent - T.bills;
+    if (!budMonthly) {
+      $('spBud').innerHTML = '<div class="bh">Budget</div><div class="bn" style="font-size:22px">No budget set yet</div><p class="muted" style="margin:0 0 12px">Set monthly limits and this shows whether you’re over or under for ' + esc(cur.long) + '.</p><button class="btn primary" type="button" id="spSetBud">Set up budgets</button>' +
+        billsRows(spendSpent, null, T.bills, billBud);
+    } else {
+      var bud = budMonthly * f, left = bud - T.spent, over = left < 0, pct = Math.min(100, T.spent / bud * 100);
+      $('spBud').innerHTML = '<div class="bh">You are <b class="' + (over ? 'over' : 'under') + '">' + (over ? 'over budget' : 'under budget') + '</b></div><div class="bn">' + money(Math.abs(left)) + (over ? ' over' : ' left') + '</div>' +
+        '<div class="spBar"><i class="' + (over ? 'over' : '') + '" style="width:' + pct.toFixed(1) + '%"></i></div><div class="spBarL"><span><b>' + money(T.spent) + '</b> spent</span><span>' + money(bud) + ' budget</span></div>' +
+        billsRows(spendSpent, Math.max(0, bud - billBud), T.bills, billBud);
+    }
+    var sb = $('spSetBud'); if (sb) sb.onclick = function(){ go('budgets'); };
+    // breakdown ring
+    $('spBills').checked = SP.bills;
+    var byCat = SP.bills ? T.byCat : T.byCatNoBills, total = SP.bills ? T.spent : spendSpent;
+    var list = Object.keys(byCat).filter(function(c){ return byCat[c] > 0.5; }).sort(function(a, b){ return byCat[b] - byCat[a]; });
+    var top = list.slice(0, 8).map(function(c, i){ return { name: c, v: byCat[c], color: SP_COLORS[i] }; });
+    var rest = list.slice(8).reduce(function(s, c){ return s + byCat[c]; }, 0);
+    if (rest > 0.5) top.push({ name: 'Everything else', v: rest, color: PIE_OTHER });
+    var shown = top.reduce(function(t, p){ return t + p.v; }, 0);
+    var mid = '<div class="mid"><span id="spMidL">Total spend<br>in ' + esc(cur.long) + '</span><b id="spMidN">' + money(total) + '</b></div>';
+    $('spRing').innerHTML = shown ? '<svg viewBox="0 0 240 240" role="img" aria-label="Spending by category">' + ringPaths(top, shown) + '</svg>' + mid : '<div class="empty"><b>No spending</b>in ' + esc(cur.long) + '</div>';
+    $('spNote').hidden = !T.refunds;
+    $('spNote').innerHTML = T.refunds ? '💸 Your spending includes ' + T.refunds + ' refund' + (T.refunds > 1 ? 's' : '') + ' for ' + money(T.refundAmt) + '. Refunds lower your totals and can make a category look smaller than what you paid.' : '';
+    $('spCats').innerHTML = top.map(function(p, i){
+      return '<div class="spCat" data-i="' + i + '"><span class="em" style="background:color-mix(in srgb,' + p.color + ' 18%,transparent)">' + (EMOJI[p.name] || '•') + '</span><span class="l"><b>' + esc(p.name) + '</b><small>' + Math.round(p.v / shown * 100) + '% of spend</small></span><span class="r">' + money(p.v) + '</span></div>';
+    }).join('');
+    function focus(i){
+      $('spRing').classList.toggle('hovering', i != null);
+      document.querySelectorAll('#spRing .slice').forEach(function(x){ x.classList.toggle('active', x.dataset.i == i); });
+      document.querySelectorAll('#spCats .spCat').forEach(function(x){ x.classList.toggle('active', x.dataset.i == i); });
+      var l = $('spMidL'), nn = $('spMidN'); if (!l) return;
+      if (i == null) { l.innerHTML = 'Total spend<br>in ' + esc(cur.long); nn.textContent = money(total); }
+      else { l.textContent = top[i].name + ' · ' + Math.round(top[i].v / shown * 100) + '%'; nn.textContent = money(top[i].v); }
+    }
+    $('spRing').onmouseover = function(e){ var t = e.target.closest('[data-i]'); if (t) focus(t.dataset.i); };
+    $('spRing').onmouseleave = function(){ focus(null); };
+    $('spRing').onclick = function(e){ var t = e.target.closest('[data-i]'); focus(t ? t.dataset.i : null); };
+    $('spCats').onmouseover = function(e){ var t = e.target.closest('[data-i]'); if (t) focus(t.dataset.i); };
+    $('spCats').onmouseleave = function(){ focus(null); };
+    $('spCats').onclick = function(e){ var t = e.target.closest('[data-i]'); if (!t) return; var p = top[t.dataset.i]; if (p.name === 'Everything else') return; $('fCat').value = p.name; $('fPeriod').value = 'all'; go('activity'); };
+    // repeating bills
+    $('billSub').textContent = bills.length ? bills.length + ' · about ' + money(billMonthly) + ' a month' : 'found from your repeat charges';
     $('billList').innerHTML = bills.length ? bills.map(billRow).join('') : '<div class="empty"><b>No repeating charges found yet</b>They show up after a charge repeats a couple of times. Connecting a bank fills this in fastest.</div>';
   }
+  function miniRing(frac, over){
+    var r = 18, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
+    return '<svg class="spRing2" viewBox="0 0 44 44"><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="' + (over ? 'var(--down)' : 'var(--accent)') + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 22 22)"/></svg>';
+  }
+  function billsRows(spendSpent, spendBud, billsPaid, billBud){
+    var a = spendBud != null && spendBud > 0, sOver = a && spendSpent > spendBud, bLeft = billBud - billsPaid;
+    return '<div class="spRow" style="margin-top:8px">' + miniRing(a ? spendSpent / spendBud : 0, sOver) + '<span class="l">Spending<small>' + money(spendSpent) + ' spent</small></span>' +
+        (a ? '<span class="spPill ' + (sOver ? 'over' : 'left') + '">' + money(Math.abs(spendBud - spendSpent)) + (sOver ? ' over' : ' left') + '</span>' : '') + '</div>' +
+      '<div class="spRow">' + miniRing(billBud ? billsPaid / billBud : 0, false) + '<span class="l">Bills & utilities<small>' + money(billsPaid) + ' paid</small></span>' +
+        (billBud ? '<span class="spPill left">' + (bLeft > 0 ? money(bLeft) + ' left' : 'all paid') + '</span>' : '') + '</div>';
+  }
+  var SP_COLORS = ['#c99a12', '#2f7de1', '#e0457b', '#3f82c4', '#f26b3a', '#2aa7b8', '#6a5ad6', '#2f9e6e'];
+  $('spSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-p]'); if (!b) return; SP.p = b.dataset.p; SP.k = 0; store('sp_period_v1', SP.p); renderBills(); });
+  $('spPeriods').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; SP.k = +b.dataset.k; renderBills(); });
+  $('spBills').addEventListener('change', function(){ SP.bills = this.checked; store('sp_bills_v1', SP.bills ? '1' : '0'); renderBills(); });
   $('billList').addEventListener('click', function(e){
     var b = e.target.closest('[data-unbill]'); if (!b) return;
     var d = JSON.parse(store('bills_hidden_v1') || '{}'); d[b.dataset.unbill] = 1; store('bills_hidden_v1', JSON.stringify(d)); render(); toast('Removed from bills');

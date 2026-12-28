@@ -57,3 +57,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-27-2205-before-cleaner-bars-pie | Dec 27, 2026 | Before cleaner bar chart and rounded donut | Spending/Fitness v4 |
 | backup/2026-12-27-2205-before-squarer-pie | Dec 27, 2026 | Before squarer donut sections | Spending/Fitness v4 |
 | backup/2026-12-27-2210-before-pie-overlap-fix | Dec 27, 2026 | Before fixing donut sections overlapping | Spending/Fitness v4 |
+| backup/2026-12-27-2220-before-spending-page | Dec 27, 2026 | Before turning Bills into a Rocket Money-style Spending page | Spending/Fitness v4 |

@@ -9,6 +9,7 @@
     chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg>',
     list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
     pie:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
+    cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg>',
     cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
     bank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18L12 4zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
     wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9.5h18"/></svg>',
@@ -31,7 +32,7 @@
   // The bottom bar only switches between screens of the app you're in. Other apps and Home are in the ☰ menu.
   var items = [];
   if (page === 'rentals') items.push({ k:'cards', label:'Cards', icon:I.cards, tab:'cards' }, { k:'browse', label:'Map', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
-  if (page === 'spending') items.push({ k:'overview', label:'Overview', icon:I.chart, tab:'overview' }, { k:'activity', label:'Activity', icon:I.list, tab:'activity' }, { k:'budgets', label:'Budgets', icon:I.pie, tab:'budgets' }, { k:'bills', label:'Bills', icon:I.cal, tab:'bills' }, { k:'accounts', label:'Accounts', icon:I.bank, tab:'accounts' });
+  if (page === 'spending') items.push({ k:'overview', label:'Overview', icon:I.chart, tab:'overview' }, { k:'activity', label:'Activity', icon:I.list, tab:'activity' }, { k:'budgets', label:'Budgets', icon:I.pie, tab:'budgets' }, { k:'bills', label:'Spending', icon:I.cash, tab:'bills' }, { k:'accounts', label:'Accounts', icon:I.bank, tab:'accounts' });
   if (page === 'fitness') items.push({ k:'today', label:'Today', icon:I.plate, tab:'today' }, { k:'foods', label:'Foods', icon:I.apple, tab:'foods' }, { k:'recipes', label:'Recipes', icon:I.book, tab:'recipes' }, { k:'progress', label:'Progress', icon:I.trend, tab:'progress' }, { k:'goals', label:'Goals', icon:I.target, tab:'goals' });
   if (items.length < 2) return;   // one-screen pages (home, calculator) don't need a bar
   var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length >= 5 ? ' many' : ''); nav.setAttribute('aria-label', 'Main');
