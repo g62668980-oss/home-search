@@ -202,7 +202,7 @@
     var mx = Math.max.apply(null, cols.map(function(c){ return c.v; }).concat([1])), nice = niceMax(mx);
     var avg = cols.filter(function(c){ return c.v > 0; }), av = avg.length ? avg.reduce(function(s, c){ return s + c.v; }, 0) / avg.length : 0;
     $('chartSub').textContent = av ? 'avg ' + money(av) + '/mo' : '';
-    $('bars').innerHTML = '<div class="grid" style="bottom:calc(26px + ' + (av / nice * 100).toFixed(1) + '% * (190 - 48) / 190)" hidden></div>' +
+    $('bars').innerHTML = (av ? '<div class="grid" style="bottom:calc(26px + (100% - 48px) * ' + (av / nice).toFixed(4) + ')"><span>avg ' + money(av) + '</span></div>' : '') +
       cols.map(function(c){
         var h = c.v > 0 ? Math.max(2, c.v / nice * 100) : 0;
         return '<div class="b' + (c.on ? ' on' : '') + '" data-y="' + c.y + '" data-m="' + c.m + '" data-v="' + c.v + '"><i style="height:' + h + '%"></i>' +
@@ -358,13 +358,17 @@
     var top = list.slice(0, 7).map(function(c, i){ return { name: c, v: byCat[c], color: PIE_COLORS[i] }; });
     var rest = list.slice(7).reduce(function(s, c){ return s + byCat[c]; }, 0);
     if (rest > 0.5) top.push({ name: 'Everything else', v: rest, color: PIE_OTHER });
-    var R = 110, C = 120, r0 = 62, a = -Math.PI / 2, paths = '';
-    var pt = function(rad, ang){ return (C + rad * Math.cos(ang)).toFixed(2) + ' ' + (C + rad * Math.sin(ang)).toFixed(2); };
+    // a thin ring of rounded segments with small gaps, leaving a roomy middle for the numbers
+    var C = 120, Rm = 100, SW = 22, a = -Math.PI / 2, paths = '';
+    var pad = (SW / 2 + 3) / Rm;   // angle eaten by each rounded end plus the gap
+    var pt = function(ang){ return (C + Rm * Math.cos(ang)).toFixed(2) + ' ' + (C + Rm * Math.sin(ang)).toFixed(2); };
     top.forEach(function(p, i){
-      var frac = p.v / tot, b = a + frac * 2 * Math.PI, mid = (a + b) / 2, big = frac > 0.5 ? 1 : 0;
-      if (frac >= 0.9999) { b = a + 2 * Math.PI - 0.0001; big = 1; }
-      paths += '<path class="slice" data-i="' + i + '" fill="' + p.color + '" stroke="var(--card)" stroke-width="2" style="--dx:' + (7 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (7 * Math.sin(mid)).toFixed(1) + 'px" d="M' + pt(R, a) +
-        ' A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + pt(R, b) + ' L' + pt(r0, b) + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + pt(r0, a) + ' Z"/>';
+      var frac = p.v / tot, b = a + frac * 2 * Math.PI, mid = (a + b) / 2;
+      var s0 = a + pad, s1 = b - pad, d;
+      if (top.length === 1) d = 'M' + pt(-Math.PI / 2) + ' A' + Rm + ' ' + Rm + ' 0 1 1 ' + pt(-Math.PI / 2 + 2 * Math.PI - 0.0001);
+      else if (s1 <= s0) d = 'M' + pt(mid) + ' A' + Rm + ' ' + Rm + ' 0 0 1 ' + pt(mid + 0.0001);   // tiny slice: a dot
+      else d = 'M' + pt(s0) + ' A' + Rm + ' ' + Rm + ' 0 ' + (s1 - s0 > Math.PI ? 1 : 0) + ' 1 ' + pt(s1);
+      paths += '<path class="slice" data-i="' + i + '" fill="none" stroke="' + p.color + '" stroke-width="' + SW + '" stroke-linecap="round" style="--dx:' + (6 * Math.cos(mid)).toFixed(1) + 'px;--dy:' + (6 * Math.sin(mid)).toFixed(1) + 'px" d="' + d + '"/>';
       a = b;
     });
     box.innerHTML = '<div class="pieWrap"><div class="pieBox" id="pieBox"><svg viewBox="0 0 240 240" role="img" aria-label="Pie chart of spending by category">' + paths + '</svg>' +

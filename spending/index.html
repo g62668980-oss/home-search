@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612272200">
+<link rel="stylesheet" href="../theme.css?v=202612272210">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -95,17 +95,19 @@
   .stepper button svg{width:18px;height:18px}
 
   /* bar chart */
-  .bars{position:relative;height:190px;display:flex;align-items:flex-end;gap:6px;padding:22px 0 26px}
-  .bars .b{flex:1;min-width:0;position:relative;height:100%;display:flex;align-items:flex-end;cursor:pointer}
-  .bars .b i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--accent) 30%,transparent);min-height:2px;transition:background .15s}
+  .bars{position:relative;height:200px;display:flex;align-items:flex-end;gap:4px;padding:22px 0 26px;margin-top:6px}
+  .bars::after{content:"";position:absolute;left:0;right:0;bottom:26px;border-top:1px solid var(--line)}
+  .bars .b{flex:1;min-width:0;position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+  .bars .b i{display:block;width:62%;max-width:26px;border-radius:999px 999px 4px 4px;background:color-mix(in srgb,var(--accent) 24%,transparent);min-height:3px;transition:background .15s}
   .bars .b.on i{background:var(--accent)}
-  .bars .b:hover i{background:color-mix(in srgb,var(--accent) 60%,transparent)}
+  .bars .b:hover i{background:color-mix(in srgb,var(--accent) 55%,transparent)}
   .bars .b.on:hover i{background:var(--accent)}
   .bars .b span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
   .bars .b.on span{color:var(--ink);font-weight:700}
-  .bars .b em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink)}
-  .bars .grid{position:absolute;left:0;right:0;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted)}
-  .bars .grid span{position:absolute;right:0;top:-15px;background:var(--card);padding-left:4px}
+  .bars .b em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:11.5px;font-weight:700;white-space:nowrap;color:var(--ink);background:var(--card);padding:1px 5px;border-radius:6px;z-index:2}
+  .bars .b:last-child em{left:auto;right:0;transform:none}
+  .bars .grid{position:absolute;left:0;right:0;border-top:1.5px dashed color-mix(in srgb,var(--muted) 45%,transparent);pointer-events:none;z-index:1}
+  .bars .grid span{position:absolute;left:0;top:-17px;font-size:10.5px;font-weight:700;color:var(--muted);background:var(--card);padding-right:5px;letter-spacing:.02em}
   .tip{position:fixed;z-index:6000;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:7px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .1s}
 
   /* category bars */
@@ -229,14 +231,14 @@
   #pie{padding:6px 0 2px}
   .pieWrap{display:flex;align-items:center;gap:20px}
   @media (max-width:560px){ .pieWrap{flex-direction:column;gap:12px} }
-  .pieBox{position:relative;width:220px;max-width:70vw;flex:none}
+  .pieBox{position:relative;width:236px;max-width:72vw;flex:none}
   .pieBox svg{display:block;width:100%;height:auto;overflow:visible}
   .pieBox .slice{cursor:pointer;transition:transform .15s,opacity .15s}
-  .pieBox.hovering .slice{opacity:.45}
+  .pieBox.hovering .slice{opacity:.35}
   .pieBox.hovering .slice.active{opacity:1;transform:translate(var(--dx),var(--dy))}
-  .pieMid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
-  .pieMid b{font-size:21px;font-weight:800;letter-spacing:-.02em}
-  .pieMid span{font-size:12px;color:var(--muted);font-weight:600}
+  .pieMid{position:absolute;inset:22%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+  .pieMid b{font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.15}
+  .pieMid span{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.3;margin-top:3px;max-width:100%;overflow-wrap:anywhere}
   .pieLeg{flex:1;min-width:0;width:100%;display:flex;flex-direction:column;gap:2px}
   .pieLeg div{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-size:14px;padding:5px 6px;border-radius:10px;cursor:pointer}
   .pieLeg div:hover,.pieLeg div.active{background:var(--chip)}
@@ -499,8 +501,8 @@
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="auth.js?v=202612272200"></script>
-<script src="app.js?v=202612272200"></script>
+<script type="module" src="auth.js?v=202612272210"></script>
+<script src="app.js?v=202612272210"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -517,7 +519,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612272200', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612272210', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -530,6 +532,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612272200"></script>
+<script src="../theme.js?v=202612272210"></script>
 </body>
 </html>

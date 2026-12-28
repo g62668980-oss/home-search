@@ -54,3 +54,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-27-1420-before-calc-sync | Dec 27, 2026 | Before syncing the rent calculator's bills from Personal Finances | Spending/Fitness v4 |
 | backup/2026-12-27-2030-before-edit-recipe-ingredients | Dec 27, 2026 | Before making imported recipes' ingredients editable | Spending/Fitness v4 |
 | backup/2026-12-27-2200-before-pace-chart-payday | Dec 27, 2026 | Before the Rocket Money-style spending line and payday countdown | Spending/Fitness v4 |
+| backup/2026-12-27-2205-before-cleaner-bars-pie | Dec 27, 2026 | Before cleaner bar chart and rounded donut | Spending/Fitness v4 |
