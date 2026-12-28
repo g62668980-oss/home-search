@@ -313,26 +313,26 @@
       else if (gap >= 27 && gap <= 33) { kind = 'Monthly'; next = monthly(doms[doms.length - 1]); }
       else return;
       if ((today0() - last.d) / 864e5 > (kind === 'Monthly' ? 45 : 30)) return;   // stopped coming in
-      out.push({ name: last.t.merchant || last.t.name, who: last.t.who, kind: kind, amount: amt, next: next, last: last.d, count: pts.length });
+      out.push({ name: last.t.merchant || last.t.name, who: last.t.who, kind: kind, doms: doms, amount: amt, next: next, last: last.d, count: pts.length });
     });
     return out.sort(function(a, b){ return a.next - b.next; });
   }
   function today0(){ var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   function stepUntil(from, step){ var d = new Date(from); while (d <= today0()) d.setDate(d.getDate() + step); return d; }
   function bizDay(d){ var x = new Date(d); if (x.getDay() === 6) x.setDate(x.getDate() - 1); else if (x.getDay() === 0) x.setDate(x.getDate() - 2); return x; }   // paid the Friday before a weekend
-  function monthly(dom){
-    var t = today0();
+  function monthly(dom, after){
+    var t = after || today0();
     for (var k = 0; k < 3; k++) { var y = t.getFullYear(), m = t.getMonth() + k, dim = new Date(y, m + 1, 0).getDate(); var d = bizDay(new Date(y, m, Math.min(dom, dim))); if (d > t) return d; }
     return null;
   }
-  function semiMonthly(doms){
+  function semiMonthly(doms, after){
     // usual pay days, e.g. the 15th and the last day of the month (weekend paydays move to Friday)
     var early = doms.filter(function(d){ return d <= 16; }), late = doms.filter(function(d){ return d > 16; });
     var med = function(a){ a = a.slice().sort(function(x, y){ return x - y; }); return a[Math.floor(a.length / 2)]; };
     var d1 = early.length ? med(early) : 15, d2 = late.length ? med(late) : 31;
     if (d1 >= 13 && d1 <= 15 && early.length) d1 = Math.max.apply(null, early.filter(function(d){ return d >= 13; }).concat([d1]));
     if (late.length && Math.max.apply(null, late) >= 28) d2 = 31;
-    var t = today0(), best = null;
+    var t = after || today0(), best = null;
     for (var k = 0; k < 3 && !best; k++) [d1, d2].forEach(function(dom){
       var y = t.getFullYear(), m = t.getMonth() + k, dim = new Date(y, m + 1, 0).getDate(), d = bizDay(new Date(y, m, Math.min(dom, dim)));
       if (d > t && (!best || d < best)) best = d;
@@ -603,7 +603,7 @@
       var lateBy = (today - last.d) / 864e5 - kind[1];
       if (lateBy > Math.max(10, kind[1] * .5)) return;   // stopped
       var next = new Date(last.d.getTime() + kind[1] * 864e5); next.setHours(0, 0, 0, 0);
-      out.push({ key: k, name: last.t.merchant || last.t.name, category: last.t.category, amount: last.a, kind: kind[0], monthly: last.a * kind[2],
+      out.push({ key: k, name: last.t.merchant || last.t.name, category: last.t.category, amount: last.a, kind: kind[0], period: kind[1], dom: last.d.getDate(), monthly: last.a * kind[2],
         next: next, daysUntil: Math.round((next - today) / 864e5), count: pts.length });
     });
     return out.sort(function(a, b){ return a.next - b.next; });
@@ -701,6 +701,7 @@
     $('spCats').onmouseover = function(e){ var t = e.target.closest('[data-i]'); if (t) focus(t.dataset.i); };
     $('spCats').onmouseleave = function(){ focus(null); };
     $('spCats').onclick = function(e){ var t = e.target.closest('[data-i]'); if (!t) return; var p = top[t.dataset.i]; if (p.name === 'Everything else') return; $('fCat').value = p.name; $('fPeriod').value = 'all'; go('activity'); };
+    renderCal(bills);
     // repeating bills
     $('billSub').textContent = bills.length ? bills.length + ' · about ' + money(billMonthly) + ' a month' : 'found from your repeat charges';
     $('billList').innerHTML = bills.length ? bills.map(billRow).join('') : '<div class="empty"><b>No repeating charges found yet</b>They show up after a charge repeats a couple of times. Connecting a bank fills this in fastest.</div>';
@@ -716,6 +717,62 @@
       '<div class="spRow">' + miniRing(billBud ? billsPaid / billBud : 0, false) + '<span class="l">Bills & utilities<small>' + money(billsPaid) + ' paid</small></span>' +
         (billBud ? '<span class="spPill left">' + (bLeft > 0 ? money(bLeft) + ' left' : 'all paid') + '</span>' : '') + '</div>';
   }
+
+  /* ---------- Coming up calendar ---------- */
+  var CAL = { open: false, sel: null };
+  function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function calEvents(bills, until){
+    var ev = {}, t = today0();
+    function put(d, e){ var k = iso(d); (ev[k] = ev[k] || []).push(e); }
+    bills.forEach(function(b){
+      var d = new Date(b.next); d.setHours(0, 0, 0, 0); if (d < t) d = t;   // overdue ones show today
+      for (var i = 0; i < 60 && d < until; i++) {
+        put(d, { kind: 'bill', name: b.name, amount: b.amount, em: EMOJI[b.category] || '🔁', sub: b.kind });
+        if (b.period >= 28 && b.period <= 35) { var m = new Date(d.getFullYear(), d.getMonth() + 1, 1), dim = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); d = new Date(m.getFullYear(), m.getMonth(), Math.min(b.dom || d.getDate(), dim)); }
+        else d = addDays(d, Math.round(b.period));
+      }
+    });
+    paychecks(tx()).forEach(function(p){
+      var d = p.next;
+      for (var i = 0; i < 20 && d && d < until; i++) {
+        put(d, { kind: 'pay', name: p.name, amount: p.amount, em: '💵', sub: 'Payday · ' + p.kind.toLowerCase() });
+        d = p.kind === 'Weekly' ? addDays(d, 7) : p.kind === 'Every 2 weeks' ? addDays(d, 14) : p.kind === 'Monthly' ? monthly(p.doms[p.doms.length - 1], d) : semiMonthly(p.doms, d);
+      }
+    });
+    return ev;
+  }
+  function renderCal(bills){
+    var t = today0(), start = addDays(t, -t.getDay()), end, days = [];
+    if (CAL.open) { start = new Date(t.getFullYear(), t.getMonth(), 1); end = new Date(t.getFullYear(), t.getMonth() + 2, 1); }
+    else end = addDays(start, 14);
+    for (var d0 = new Date(start); d0 < end; d0 = addDays(d0, 1)) days.push(d0);
+    var ev = calEvents(bills, end), wk = addDays(t, 7), n = 0, amt = 0;
+    Object.keys(ev).forEach(function(k){ var d = parse(k); if (d >= t && d < wk) ev[k].forEach(function(e){ if (e.kind === 'bill') { n++; amt += e.amount; } }); });
+    $('calSum').innerHTML = n ? 'You have <b>' + n + ' recurring charge' + (n > 1 ? 's' : '') + '</b> for <b>' + money(amt) + '</b> in the next 7 days.' : 'No recurring charges in the next 7 days.';
+    var html = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function(d){ return '<div class="dow">' + d + '</div>'; }).join('');
+    days.forEach(function(d){
+      var k = iso(d), e = ev[k] || [], bl = e.filter(function(x){ return x.kind === 'bill'; }), pay = e.some(function(x){ return x.kind === 'pay'; });
+      if (CAL.open && d.getDate() === 1) html += '<div class="mon">' + MONTHS_L[d.getMonth()] + ' ' + d.getFullYear() + '</div>' + '<div></div>'.repeat(d.getDay());
+      html += '<button type="button" class="cd' + (d < t ? ' past' : '') + (+d === +t ? ' today' : '') + (CAL.sel === k ? ' sel' : '') + '" data-d="' + k + '" aria-label="' + d.toDateString() + (e.length ? ', ' + e.length + ' coming up' : '') + '"><span class="n">' + d.getDate() + '</span>' +
+        (bl.length ? '<span class="dots">' + '<i></i>'.repeat(Math.min(3, bl.length)) + '</span>' : '') + (pay ? '<span class="pay">$</span>' : '') + '</button>';
+    });
+    $('calGrid').innerHTML = html;
+    var sel = CAL.sel || iso(t), list = ev[sel] || [];
+    if (!CAL.sel) {   // nothing picked: show the next 7 days
+      var items = [];
+      Object.keys(ev).sort().forEach(function(k){ var d = parse(k); if (d >= t && d < wk) ev[k].forEach(function(e){ items.push([k, e]); }); });
+      $('calDay').innerHTML = items.length ? '<div class="hd">Next 7 days</div>' + items.map(function(x){ return calItem(x[1], parse(x[0])); }).join('') : '';
+    } else {
+      var sd = parse(sel);
+      $('calDay').innerHTML = '<div class="hd">' + sd.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '</div>' +
+        (list.length ? list.map(function(e){ return calItem(e); }).join('') : '<div class="it"><span class="l muted" style="font-weight:500">Nothing expected this day</span></div>');
+    }
+  }
+  function calItem(e, d){
+    return '<div class="it"><span class="em">' + e.em + '</span><span class="l">' + esc(e.name) + '<small>' + (d ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' : '') + esc(e.sub) + '</small></span><span class="r' + (e.kind === 'pay' ? ' in' : '') + '">' + (e.kind === 'pay' ? '+' : '') + money(e.amount, true) + '</span></div>';
+  }
+  $('calGrid').addEventListener('click', function(e){ var b = e.target.closest('[data-d]'); if (!b) return; CAL.sel = CAL.sel === b.dataset.d ? null : b.dataset.d; renderCal(detectBills()); });
+  $('calExp').addEventListener('click', function(){ CAL.open = !CAL.open; this.setAttribute('aria-expanded', String(CAL.open)); this.setAttribute('aria-label', CAL.open ? 'Show two weeks' : 'Show the whole month'); renderCal(detectBills()); });
   var SP_COLORS = ['#c99a12', '#2f7de1', '#e0457b', '#3f82c4', '#f26b3a', '#2aa7b8', '#6a5ad6', '#2f9e6e'];
   $('spSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-p]'); if (!b) return; SP.p = b.dataset.p; SP.k = 0; store('sp_period_v1', SP.p); renderBills(); });
   $('spPeriods').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (!b) return; SP.k = +b.dataset.k; renderBills(); });
