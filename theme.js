@@ -33,7 +33,7 @@
   var items = [];
   if (page === 'rentals') items.push({ k:'cards', label:'Cards', icon:I.cards, tab:'cards' }, { k:'browse', label:'Map', icon:I.map, tab:'browse' }, { k:'search', label:'Search', icon:I.search, tab:'search' }, { k:'add', label:'Add', icon:I.add, tab:'add' });
   if (page === 'spending') items.push({ k:'overview', label:'Overview', icon:I.chart, tab:'overview' }, { k:'activity', label:'Activity', icon:I.list, tab:'activity' }, { k:'budgets', label:'Budgets', icon:I.pie, tab:'budgets' }, { k:'bills', label:'Spending', icon:I.cash, tab:'bills' }, { k:'accounts', label:'Accounts', icon:I.bank, tab:'accounts' });
-  if (page === 'fitness') items.push({ k:'today', label:'Today', icon:I.plate, tab:'today' }, { k:'foods', label:'Foods', icon:I.apple, tab:'foods' }, { k:'recipes', label:'Recipes', icon:I.book, tab:'recipes' }, { k:'progress', label:'Progress', icon:I.trend, tab:'progress' }, { k:'calendar', label:'Calendar', icon:I.cal, tab:'calendar' }, { k:'goals', label:'Goals', icon:I.target, tab:'goals' });
+  if (page === 'fitness') items.push({ k:'today', label:'Today', icon:I.plate, tab:'today' }, { k:'foods', label:'Foods', icon:I.apple, tab:'foods' }, { k:'progress', label:'Progress', icon:I.trend, tab:'progress' }, { k:'calendar', label:'Calendar', icon:I.cal, tab:'calendar' }, { k:'goals', label:'Goals', icon:I.target, tab:'goals' });
   if (items.length < 2) return;   // one-screen pages (home, calculator) don't need a bar
   var nav = document.createElement('nav'); nav.className = 'bnav' + (items.length >= 5 ? ' many' : '') + (items.length >= 6 ? ' six' : ''); nav.setAttribute('aria-label', 'Main');
   nav.innerHTML = items.map(function(it){

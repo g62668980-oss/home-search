@@ -148,7 +148,7 @@
     S.date = date || S.date || ymd(new Date());
     if (!S.data) $('loading').hidden = false;
     return authed('fitLoad', S.date).then(function(d){
-      if (sharedLink) { var l = sharedLink; sharedLink = ''; setTimeout(function(){ go('recipes'); $('impUrl').value = l; importRecipe(l); }, 0); }
+      if (sharedLink) { var l = sharedLink; sharedLink = ''; setTimeout(function(){ go('foods'); $('impUrl').value = l; importRecipe(l); }, 0); }
       S.data = d; S.hist = null; S.cal.hist = null; S.cal.span = 0; if ($('fitWho')) $('fitWho').textContent = 'Signed in as ' + d.me + '. Your log is private to you.';
       $('loading').hidden = true; $('lockView').hidden = true; $('app').hidden = false; document.body.classList.add('unlocked');
       render();
@@ -163,8 +163,7 @@
   function render(){
     if (!S.data) return;
     if (S.tab === 'today') renderToday();
-    if (S.tab === 'foods') renderMyFoods();
-    if (S.tab === 'recipes') renderRecipes();
+    if (S.tab === 'foods') { renderMyFoods(); renderRecipes(); }
     if (S.tab === 'progress') renderProgress();
     if (S.tab === 'calendar') renderCalendar();
     if (S.tab === 'goals') renderGoals();
@@ -545,21 +544,27 @@
   function renderMyFoods(){
     var mine = (S.data.foods || []).filter(function(f){ return f.owner === S.data.me; });
     $('myFoods').innerHTML = mine.length ? mine.map(function(f, i){
-      return '<div class="fRow" data-mf="' + esc(f.id) + '"><div class="em">✍️</div><div class="f1"><div class="nm">' + esc(f.name) + '</div><div class="tsub">' +
-        esc([f.brand, f.serving, f.barcode ? 'barcode ' + f.barcode : ''].filter(Boolean).join(' · ')) + '</div></div><div class="kc">' + fmt(f.cal) + '<small>cal</small></div></div>';
+      return '<div class="rec"><div class="em mf">' + (f.barcode ? '📷' : '✍️') + '</div><div class="r1" data-mf="' + esc(f.id) + '"><div class="nm">' + esc(f.name) + '</div><div class="tsub">' +
+        esc([fmt(f.cal) + ' cal · P ' + r0(f.p) + ' C ' + r0(f.c) + ' F ' + r0(f.f), f.serving, f.brand].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<button type="button" class="btn sm primary" data-mlog="' + esc(f.id) + '">Log</button></div>';
     }).join('') : '<div class="empty" style="padding:16px">Foods you type in from a label show up here, ready to log again.</div>';
   }
   $('myFoods').addEventListener('click', function(e){
-    var r = e.target.closest('[data-mf]'); if (!r) return;
-    var f = (S.data.foods || []).filter(function(x){ return x.id === r.dataset.mf; })[0];
-    if (f) openFoodForm(f);
+    var lg = e.target.closest('[data-mlog]'), r = e.target.closest('[data-mf]'); if (!lg && !r) return;
+    var id = lg ? lg.dataset.mlog : r.dataset.mf, f = (S.data.foods || []).filter(function(x){ return x.id === id; })[0]; if (!f) return;
+    if (lg) { pick.meal = defaultMeal(); var x = Object.assign({}, f); x.src = 'mine'; openPortion(x, { qty: 1 }); }
+    else openFoodForm(f);
   });
+  $('fdSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-l]'); if (!b) return; setLib(b.dataset.l); });
+  function setLib(l){ store('fitLib_v1', l); $('fdSeg').dataset.l = l; [].forEach.call($('fdSeg').children, function(x){ x.classList.toggle('on', x.dataset.l === l); }); }
+  setLib(store('fitLib_v1') || 'all');
 
   /* ---------- recipes ---------- */
   var rec = { id: null, ing: [], url: '', lines: [], matching: -1, changed: false, mine: true };
   function renderRecipes(){
     var list = S.data.recipes || [];
-    $('recCount').textContent = list.length ? list.length + (list.length === 1 ? ' recipe' : ' recipes') : '';
+    var nf = (S.data.foods || []).filter(function(f){ return f.owner === S.data.me; }).length;
+    $('recCount').textContent = [list.length ? list.length + (list.length === 1 ? ' recipe' : ' recipes') : '', nf ? nf + (nf === 1 ? ' food' : ' foods') : ''].filter(Boolean).join(' · ');
     $('recList').innerHTML = list.length ? list.map(function(r){
       var mine = r.owner === S.data.me;
       return '<div class="rec"><div class="em">🍲</div><div class="r1" data-redit="' + esc(r.id) + '"><div class="nm">' + esc(r.name) + '</div><div class="tsub">' +
@@ -879,8 +884,9 @@
 
   /* ---------- tabs ---------- */
   function go(t){
+    if (t === 'recipes') t = 'foods';   // recipes now live on the Foods page
     S.tab = t; document.body.dataset.tab = t;
-    ['today', 'foods', 'recipes', 'progress', 'calendar', 'goals'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t); });
+    ['today', 'foods', 'progress', 'calendar', 'goals'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t); });
     document.querySelectorAll('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); });
     document.querySelectorAll('.bnav [data-k]').forEach(function(b){ b.classList.toggle('on', b.dataset.k === t); });
     store('fitTab_v1', t); render();
@@ -901,7 +907,7 @@
 
   /* ---------- start ---------- */
   var startTab = store('fitTab_v1');
-  go(['today', 'foods', 'recipes', 'progress', 'goals'].indexOf(startTab) >= 0 ? startTab : 'today');
+  go(['today', 'foods', 'recipes', 'progress', 'calendar', 'goals'].indexOf(startTab) >= 0 ? startTab : 'today');
   // A recipe link shared to the app (Android "Share" → this app), or opened as …/fitness/?url=<link>
   var sharedLink = (function(){
     var q = new URLSearchParams(location.search), t = [q.get('url'), q.get('text'), q.get('title')].join(' ');

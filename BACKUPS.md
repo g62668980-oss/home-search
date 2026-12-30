@@ -64,3 +64,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-29-2310-before-fitness-calendar | Dec 29, 2026 | Before Fitness calendar page | Spending/Fitness v4 |
 | backup/2026-12-30-1215-before-recent-frequent-foods | Dec 30, 2026 | Before recent, most-used and scanned foods in the picker | Spending/Fitness v4 |
 | Apps Script Home Spending Version 5 | Dec 30, 2026 | v5 most used foods (code bd7d7139); previous Version 4 code 2161df9c is the rollback | Redeploy Version 4 |
+| backup/2026-12-30-1230-before-foods-recipes-merge | Dec 30, 2026 | Before merging Foods and Recipes into one page | Spending/Fitness v5 |
