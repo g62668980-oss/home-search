@@ -465,12 +465,15 @@ function fitLoad(token, date) {
   const me = checkToken_(token).email;
   date = day_(date);
   const log = frows_('Log', FL_HEAD.length).filter(function (r) { return r[1] === me; });
+  // recent: each different food once, newest first, with how often it was logged (for "Most used")
   const day = [], recent = [], seen = {};
   for (let i = log.length - 1; i >= 0; i--) {
     const e = logRow_(log[i]);
     if (e.date === date) day.unshift(e);
     const k = (e.name + '|' + e.brand + '|' + e.serving).toLowerCase();
-    if (!seen[k] && recent.length < 40) { seen[k] = 1; recent.push(e); }
+    if (seen[k]) { seen[k].count++; continue; }
+    e.count = 1; e.lastDate = e.date; seen[k] = e;
+    if (recent.length < 150) recent.push(e);
   }
   const goals = frows_('Goals', 2).filter(function (r) { return r[0] === me; }).map(function (r) { try { return JSON.parse(r[1]); } catch (e) { return null; } })[0] || null;
   const foods = frows_('Foods', FF_HEAD.length).map(foodRow_).filter(function (f) { return f.owner === me || f.barcode; });

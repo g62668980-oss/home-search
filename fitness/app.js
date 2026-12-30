@@ -244,7 +244,7 @@
   });
 
   /* ---------- food picker ---------- */
-  var pick = { meal: 'Breakfast', forRecipe: false, tab: 'recent', q: '', results: null, searching: false };
+  var pick = { meal: 'Breakfast', forRecipe: false, tab: 'recent', rec: store('fitRecSort_v1') || 'recent', q: '', results: null, searching: false };
   function defaultMeal(){ var h = new Date().getHours(); return h < 10.5 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 20.5 ? 'Dinner' : 'Snacks'; }
   function openPicker(meal, forRecipe){
     pick.meal = meal || defaultMeal(); pick.forRecipe = !!forRecipe; pick.q = ''; pick.results = null;
@@ -262,7 +262,9 @@
   function foodRow(f, i, extra){
     var em = f.img ? '<img src="' + esc(f.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : (f.src === 'recipe' ? '🍲' : f.src === 'common' ? '🥦' : f.src === 'mine' ? '✍️' : '🍽️');
     return '<div class="fRow" data-fi="' + i + '"><div class="em">' + em + '</div><div class="f1"><div class="nm">' + esc(f.name) + '</div><div class="tsub">' +
-      esc([f.brand, f.serving].filter(Boolean).join(' · ')) + (extra || '') + '</div></div><div class="kc">' + fmt(f.cal) + '<small>cal</small></div></div>';
+      (f.src === 'recent' || f.lastDate ? (f.scanned ? '<span class="tag">📷</span>' : '') + (f.count > 1 ? '<span class="tag">×' + f.count + '</span>' : '') : '') +
+      esc([f.brand, f.serving].filter(Boolean).join(' · ')) + (extra || '') + '</div></div><div class="kc">' + fmt(f.cal * (f.lastServings || 1)) + '<small>cal</small></div>' +
+      (f.lastDate && !pick.forRecipe ? '<button type="button" class="plus" data-quickadd="' + i + '" aria-label="Add ' + esc(f.name) + ' again' + (f.lastServings && f.lastServings !== 1 ? ', ' + r1(f.lastServings) + ' servings' : '') + '">+</button>' : '') + '</div>';
   }
   var shown = [];
   function localMatches(q){
@@ -275,7 +277,14 @@
     COMMON.filter(hit).forEach(function(f){ out.push(f); });
     return out.slice(0, 12);
   }
-  function recentFoods(){ return (S.data ? S.data.recent : []).map(function(e){ var f = entryAsFood(e); f.lastServings = e.servings; f.src = e.source === 'recipe' ? 'recipe' : 'recent'; return f; }); }
+  function recentFoods(){ return (S.data ? S.data.recent : []).map(function(e){ var f = entryAsFood(e); f.lastServings = e.servings; f.count = e.count || 0; f.lastDate = e.lastDate || e.date; f.scanned = !!e.barcode; f.src = e.source === 'recipe' ? 'recipe' : 'recent'; return f; }); }
+  function recentList(){
+    var all = recentFoods();
+    if (pick.rec === 'most') return all.filter(function(f){ return f.count >= 2; }).sort(function(a, b){ return b.count - a.count || (a.lastDate < b.lastDate ? 1 : -1); }).slice(0, 40);
+    if (pick.rec === 'scanned') return all.filter(function(f){ return f.scanned; }).slice(0, 40);
+    return all.slice(0, 40);
+  }
+  function whenLabel(d){ if (!d) return ''; var t = ymd(new Date()); return d === t ? 'today' : d === addDays(t, -1) ? 'yesterday' : parse(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
   function myFoods(){ return (S.data ? S.data.foods : []).map(function(x){ var f = Object.assign({}, x); f.src = 'mine'; return f; }); }
   function recipeFoods(){ return (S.data ? S.data.recipes : []).map(function(r){ return { name: r.name, brand: 'Recipe · makes ' + r.servings, serving: '1 serving', cal: r.cal, p: r.p, c: r.c, f: r.f, fib: r.fib, sug: 0, na: 0, src: 'recipe', recipeId: r.id }; }); }
   function renderPick(){
@@ -289,14 +298,27 @@
       else if (pick.results && pick.results.length) html += pick.results.map(function(f, i){ return foodRow(f, loc.length + i); }).join('');
       else if (pick.results) html += '<div class="empty" style="padding:16px">No packaged foods found. Try fewer words, scan the barcode, or create the food.</div>';
     } else {
-      shown = pick.tab === 'recent' ? recentFoods() : pick.tab === 'common' ? COMMON : pick.tab === 'mine' ? myFoods() : recipeFoods();
-      if (!shown.length) html = '<div class="empty"><b>' + ({ recent: 'Nothing logged yet', mine: 'No foods of your own yet', recipes: 'No recipes yet' })[pick.tab] + '</b>' +
+      shown = pick.tab === 'recent' ? recentList() : pick.tab === 'common' ? COMMON : pick.tab === 'mine' ? myFoods() : recipeFoods();
+      if (!shown.length && pick.tab === 'recent' && pick.rec !== 'recent' && S.data.recent.length) html = '<div class="empty"><b>' + (pick.rec === 'most' ? 'Nothing logged twice yet' : 'No scanned foods yet') + '</b>' + (pick.rec === 'most' ? 'Foods you add again and again show up here.' : 'Foods you add by scanning a barcode show up here.') + '</div>';
+      else if (!shown.length) html = '<div class="empty"><b>' + ({ recent: 'Nothing logged yet', mine: 'No foods of your own yet', recipes: 'No recipes yet' })[pick.tab] + '</b>' +
         ({ recent: 'Search, scan a barcode, or pick a common food.', mine: 'Tap “Create a food” to type one in from a label.', recipes: 'Make one in the Recipes tab.' })[pick.tab] + '</div>';
-      else html = shown.map(function(f, i){ return foodRow(f, i, f.lastServings && f.lastServings !== 1 ? ' · last ' + r1(f.lastServings) : ''); }).join('');
+      else html = shown.map(function(f, i){ return foodRow(f, i, (f.lastServings && f.lastServings !== 1 ? ' · ' + r1(f.lastServings) + ' servings' : '') + (f.lastDate ? ' · ' + whenLabel(f.lastDate) : '')); }).join('');
     }
     $('pickList').innerHTML = html;
+    var chips = $('recChips'), hasCounts = S.data && S.data.recent.some(function(e){ return e.count; });
+    chips.hidden = !!pick.q || pick.tab !== 'recent' || !(S.data && S.data.recent.length);
+    chips.querySelector('[data-r=most]').hidden = !hasCounts;
+    [].forEach.call(chips.children, function(b){ b.classList.toggle('on', b.dataset.r === pick.rec); });
   }
+  $('recChips').addEventListener('click', function(e){ var b = e.target.closest('[data-r]'); if (!b) return; pick.rec = b.dataset.r; store('fitRecSort_v1', pick.rec); renderPick(); $('pickList').scrollTop = 0; });
   $('pickList').addEventListener('click', function(e){
+    var q = e.target.closest('[data-quickadd]');
+    if (q) {   // one tap: add it again with the same amount as last time
+      var qf = shown[Number(q.dataset.quickadd)]; if (!qf) return; var sv = qf.lastServings || 1; q.disabled = true;
+      authed('fitAdd', { date: S.date, meal: pick.meal, name: qf.name, brand: qf.brand || '', servings: sv, serving: qf.serving, cal: qf.cal, p: qf.p, c: qf.c, f: qf.f, fib: qf.fib, sug: qf.sug, na: qf.na, barcode: qf.barcode || '', source: qf.src === 'recipe' ? 'recipe' : 'recent' })
+        .then(function(){ q.textContent = '✓'; toast('Added ' + qf.name + ' to ' + pick.meal); return load().then(function(){ if (!$('pickModal').hidden) renderPick(); }); }).catch(function(err){ q.disabled = false; toast(err.message); });
+      return;
+    }
     var r = e.target.closest('[data-fi]'); if (!r) return;
     var f = shown[Number(r.dataset.fi)]; if (!f) return;
     if (pick.forRecipe) { addIngredient(f); return; }

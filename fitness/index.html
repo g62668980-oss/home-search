@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612292320">
+<link rel="stylesheet" href="../theme.css?v=202612301230">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -174,6 +174,12 @@
   .scanBtn{flex:none;height:46px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);padding:0 16px;font-weight:700;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
   .scanBtn svg{width:20px;height:20px}
   .pickTabs{margin-bottom:8px}
+  .recChips{display:flex;gap:6px;margin:2px 0 8px;overflow-x:auto;scrollbar-width:none}
+  .recChips button{flex:none;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .recChips button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .fRow .plus{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent,#0b0b10);font-family:inherit;font-size:22px;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;margin-left:2px}
+  .fRow .plus:disabled{opacity:.5}
+  .fRow .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--chip);color:var(--muted);margin-right:4px}
   .fRow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-radius:14px;cursor:pointer}
   .fRow:hover{background:var(--chip)}
   .fRow .em{flex:none;width:40px;height:40px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:18px;overflow:hidden}
@@ -470,6 +476,7 @@
     <h2><span id="pickTitle">Add food</span><button type="button" data-close aria-label="Close">✕</button></h2>
     <div class="pickTop"><input type="search" id="fq" placeholder="Search foods" autocomplete="off" aria-label="Search foods"><button type="button" class="scanBtn" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>Scan</button></div>
     <div class="seg2 pickTabs" id="pickTabs"><button type="button" data-p="recent" class="on">Recent</button><button type="button" data-p="common">Common</button><button type="button" data-p="mine">My foods</button><button type="button" data-p="recipes">Recipes</button></div>
+    <div class="recChips" id="recChips" hidden><button type="button" data-r="recent" class="on">Latest</button><button type="button" data-r="most">Most used</button><button type="button" data-r="scanned">📷 Scanned</button></div>
     <div id="pickList"></div>
     <div class="pickFoot"><button type="button" class="btn sm" data-quick>Quick add calories</button><button type="button" class="btn sm" data-newfood>Create a food</button></div>
   </div>
@@ -558,8 +565,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="../spending/auth.js?v=202612292320"></script>
-<script src="app.js?v=202612292320"></script>
+<script type="module" src="../spending/auth.js?v=202612301230"></script>
+<script src="app.js?v=202612301230"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -576,7 +583,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612292320', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612301230', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -589,6 +596,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612292320"></script>
+<script src="../theme.js?v=202612301230"></script>
 </body>
 </html>

@@ -62,3 +62,4 @@ The Google Apps Script code is backed up by Apps Script itself: every deploy is 
 | backup/2026-12-27-2240-before-coming-up-calendar | Dec 27, 2026 | Before Coming up calendar on Spending page | Spending/Fitness v4 |
 | backup/2026-12-27-2320-before-income-page | Dec 27, 2026 | Before separate Income page | Spending/Fitness v4 |
 | backup/2026-12-29-2310-before-fitness-calendar | Dec 29, 2026 | Before Fitness calendar page | Spending/Fitness v4 |
+| backup/2026-12-30-1215-before-recent-frequent-foods | Dec 30, 2026 | Before recent, most-used and scanned foods in the picker | Spending/Fitness v4 |
