@@ -207,3 +207,6 @@ html:not(.jenni) .jenniBtn.hearts .hj,html.jenni .jenniBtn.hearts .hw{display:no
 .bnav .on{flex:0 1 auto;min-width:0;overflow:hidden}
 .bnav .on .lbl{overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media (max-width:420px){ .bnav.many{gap:4px;padding:5px} .bnav.many a,.bnav.many button{height:46px;min-width:46px} .bnav.many .on{padding:0 14px 0 12px} }
+/* six items (Fitness): slimmer icon buttons so the selected label fits */
+.bnav.six{gap:3px;padding:5px} .bnav.six a,.bnav.six button{height:46px;min-width:44px} .bnav.six .on{padding:0 13px 0 11px;gap:6px} .bnav.six svg{width:20px;height:20px}
+@media (max-width:420px){ .bnav.six{gap:3px} .bnav.six a,.bnav.six button{min-width:42px} }

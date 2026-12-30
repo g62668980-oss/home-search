@@ -4,7 +4,7 @@
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var API = (window.APP_CONFIG || {}).spending;   // same private backend as Personal Finances
-  var S = { data: null, date: '', tab: 'today', hist: null, range: 7 };
+  var S = { data: null, date: '', tab: 'today', hist: null, range: 7, cal: { m: null, metric: store('fitCalMetric_v1') || 'cal', sel: null, hist: null, span: 0 } };
   var MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
   var MEAL_EM = { Breakfast: '🍳', Lunch: '🥗', Dinner: '🍽️', Snacks: '🍎' };
   var OFF = 'https://world.openfoodfacts.org';
@@ -149,7 +149,7 @@
     if (!S.data) $('loading').hidden = false;
     return authed('fitLoad', S.date).then(function(d){
       if (sharedLink) { var l = sharedLink; sharedLink = ''; setTimeout(function(){ go('recipes'); $('impUrl').value = l; importRecipe(l); }, 0); }
-      S.data = d; S.hist = null; if ($('fitWho')) $('fitWho').textContent = 'Signed in as ' + d.me + '. Your log is private to you.';
+      S.data = d; S.hist = null; S.cal.hist = null; S.cal.span = 0; if ($('fitWho')) $('fitWho').textContent = 'Signed in as ' + d.me + '. Your log is private to you.';
       $('loading').hidden = true; $('lockView').hidden = true; $('app').hidden = false; document.body.classList.add('unlocked');
       render();
     }).catch(function(err){ $('loading').hidden = true; toast(err.message); });
@@ -166,6 +166,7 @@
     if (S.tab === 'foods') renderMyFoods();
     if (S.tab === 'recipes') renderRecipes();
     if (S.tab === 'progress') renderProgress();
+    if (S.tab === 'calendar') renderCalendar();
     if (S.tab === 'goals') renderGoals();
   }
 
@@ -708,7 +709,7 @@
     var cals = drawBars('calBars', 'cal', g.cal, 'cal'), pros = drawBars('proBars', 'p', g.p, 'g protein');
     var logged = cals.filter(function(v){ return v > 0; });
     var avg = function(a){ var x = a.filter(function(v){ return v > 0; }); return x.length ? x.reduce(function(s, v){ return s + v; }, 0) / x.length : 0; };
-    $('avgStats').innerHTML = '<div><b>' + fmt(avg(cals)) + '</b><span>avg calories</span></div><div><b>' + r0(avg(pros)) + ' g</b><span>avg protein</span></div><div><b>' + logged.length + '/' + S.range + '</b><span>days logged</span></div>';
+    $('avgStats').innerHTML = '<div><b>' + fmt(avg(cals)) + '</b><span>avg calories</span></div><div><b>' + r0(avg(pros)) + ' g</b><span>avg protein</span></div><div><b>' + logged.length + '/' + S.range + '</b><span>logged</span></div>';
     var hit = g.p ? pros.filter(function(v){ return v >= g.p * 0.9; }).length : 0;
     $('proNote').textContent = g.p ? 'You hit your protein goal (within 10%) on ' + hit + ' of the last ' + S.range + ' days.' : 'Set a protein goal in Goals to track it here.';
   }
@@ -776,10 +777,88 @@
     authed('fitSaveGoals', g).then(function(saved){ S.data.goals = saved; toast('Goals saved'); go('today'); }).catch(function(err){ toast(err.message); }).then(function(){ b.disabled = false; });
   };
 
+
+  /* ---------- calendar: day-by-day for the month ---------- */
+  var COL = { hit: 'var(--accent)', over: '#e0904a', under: '#8a8f98' };
+  function dayStatus(v, goal, metric){
+    if (!v) return 'none';
+    if (!goal) return 'logged';
+    var r = v / goal;
+    if (metric === 'p') return r >= 0.9 ? 'hit' : 'under';
+    return r > 1.1 ? 'over' : r >= 0.9 ? 'hit' : 'under';
+  }
+  function renderCalendar(){
+    var C = S.cal, now = new Date(), today = ymd(now);
+    if (!C.m) C.m = new Date(now.getFullYear(), now.getMonth(), 1);
+    var first = C.m, need = Math.ceil((now - first) / 864e5) + 2;
+    if (!C.hist || C.span < need) {
+      $('fcGrid').innerHTML = '<div class="empty" style="grid-column:1/-1">Loading…</div>';
+      var span = Math.min(400, Math.max(need, 62));
+      authed('fitHistory', span).then(function(h){ C.hist = h.days || {}; C.span = span; renderCalendar(); }).catch(function(err){ toast(err.message); });
+      $('fcMonth').textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      return;
+    }
+    var g = goals() || {}, metric = C.metric, goal = metric === 'p' ? g.p : g.cal;
+    [].forEach.call($('fcSeg').children, function(b){ b.classList.toggle('on', b.dataset.m === metric); });
+    $('fcMonth').textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    $('fcNext').disabled = first.getFullYear() === now.getFullYear() && first.getMonth() === now.getMonth();
+    $('fcPrev').disabled = Math.ceil((now - new Date(first.getFullYear(), first.getMonth() - 1, 1)) / 864e5) > 400;
+    var weights = {}; (S.data.weights || []).forEach(function(w){ weights[w.date] = w.lb; });
+    var dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), html = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function(d){ return '<div class="dow">' + d + '</div>'; }).join('') + '<div></div>'.repeat(first.getDay());
+    var logged = 0, hits = 0, sumC = 0, sumP = 0, past = 0, R = 15, CIRC = 2 * Math.PI * R;
+    for (var d = 1; d <= dim; d++) {
+      var key = ymd(new Date(first.getFullYear(), first.getMonth(), d)), h = C.hist[key], v = h ? h[metric] : 0, fut = key > today;
+      if (!fut) past++;
+      if (h && h.cal > 0) { logged++; sumC += h.cal; sumP += h.p; }
+      var st = dayStatus(v, goal, metric); if (st === 'hit') hits++;
+      var frac = goal ? Math.min(1, v / goal) : (v ? 1 : 0), col = COL[st] || 'var(--accent)';
+      var val = v ? (metric === 'p' ? r0(v) + 'g' : (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : r0(v))) : '';
+      html += '<button type="button" class="fcD' + (key === today ? ' today' : '') + (fut ? ' future' : '') + (C.sel === key ? ' sel' : '') + '" data-d="' + key + '"' + (fut ? ' disabled' : '') +
+        ' aria-label="' + esc(dayLabel(key) + (v ? ': ' + fmt(v) + (metric === 'p' ? ' g protein' : ' calories') : ': nothing logged')) + '"><span class="n">' + d + '</span>' +
+        '<svg viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="' + R + '"/>' + (frac ? '<circle class="fg" cx="20" cy="20" r="' + R + '" stroke="' + col + '" stroke-dasharray="' + (CIRC * frac).toFixed(1) + ' ' + CIRC.toFixed(1) + '"/>' : '') + '</svg>' +
+        (st === 'hit' ? '<span class="ok">✓</span>' : '') + '<span class="v">' + val + '</span>' + (weights[key] ? '<span class="wt" title="Weight logged"></span>' : '') + '</button>';
+    }
+    $('fcGrid').innerHTML = html;
+    // streak of logged days ending today (or yesterday if today isn't logged yet)
+    var streak = 0, k = today; if (!(C.hist[k] && C.hist[k].cal > 0)) k = addDays(k, -1);
+    while (C.hist[k] && C.hist[k].cal > 0) { streak++; k = addDays(k, -1); }
+    $('fcStats').innerHTML = '<div><b>' + logged + '/' + past + '</b><span>logged</span></div>' +
+      '<div><b>' + (goal ? hits : '—') + '</b><span>' + (metric === 'p' ? 'goal hit' : 'on target') + '</span></div>' +
+      '<div><b>' + (logged ? (metric === 'p' ? r0(sumP / logged) + 'g' : fmt(sumC / logged)) : '—') + '</b><span>avg ' + (metric === 'p' ? 'protein' : 'cal') + '</span></div>' +
+      '<div><b>' + streak + '🔥</b><span>streak</span></div>';
+    $('fcKey').innerHTML = goal ? (metric === 'p'
+      ? '<span><i style="background:' + COL.hit + '"></i>Hit goal (90%+)</span><span><i style="background:' + COL.under + '"></i>Under</span><span><i style="background:#5b8def"></i>Weight logged</span>'
+      : '<span><i style="background:' + COL.hit + '"></i>On target (±10%)</span><span><i style="background:' + COL.under + '"></i>Under</span><span><i style="background:' + COL.over + '"></i>Over</span><span><i style="background:#5b8def"></i>Weight logged</span>')
+      : '<span>Set your goals to see which days you hit them. <button type="button" class="btn sm" data-go="goals">Set goals</button></span>';
+    renderCalDay();
+  }
+  function renderCalDay(){
+    var C = S.cal, box = $('fcDay');
+    if (!C.sel) { box.hidden = true; return; }
+    var h = C.hist[C.sel], g = goals() || {}, w = (S.data.weights || []).filter(function(x){ return x.date === C.sel; })[0];
+    box.hidden = false;
+    box.innerHTML = '<h3>' + esc(parse(C.sel).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })) + '</h3>' +
+      (h && h.cal > 0
+        ? '<div class="mac"><div><b>' + fmt(h.cal) + '</b><span>' + (g.cal ? 'of ' + fmt(g.cal) + ' cal' : 'calories') + '</span></div><div><b>' + r0(h.p) + 'g</b><span>' + (g.p ? 'of ' + r0(g.p) + 'g protein' : 'protein') + '</span></div><div><b>' + r0(h.c) + 'g</b><span>carbs</span></div><div><b>' + r0(h.f) + 'g</b><span>fat</span></div></div>' +
+          '<p>' + h.n + ' item' + (h.n === 1 ? '' : 's') + ' logged' + (w ? ' · weighed ' + r1(w.lb) + ' lb' : '') + '</p>'
+        : '<p>Nothing logged this day' + (w ? ' · weighed ' + r1(w.lb) + ' lb' : '') + '.</p>') +
+      '<button type="button" class="btn primary" id="fcOpen">' + (h && h.cal > 0 ? 'Open this day' : 'Log food for this day') + '</button>';
+    $('fcOpen').onclick = function(){ var d = C.sel; go('today'); load(d); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  }
+  $('fcGrid').addEventListener('click', function(e){
+    var b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
+    S.cal.sel = S.cal.sel === b.dataset.d ? null : b.dataset.d; renderCalendar();
+    if (S.cal.sel) setTimeout(function(){ $('fcDay').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30);
+  });
+  $('fcSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-m]'); if (!b) return; S.cal.metric = b.dataset.m; store('fitCalMetric_v1', b.dataset.m); renderCalendar(); });
+  function shiftMonth(n){ var m = S.cal.m; S.cal.m = new Date(m.getFullYear(), m.getMonth() + n, 1); S.cal.sel = null; renderCalendar(); }
+  $('fcPrev').onclick = function(){ shiftMonth(-1); };
+  $('fcNext').onclick = function(){ shiftMonth(1); };
+
   /* ---------- tabs ---------- */
   function go(t){
     S.tab = t; document.body.dataset.tab = t;
-    ['today', 'foods', 'recipes', 'progress', 'goals'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t); });
+    ['today', 'foods', 'recipes', 'progress', 'calendar', 'goals'].forEach(function(k){ $('tab-' + k).classList.toggle('hidden', k !== t); });
     document.querySelectorAll('.tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); });
     document.querySelectorAll('.bnav [data-k]').forEach(function(b){ b.classList.toggle('on', b.dataset.k === t); });
     store('fitTab_v1', t); render();

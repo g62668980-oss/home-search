@@ -21,7 +21,7 @@
     document.documentElement.classList.toggle('dark', dark); document.documentElement.classList.toggle('jenni', j === '1'); })();
 </script>
 <script>document.write('<script src="../config.js?t=' + Date.now() + '"><\/script>')</script>
-<link rel="stylesheet" href="../theme.css?v=202612272330">
+<link rel="stylesheet" href="../theme.css?v=202612292320">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -98,6 +98,40 @@
   .dayBar .stepper{margin-left:auto}
   .sum{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
   @media (max-width:420px){ .sum{grid-template-columns:120px 1fr;gap:14px} }
+  /* Calendar */
+  .fcHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .fcHead h3{margin:0;font-size:20px}
+  .fcArrow{width:40px;height:40px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+  .fcArrow:disabled{opacity:.35;cursor:default}
+  .fcSeg{display:flex;margin-bottom:12px} .fcSeg button{flex:1}
+  .fcStats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .fcStats div{background:var(--chip);border-radius:14px;padding:10px 6px;text-align:center}
+  .fcStats b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .fcStats span{font-size:11.5px;color:var(--muted);font-weight:600}
+  .fcGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .fcGrid .dow{text-align:center;font-size:12px;color:var(--muted);font-weight:700;padding-bottom:4px}
+  .fcD{position:relative;min-width:0;aspect-ratio:.78;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:4px 0;font:inherit}
+  .fcD:hover{background:var(--chip)}
+  .fcD .n{font-size:12.5px;font-weight:700;line-height:18px;width:22px;height:18px;border-radius:9px}
+  .fcD.today .n{background:var(--accent);color:var(--on-accent,#0b0b10)}
+  .fcD.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+  .fcD.future{opacity:.35;cursor:default} .fcD.future:hover{background:none}
+  .fcD svg{width:78%;max-width:40px;aspect-ratio:1;transform:rotate(-90deg)}
+  .fcD svg circle{fill:none;stroke-width:4.5}
+  .fcD svg .bg{stroke:var(--chip)}
+  .fcD.sel svg .bg,.fcD:hover svg .bg{stroke:var(--line)}
+  .fcD svg .fg{stroke-linecap:round}
+  .fcD .v{font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap;line-height:1}
+  .fcD .wt{position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#5b8def}
+  .fcD .ok{position:absolute;left:50%;top:calc(50% - 1px);transform:translate(-50%,-50%);font-size:12px;font-weight:800;color:var(--accent)}
+  .fcKey{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12px;color:var(--muted);margin-top:12px}
+  .fcKey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .fcDay h3{margin:0 0 10px}
+  .fcDay .mac{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .fcDay .mac div{background:var(--chip);border-radius:12px;padding:10px 4px;text-align:center}
+  .fcDay .mac b{display:block;font-size:17px}
+  .fcDay .mac span{font-size:11.5px;color:var(--muted)}
+  .fcDay p{margin:0 0 12px;color:var(--muted);font-size:14px}
   .ring{position:relative;width:100%;aspect-ratio:1}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
   .ring circle{fill:none;stroke-width:12;stroke-linecap:round}
@@ -133,7 +167,7 @@
   .chkItem.warn b::after{content:" !";color:var(--down)}
   .fab{position:fixed;right:18px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:1400;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
   .fab svg{width:26px;height:26px}
-  body:not(.unlocked) .fab,body[data-tab="goals"] .fab,body[data-tab="progress"] .fab{display:none}
+  body:not(.unlocked) .fab,body[data-tab="goals"] .fab,body[data-tab="progress"] .fab,body[data-tab="calendar"] .fab{display:none}
   /* food picker */
   .pickTop{display:flex;gap:8px;margin-bottom:10px}
   .pickTop input{flex:1;min-width:0;height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px}
@@ -260,7 +294,7 @@
   </div>
 
   <div class="tabs" hidden>
-    <button data-tab="today" class="on">Today</button><button data-tab="foods">Foods</button><button data-tab="recipes">Recipes</button><button data-tab="progress">Progress</button><button data-tab="goals">Goals</button>
+    <button data-tab="today" class="on">Today</button><button data-tab="foods">Foods</button><button data-tab="recipes">Recipes</button><button data-tab="progress">Progress</button><button data-tab="calendar">Calendar</button><button data-tab="goals">Goals</button>
   </div>
 
   <!-- SIGN IN -->
@@ -364,6 +398,16 @@
     </section>
 
     <!-- PROGRESS -->
+    <section id="tab-calendar" class="hidden">
+      <div class="card">
+        <div class="fcHead"><button type="button" class="fcArrow" id="fcPrev" aria-label="Previous month">‹</button><h3 id="fcMonth" aria-live="polite"></h3><button type="button" class="fcArrow" id="fcNext" aria-label="Next month">›</button></div>
+        <div class="seg2 fcSeg" id="fcSeg"><button type="button" data-m="cal" class="on">Calories</button><button type="button" data-m="p">Protein</button></div>
+        <div class="fcStats" id="fcStats"></div>
+        <div class="fcGrid" id="fcGrid"></div>
+        <div class="fcKey" id="fcKey"></div>
+      </div>
+      <div class="card fcDay" id="fcDay" hidden></div>
+    </section>
     <section id="tab-progress" class="hidden">
       <div class="card">
         <h3>Calories<span class="seg2" id="rangeSeg" style="margin-left:auto"><button type="button" data-r="7" class="on">7 days</button><button type="button" data-r="30">30 days</button></span></h3>
@@ -514,8 +558,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="../spending/auth.js?v=202612272330"></script>
-<script src="app.js?v=202612272330"></script>
+<script type="module" src="../spending/auth.js?v=202612292320"></script>
+<script src="app.js?v=202612292320"></script>
 
 <!-- "This app was updated" banner -->
 <style>
@@ -532,7 +576,7 @@
 </div>
 <script>
 (function(){
-  var MY_VERSION = '202612272330', VERSION_URL = '../version.json';
+  var MY_VERSION = '202612292320', VERSION_URL = '../version.json';
   var banner = document.getElementById('updBanner'), dismissed = false;
   document.getElementById('updGo').onclick = function(){ location.reload(); };
   document.getElementById('updX').onclick = function(){ dismissed = true; banner.classList.remove('show'); };
@@ -545,6 +589,6 @@
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
 })();
 </script>
-<script src="../theme.js?v=202612272330"></script>
+<script src="../theme.js?v=202612292320"></script>
 </body>
 </html>
